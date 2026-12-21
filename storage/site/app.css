@@ -273,23 +273,6 @@ code {
   color: var(--muted);
 }
 
-.sync-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--surface-dim);
-  color: var(--muted);
-  border: 1px solid var(--border);
-}
-.sync-pill.connected {
-  background: var(--ok-soft);
-  color: var(--ok);
-  border-color: #a7f3d0;
-}
-
 /* ---------------- 筛选栏 ---------------- */
 .filter-bar {
   display: flex;
@@ -687,12 +670,6 @@ code {
 }
 .btn-danger:hover { background: var(--error); color: #ffffff; }
 
-.sync-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
-}
-
 .panel-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -714,17 +691,6 @@ code {
   font-size: 13.5px;
   color: var(--muted);
 }
-
-.token-status {
-  margin-bottom: 14px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--surface-dim);
-  color: var(--body);
-  font-size: 13px;
-  font-weight: 600;
-}
-.token-status.ok { background: var(--ok-soft); color: var(--ok); }
 
 .stack-form { display: flex; flex-direction: column; gap: 14px; }
 .field-label { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--heading); }

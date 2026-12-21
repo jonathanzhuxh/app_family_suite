@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=1';
-import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=1';
+} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
+import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
 const state = { ctx: null, events: [], filter: 'all', period: 'week', resolvingId: null };
@@ -42,16 +42,15 @@ function render() {
   `;
 
   const tabs = state.ctx.isChild
-    ? [{ value: 'J', label: displayMemberName('J', state.ctx.contents) }, { value: 'settings', label: '设置' }]
-    : [{ value: 'all', label: '全家' }, ...memberOptions(state.ctx.contents), { value: 'settings', label: '设置' }];
+    ? [{ value: 'J', label: displayMemberName('J', state.ctx.contents) }]
+    : [{ value: 'all', label: '全家' }, ...memberOptions(state.ctx.contents)];
   el('member-tabs').innerHTML = tabs
     .map((t) => `<button class="fam-tab ${state.filter === t.value ? 'active' : ''}" data-f="${t.value}" type="button">${escapeHtml(t.label)}</button>`)
     .join('');
   el('member-tabs').querySelectorAll('[data-f]').forEach((b) => {
     b.addEventListener('click', () => { state.filter = b.dataset.f; render(); });
   });
-  el('add-btn').classList.toggle('hidden', state.filter === 'settings');
-  if (state.filter === 'settings') { state.ctx.renderSettings(el('weather-list')); return; }
+  el('add-btn').classList.remove('hidden');
 
   if (!scoped.length) {
     el('weather-list').innerHTML = '<div class="fam-card fam-empty">当前周期还没有晴雨记录</div>';

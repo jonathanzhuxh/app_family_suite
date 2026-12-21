@@ -1,7 +1,7 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=1';
-import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=1';
+} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
+import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
 import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=1';
 import { evaluateVaccinationMatrix } from './vaccine-schedule.js?v=1';
 
@@ -36,8 +36,7 @@ function render() {
   `;
 
   document.querySelectorAll('#health-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
-  el('add-btn').classList.toggle('hidden', state.tab === 'profile' || state.tab === 'vaccines' || state.tab === 'settings');
-  if (state.tab === 'settings') { state.ctx.renderSettings(el('content')); return; }
+  el('add-btn').classList.toggle('hidden', state.tab === 'profile' || state.tab === 'vaccines');
 
   if (state.tab === 'measurements') {
     const heightSvg = renderGrowthChartSvg({ metric: 'height', birthday, measurements: state.measurements });

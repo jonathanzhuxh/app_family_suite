@@ -1,18 +1,14 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=1';
-import { el, escapeHtml, nowTimeHm } from '/family/family-ui.js?v=1';
+} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
+import { el, escapeHtml, nowTimeHm } from '/family/family-ui.js?v=3';
 import { buildDecisionLights, buildDualCityTimeline, computeEducationMilestones } from './education-plan.js?v=1';
 import { evaluateVaccinationMatrix } from './vaccine-schedule.js?v=1';
 
 const toast = createToastController('toast');
-const state = { ctx: null, tab: 'board', schools: [], eduMeta: [], medical: [], profiles: [] };
+const state = { ctx: null, schools: [], eduMeta: [], medical: [], profiles: [] };
 
 function render() {
-  document.querySelectorAll('#orbit-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
-  el('orbit-board')?.classList.toggle('hidden', state.tab === 'settings');
-  el('orbit-settings')?.classList.toggle('hidden', state.tab !== 'settings');
-  if (state.tab === 'settings') { state.ctx.renderSettings(el('orbit-settings')); return; }
   const profileMap = Object.fromEntries(state.profiles.map((p) => [p.key, p.value]));
   const eduMap = Object.fromEntries(state.eduMeta.map((e) => [e.id, e.value]));
   const birthday = profileMap.birthday || '2023-10-19';
@@ -104,7 +100,6 @@ async function init() {
   });
   if (!state.ctx) return;
 
-  document.querySelectorAll('#orbit-tabs .fam-tab').forEach((b) => b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); }));
   const [co, ch] = await Promise.all([
     readCachedDomainEvents(state.ctx.store, 'orbit/events'),
     readCachedDomainEvents(state.ctx.store, 'health/events'),

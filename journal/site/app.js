@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=1';
-import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=1';
+} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
+import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
 const state = { ctx: null, entries: [], filter: 'all', editingId: null };
@@ -16,8 +16,8 @@ function visibleEntries() {
 }
 
 function render() {
-  const tabs = [{ value: 'all', label: '全部' }, ...memberOptions(state.ctx.contents, { includeFamily: true }), { value: 'settings', label: '设置' }]
-    .filter((t) => !state.ctx.isChild || ['all', 'family', 'J', 'settings'].includes(t.value));
+  const tabs = [{ value: 'all', label: '全部' }, ...memberOptions(state.ctx.contents, { includeFamily: true })]
+    .filter((t) => !state.ctx.isChild || ['all', 'family', 'J'].includes(t.value));
   el('member-tabs').innerHTML = tabs
     .map((t) => `<button class="fam-tab ${state.filter === t.value ? 'active' : ''}" data-f="${t.value}" type="button">${escapeHtml(t.label)}</button>`)
     .join('');
@@ -25,8 +25,7 @@ function render() {
     b.addEventListener('click', () => { state.filter = b.dataset.f; render(); });
   });
 
-  el('add-btn').classList.toggle('hidden', state.filter === 'settings');
-  if (state.filter === 'settings') { state.ctx.renderSettings(el('journal-list')); return; }
+  el('add-btn').classList.remove('hidden');
   const rows = visibleEntries();
   if (!rows.length) {
     el('journal-list').innerHTML = '<div class="fam-card fam-empty">还没有日志记录</div>';

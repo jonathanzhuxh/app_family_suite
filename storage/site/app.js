@@ -1,21 +1,20 @@
 import { clearSession, readSession } from '/family/session.js?v=3';
 import { isChildMember } from '/family/vault.js?v=1';
-import { accessPath } from '/family/routes.js?v=1';
-import { deriveFamilyTokenKey, loadFamilyWriteToken, maskWriteToken } from '/family/write-token.js?v=1';
+import { accessPath } from '/family/routes.js?v=2';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
+import { nowTimeHm, updateShellSyncButton } from '/family/family-ui.js?v=3';
 import {
   FamilyGitHubStore,
   hydrateStorageDb,
   loadSqlJs,
   parseJsonl,
   queryRows,
-} from '/family/family-db.js?v=3';
+} from '/family/family-db.js?v=4';
 
 const archiveBase = new URL('../', import.meta.url);
 const authGate = document.getElementById('authGate');
 const storageApp = document.getElementById('storageApp');
 const statusToast = document.getElementById('statusToast');
-const syncPill = document.getElementById('syncPill');
-const tokenStatus = document.getElementById('tokenStatus');
 const memberBadge = document.getElementById('memberBadge');
 
 const DEFAULT_CATEGORIES = ['纸品', '清洁', '洗护', '母婴', '宠物', '饮品'];
@@ -161,54 +160,8 @@ function rehydrateFromEvents() {
   categories = buildCategoryList(catRows.map((r) => r.name), items);
 }
 
-function updateSyncBadge(statusText = '') {
-  const hasPat = Boolean(cachedPat);
-  if (syncPill) {
-    syncPill.textContent = statusText || (hasPat ? '已连 meta_family' : '未配置令牌');
-    syncPill.classList.toggle('connected', hasPat);
-  }
-  if (tokenStatus) {
-    tokenStatus.textContent = hasPat
-      ? `✓ 已启用家庭回写令牌（${maskWriteToken(cachedPat)}），库存变动将自动同步到 meta_family（成员 ${currentMember} 分片）`
-      : '未配置 meta_family 回写令牌（请前往家庭空间「账号与同步设置」配置一次，全家庭应用自动共享）';
-    tokenStatus.classList.toggle('ok', hasPat);
-  }
-}
-
-function sanitizeCell(val) {
-  return String(val ?? '').replace(/\|/g, '／').replace(/\r?\n/g, ' ').trim();
-}
-
-function formatYamlScalar(val) {
-  const s = sanitizeCell(val);
-  if (/[:#[\]{},&*!?|>'"%@`]|^-/.test(s)) return JSON.stringify(s);
-  return s;
-}
-
-function serializeInventoryMarkdown(list, catList = categories) {
-  const today = new Date().toISOString().slice(0, 10);
-  const mergedCats = buildCategoryList(catList, list);
-  const catLines = mergedCats.length
-    ? ['categories:', ...mergedCats.map((c) => `  - ${formatYamlScalar(c)}`)]
-    : ['categories: []'];
-  const header = [
-    '---',
-    'title: 家庭日用品库存清单',
-    `updated: ${today}`,
-    ...catLines,
-    '---',
-    '',
-    '# 家庭日用品库存清单',
-    '',
-    '> 导出自 **Family Storage**（`meta_family` SQLite 账本）。',
-    '',
-    '| ID | 物品名称 | 分类 | 库存 | 库存补充 | 拆封 | 拆封补充 | 单位 | 低库存阈值 | 备注 |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-  ];
-  const rows = list.map((it) =>
-    `| ${sanitizeCell(it.id)} | ${sanitizeCell(it.name)} | ${sanitizeCell(it.category)} | ${parseNonNegInt(it.qty, 0)} | ${sanitizeCell(it.qtyDetail)} | ${parseNonNegInt(it.openedQty, 0)} | ${sanitizeCell(it.openedDetail)} | ${sanitizeCell(it.unit)} | ${parseNonNegInt(it.minQty, 0)} | ${sanitizeCell(it.note)} |`,
-  );
-  return [...header, ...rows, ''].join('\n');
+function updateSyncBadge(kind = 'idle', statusText = '') {
+  updateShellSyncButton('suite-sync-btn', kind, statusText);
 }
 
 function upsertItemInSqlite(item, ev) {
@@ -233,7 +186,7 @@ function upsertItemInSqlite(item, ev) {
 
 function scheduleDebouncedFlush(delayMs = 450) {
   clearTimeout(syncDebounceTimer);
-  updateSyncBadge('待同步…');
+  updateSyncBadge('syncing', '待同步…');
   syncDebounceTimer = setTimeout(() => {
     syncDebounceTimer = null;
     flushEventsToMetaFamily({ silent: true });
@@ -250,7 +203,7 @@ async function flushEventsToMetaFamily({ silent = false } = {}) {
   }
   syncInFlight = true;
   const batch = pendingEvents.splice(0, pendingEvents.length);
-  updateSyncBadge('同步中…');
+  updateSyncBadge('syncing', '同步中…');
   if (!silent) showToast('正在同步到 meta_family…');
   try {
     const shardPath = `storage/events/items.${currentMember}.jsonl`;
@@ -260,11 +213,11 @@ async function flushEventsToMetaFamily({ silent = false } = {}) {
       `chore(storage): ${currentMember} sync ${batch.length} inventory event(s)`,
       (r) => `${r.entity}:${r.id}`,
     );
-    updateSyncBadge('已连 meta_family');
+    updateSyncBadge('ok', `已同步 ${nowTimeHm()}`);
     showToast('已同步到 meta_family', 'ok');
   } catch (err) {
     pendingEvents.unshift(...batch);
-    updateSyncBadge('同步失败');
+    updateSyncBadge('error', '同步失败');
     showToast(err?.message || '同步到 meta_family 失败，请点击同步重试', 'error');
   } finally {
     syncInFlight = false;
@@ -298,7 +251,7 @@ async function loadFromCacheFirst() {
 
 async function syncFromRemote({ silent = false } = {}) {
   if (!familyStore) return;
-  updateSyncBadge('拉取中…');
+  updateSyncBadge('syncing', '同步中…');
   try {
     const [cfgFile, events] = await Promise.all([
       familyStore.readFile('storage/config.json'),
@@ -308,10 +261,10 @@ async function syncFromRemote({ silent = false } = {}) {
     storageEvents = events;
     rehydrateFromEvents();
     renderAll();
-    updateSyncBadge('已连 meta_family');
+    updateSyncBadge('ok', `已同步 ${nowTimeHm()}`);
     if (!silent) showToast('已从 meta_family 拉取最新库存', 'ok');
   } catch (err) {
-    updateSyncBadge('拉取失败');
+    updateSyncBadge('error', '同步失败');
     if (!silent) showToast(err?.message || '拉取最新库存失败', 'error');
   }
 }
@@ -709,15 +662,15 @@ function renderAll() {
   renderRestock();
   renderNoRestock();
   renderCategoryManageList();
-  updateSyncBadge();
 }
 
 function switchTab(tabName) {
-  activeTab = tabName;
+  const nextTab = ['inventory', 'restock', 'no-restock'].includes(tabName) ? tabName : 'inventory';
+  activeTab = nextTab;
   document.querySelectorAll('.view-section').forEach((sec) => sec.classList.add('hidden'));
-  document.getElementById(`view-${tabName}`)?.classList.remove('hidden');
+  document.getElementById(`view-${nextTab}`)?.classList.remove('hidden');
   document.querySelectorAll('.subnav-tab').forEach((btn) => {
-    const active = btn.dataset.tab === tabName;
+    const active = btn.dataset.tab === nextTab;
     btn.classList.toggle('active', active);
     if (active && window.innerWidth <= 820) {
       btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
@@ -895,7 +848,7 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('syncNowBtn')?.addEventListener('click', () => {
+  document.getElementById('suite-sync-btn')?.addEventListener('click', () => {
     if (!familyStore) {
       showToast('请先前往家庭设置配置 meta_family 回写令牌', 'error');
       return;
@@ -903,35 +856,6 @@ function bindEvents() {
     if (pendingEvents.length) flushEventsToMetaFamily();
     else syncFromRemote({ silent: false });
   });
-
-  document.getElementById('exportSqliteBtn')?.addEventListener('click', () => {
-    if (!sqliteDb) {
-      showToast('SQLite 尚未初始化', 'error');
-      return;
-    }
-    const bytes = sqliteDb.export();
-    const stamp = new Date().toISOString().slice(0, 10);
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/x-sqlite3' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `family-storage-${stamp}.sqlite` });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('已导出 SQLite 数据库', 'ok');
-  });
-
-  document.getElementById('exportMdBtn')?.addEventListener('click', () => {
-    const md = serializeInventoryMarkdown(items, categories);
-    const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'inventory.md' });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('已导出 inventory.md', 'ok');
-  });
-
-  document.getElementById('lockBtn')?.addEventListener('click', () => standaloneLock?.());
 }
 
 async function startStandalone() {

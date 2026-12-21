@@ -18,9 +18,9 @@
   <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=1">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png?v=1">
-  <link rel="stylesheet" href="./site/app.css?v=10">
-  <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <script type="module" src="./site/app.js?v=17"></script>
+  <link rel="stylesheet" href="./site/app.css?v=11">
+  <link rel="stylesheet" href="/family/family-shell.css?v=2">
+  <script type="module" src="./site/app.js?v=18"></script>
   <link rel="preload" href="/family/vendor/sql-wasm.wasm" as="fetch" crossorigin>
 </head>
 <body class="family-project">
@@ -59,6 +59,14 @@
         <span class="project-shell-title"><b>Finance</b></span>
       </div>
       <div class="project-shell-tools">
+        <button id="suite-sync-btn" class="project-shell-sync" type="button" data-state="idle" title="同步状态：就绪 · 点击立即同步" aria-label="同步数据">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+        </button>
         <span class="project-shell-member" id="memberBadge" title="当前登录成员"></span>
       </div>
     </header>
@@ -74,7 +82,6 @@
           <button type="button" class="subnav-tab" data-tab="templates" role="tab" aria-selected="false">模版设置</button>
           <button type="button" class="subnav-tab" data-tab="settings" role="tab" aria-selected="false">其他设置</button>
         </div>
-        <span class="sync-pill" id="syncPill">等待同步</span>
       </div>
     </nav>
 
@@ -345,32 +352,9 @@
         <header class="section-head">
           <div>
             <h1 class="section-title">其他设置</h1>
-            <p class="section-subtitle">管理自动汇率、高频备注标签与标准 SQLite / CSV / JSON 备份导出。</p>
+            <p class="section-subtitle">管理自动汇率与高频备注标签。</p>
           </div>
         </header>
-
-        <section class="panel-card">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">数据备份与导出</h2>
-              <p class="panel-sub" id="dbStatsHint">SQLite 内存数据库已就绪</p>
-            </div>
-          </div>
-          <div class="export-grid">
-            <button type="button" id="exportSqliteBtn" class="export-card">
-              <strong>导出 SQLite（.sqlite）</strong>
-              <span>标准关系型数据库，含全部表与余额/月报视图</span>
-            </button>
-            <button type="button" id="exportCsvBtn" class="export-card">
-              <strong>导出流水 CSV（.csv）</strong>
-              <span>UTF-8 BOM 编码，含锁定汇率与折合 SGD</span>
-            </button>
-            <button type="button" id="exportJsonBtn" class="export-card">
-              <strong>导出 JSON 快照（.json）</strong>
-              <span>完整配置（账户/分类/预算/模板）+ 全部交易</span>
-            </button>
-          </div>
-        </section>
 
         <section class="panel-card">
           <div class="panel-head">

@@ -3,15 +3,15 @@
  * Handles session verification, role guard, FamilyGitHubStore initialization,
  * header rendering, sync badge updates, LWW shard replay, and lock/pagehide cleanup.
  */
-import { clearSession, readSession } from '/family/session.js?v=2';
+import { clearSession, readSession } from '/family/session.js?v=3';
 import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from '/family/vault.js?v=1';
-import { accessPath } from '/family/routes.js?v=1';
+import { accessPath } from '/family/routes.js?v=2';
 import { readLocalVault, readPublishedVault } from '/family/vault-store.js?v=1';
-import { FamilyGitHubStore, parseJsonl, sortEvents } from '/family/family-db.js?v=1';
+import { FamilyGitHubStore, parseJsonl, sortEvents } from '/family/family-db.js?v=4';
 import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
-import { createToastController, renderSettingsTab, renderSuiteShellHeader } from '/family/family-ui.js?v=2';
+import { createToastController, renderSuiteShellHeader, updateShellSyncButton } from '/family/family-ui.js?v=3';
 
-export { createToastController, parseJsonl, renderSettingsTab, sortEvents };
+export { createToastController, parseJsonl, sortEvents };
 
 export function displayMemberName(code, contents = null) {
   if (code === 'family') return '全家';
@@ -68,22 +68,14 @@ export async function readCachedDomainEvents(store, dirPrefix) {
 }
 
 let lastSyncText = '就绪';
-let lastSyncKind = 'idle';
 
 export function getLastSyncText() {
   return lastSyncText;
 }
 
 export function setSuiteSyncStatus(kind, text) {
-  lastSyncKind = kind;
   lastSyncText = text;
-  const badge = document.getElementById('settings-sync-status');
-  if (!badge) return;
-  badge.textContent = text;
-  badge.className = 'fam-badge';
-  if (kind === 'ok') badge.classList.add('fam-badge-success');
-  else if (kind === 'syncing') badge.classList.add('fam-badge-accent');
-  else if (kind === 'error') badge.classList.add('fam-badge-danger');
+  updateShellSyncButton('suite-sync-btn', kind, text);
 }
 
 export async function bootstrapSuiteModule({
@@ -160,6 +152,7 @@ export async function bootstrapSuiteModule({
     title,
     displayName,
     homeHref: '/family/',
+    onSync,
   });
 
   return {
@@ -173,14 +166,5 @@ export async function bootstrapSuiteModule({
     lock,
     onSync,
     setSyncStatus: setSuiteSyncStatus,
-    renderSettings(container) {
-      renderSettingsTab(container, {
-        moduleName: title,
-        syncText: lastSyncText,
-        onSync,
-        onLock: lock,
-      });
-      setSuiteSyncStatus(lastSyncKind, lastSyncText);
-    },
   };
 }

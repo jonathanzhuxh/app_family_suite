@@ -1,7 +1,7 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=1';
-import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=1';
+} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
+import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
 const state = { ctx: null, tasks: [], vaultItems: [], recurring: [], tab: 'todo', editingId: null };
@@ -52,8 +52,7 @@ function render() {
   }).join('') : '<div class="fam-card fam-empty">未来 30 天暂无临期提醒</div>';
 
   document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
-  el('add-btn').classList.toggle('hidden', state.tab === 'settings');
-  if (state.tab === 'settings') { state.ctx.renderSettings(el('task-list')); return; }
+  el('add-btn').classList.remove('hidden');
   const list = state.tasks.filter((t) => state.tab === 'done' ? t.status === '已完成' : t.status !== '已完成')
     .sort((a, b) => (a.target_date || '9999-12-31').localeCompare(b.target_date || '9999-12-31'));
 

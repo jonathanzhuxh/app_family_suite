@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=1';
-import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=1';
+} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
+import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
 const state = { ctx: null, items: [], weatherStars: 0, cat: 'all', showDone: false, editingId: null };
@@ -19,9 +19,7 @@ function render() {
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));
   el('toggle-done').classList.toggle('fam-btn-primary', state.showDone);
-
-  el('add-btn').classList.toggle('hidden', state.cat === 'settings');
-  if (state.cat === 'settings') { state.ctx.renderSettings(el('wish-list')); return; }
+  el('add-btn').classList.remove('hidden');
   const source = state.showDone ? doneItems : openItems;
   const list = source.filter((i) => state.cat === 'all' || i.category === state.cat)
     .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));

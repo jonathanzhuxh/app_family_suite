@@ -177,36 +177,6 @@ html, body {
   font-weight: 700;
 }
 
-.sync-pill {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.sync-pill.ok {
-  border-color: #99f6e4;
-  background: var(--income-soft);
-  color: var(--income);
-}
-
-.sync-pill.syncing {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.sync-pill.error {
-  border-color: #fecdd3;
-  background: var(--expense-soft);
-  color: var(--expense);
-}
-
 /* Main container */
 .main-container {
   max-width: 1080px;
@@ -1063,36 +1033,6 @@ html, body {
 }
 
 /* Settings */
-.export-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.export-card {
-  padding: 16px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg);
-  text-align: left;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font: inherit;
-}
-.export-card:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.export-card strong {
-  color: var(--ink);
-}
-.export-card span {
-  font-size: 12px;
-  color: var(--muted);
-}
-
 .fx-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -1479,16 +1419,12 @@ html, body {
   .subnav-tab.active::after {
     display: none;
   }
-  .sync-pill {
-    display: none;
-  }
   .main-container {
     padding: 16px 14px 96px;
   }
   .kpi-grid,
   .kpi-grid-4,
-  .report-grid,
-  .export-grid {
+  .report-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .kpi-grid > .kpi-card:last-child:nth-child(odd) {
@@ -1523,8 +1459,7 @@ html, body {
   .amount-hero input {
     font-size: 26px;
   }
-  .form-row-2,
-  .export-grid {
+  .form-row-2 {
     grid-template-columns: 1fr;
   }
   .form-row-3 select {

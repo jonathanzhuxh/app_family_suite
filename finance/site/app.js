@@ -1,13 +1,14 @@
 import { clearSession, readSession } from '/family/session.js?v=3';
 import { isChildMember } from '/family/vault.js?v=1';
 import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
+import { updateShellSyncButton } from '/family/family-ui.js?v=3';
 import {
   FamilyGitHubStore,
   hydrateFinanceDb,
   loadSqlJs,
   parseJsonl,
   queryRows,
-} from '/family/family-db.js?v=3';
+} from '/family/family-db.js?v=4';
 import {
   ACCOUNT_TYPE_MAP,
   ACCOUNT_TYPES,
@@ -24,7 +25,6 @@ import {
   summarizeNetWorth,
   toSgd,
   todayIsoDate,
-  transactionsToCsv,
   txToSgd,
 } from './finance-model.js?v=3';
 
@@ -83,10 +83,7 @@ function showToast(message, isError = false) {
 }
 
 function setSyncStatus(mode, text) {
-  const pill = el('syncPill');
-  pill.className = 'sync-pill';
-  if (mode) pill.classList.add(mode);
-  pill.textContent = text;
+  updateShellSyncButton('suite-sync-btn', mode || 'idle', text);
 }
 
 function showAuthError(message, { showSettings = false } = {}) {
@@ -95,17 +92,6 @@ function showAuthError(message, { showSettings = false } = {}) {
   el('appErrorText').textContent = message;
   el('appErrorSettingsLink').classList.toggle('hidden', !showSettings);
   el('appError').classList.remove('hidden');
-}
-
-function downloadBlob(filename, blob) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 // ============================================================================
@@ -1854,13 +1840,10 @@ async function persistTemplateOrder(container) {
 }
 
 // ============================================================================
-// View 7: Other Settings & Backup Export
+// View 7: Other Settings
 // ============================================================================
 
 function renderSettingsView() {
-  const txs = getAllTransactions();
-  el('dbStatsHint').textContent = `当前 SQLite 含 ${(state.config.accounts || []).length} 个账户、${(state.config.categories || []).length} 个分类、${txs.length} 笔流水`;
-
   // FX auto-update meta hint
   const fxSource = state.config.meta?.fx_source;
   const fxUpdated = state.config.meta?.fx_auto_updated_at;
@@ -3327,40 +3310,6 @@ async function removeQuickNote(tag) {
 }
 
 // ============================================================================
-// Backup Exports (SQLite / CSV / JSON)
-// ============================================================================
-
-function exportSqlite() {
-  if (!state.db) return;
-  const bytes = state.db.export();
-  const stamp = todayIsoDate();
-  downloadBlob(`family-finance-${stamp}.sqlite`, new Blob([bytes], { type: 'application/x-sqlite3' }));
-  showToast('已导出 SQLite 数据库');
-}
-
-function exportCsv() {
-  const txs = getAllTransactions();
-  const csv = transactionsToCsv(txs, getAccountMap(), getCategoryMap(), getFxMap());
-  const stamp = todayIsoDate();
-  downloadBlob(`family-finance-ledger-${stamp}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  showToast(`已导出 ${txs.length} 笔流水 CSV`);
-}
-
-function exportJson() {
-  const payload = {
-    exported_at: new Date().toISOString(),
-    config: state.config,
-    transactions: getAllTransactions(),
-  };
-  const stamp = todayIsoDate();
-  downloadBlob(
-    `family-finance-backup-${stamp}.json`,
-    new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json;charset=utf-8' }),
-  );
-  showToast('已导出完整 JSON 快照');
-}
-
-// ============================================================================
 // Event Wiring & App Bootstrap
 // ============================================================================
 
@@ -3373,9 +3322,8 @@ function bindEvents() {
   // Top bar & FAB
   el('quickAddTopBtn')?.addEventListener('click', () => openTxDialog());
   el('quickAddFab').addEventListener('click', () => openTxDialog());
-  el('lockBtn')?.addEventListener('click', () => {
-    clearSession();
-    location.replace('/family/login/?next=finance');
+  el('suite-sync-btn')?.addEventListener('click', () => {
+    if (state.store && !state.syncing) syncFromRemote({ silent: false });
   });
 
   // Silent background sync when returning to the app
@@ -3512,9 +3460,6 @@ function bindEvents() {
   el('addRecurringBtn').addEventListener('click', () => openRecurringDialog());
 
   // Settings view
-  el('exportSqliteBtn').addEventListener('click', exportSqlite);
-  el('exportCsvBtn').addEventListener('click', exportCsv);
-  el('exportJsonBtn').addEventListener('click', exportJson);
   el('saveFxBtn').addEventListener('click', saveFxRates);
   el('addFxBtn').addEventListener('click', addFxCurrency);
   el('quickNoteAddForm').addEventListener('submit', addQuickNote);

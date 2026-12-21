@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=1';
-import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog } from '/family/family-ui.js?v=1';
+} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
+import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
 const state = { ctx: null, items: [], cat: 'all', memberFilter: 'all', editingId: null };
@@ -31,8 +31,7 @@ function render() {
   `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));
-  el('add-btn').classList.toggle('hidden', state.cat === 'settings');
-  if (state.cat === 'settings') { state.ctx.renderSettings(el('vault-list')); return; }
+  el('add-btn').classList.remove('hidden');
   const list = state.items.filter((it) => {
     if (state.cat !== 'all' && it.category !== state.cat) return false;
     if (state.memberFilter !== 'all' && it.member !== state.memberFilter) return false;
