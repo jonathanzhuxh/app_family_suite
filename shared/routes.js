@@ -4,7 +4,7 @@ export const FAMILY_MODULES = Object.freeze([
   { slug: 'vault', title: 'Vault', subtitle: '再也不怕证件过期啦', path: '/vault/', childAllowed: false },
   { slug: 'finance', title: 'Finance', subtitle: '我要省下每一分钱！', path: '/finance/', childAllowed: false },
   { slug: 'storage', title: 'Storage', subtitle: '家里缺啥一眼看清', path: '/storage/', childAllowed: false },
-  { slug: 'weather', title: 'Weather', subtitle: '今天家里是什么天气？', path: '/weather/', childAllowed: true },
+  { slug: 'weather', title: 'Weather', subtitle: '今天爸爸又干了什么傻事？', path: '/weather/', childAllowed: true },
   { slug: 'tasks', title: 'Tasks', subtitle: '大事小事一件不落', path: '/tasks/', childAllowed: false },
   { slug: 'wishlist', title: 'Wishlist', subtitle: '想买想玩的都先记下', path: '/wishlist/', childAllowed: true },
   { slug: 'journal', title: 'Journal', subtitle: '把家里的日常留下来', path: '/journal/', childAllowed: true },
