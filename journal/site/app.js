@@ -5,24 +5,13 @@ import {
 import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
-const ENTRY_TYPES = ['里程碑', '日常趣事', '旅行', '读书', '探索'];
-const state = { ctx: null, entries: [], filter: 'all', editingId: null };
+const state = { ctx: null, entries: [], editingId: null };
 
 function visibleEntries() {
-  return state.entries
-    .filter((e) => state.filter === 'all' || (e.entry_type || '里程碑') === state.filter)
-    .sort((a, b) => (b.record_date || '').localeCompare(a.record_date || ''));
+  return [...state.entries].sort((a, b) => (b.record_date || '').localeCompare(a.record_date || ''));
 }
 
 function render() {
-  const tabs = [{ value: 'all', label: '全部' }, ...ENTRY_TYPES.map((t) => ({ value: t, label: t }))];
-  el('type-tabs').innerHTML = tabs
-    .map((t) => `<button class="fam-tab ${state.filter === t.value ? 'active' : ''}" data-f="${escapeHtml(t.value)}" type="button">${escapeHtml(t.label)}</button>`)
-    .join('');
-  el('type-tabs').querySelectorAll('[data-f]').forEach((b) => {
-    b.addEventListener('click', () => { state.filter = b.dataset.f; render(); });
-  });
-
   el('add-btn').classList.remove('hidden');
   const rows = visibleEntries();
   if (!rows.length) {
@@ -32,7 +21,7 @@ function render() {
   el('journal-list').innerHTML = rows.map((r) => `
     <div class="fam-row-card fam-row-card-top">
       <div class="fam-row-main">
-        <div class="fam-row-title">${escapeHtml(r.title)} <span class="fam-badge fam-badge-accent">${escapeHtml(r.entry_type || '日志')}</span></div>
+        <div class="fam-row-title">${escapeHtml(r.title)}</div>
         <div class="fam-row-meta"><span>${escapeHtml(r.record_date)}</span></div>
         ${r.content ? `<p class="fam-journal-body">${escapeHtml(r.content)}</p>` : ''}
       </div>
@@ -62,7 +51,6 @@ function openModal(row = null) {
   state.editingId = row?.id || null;
   el('dlg-title').textContent = row ? '编辑日志' : '写新日志';
   el('f-date').value = row?.record_date || todayIso();
-  el('f-type').value = row?.entry_type || '里程碑';
   el('f-title').value = row?.title || '';
   el('f-content').value = row?.content || '';
   el('del-btn').classList.toggle('hidden', !row);
@@ -109,7 +97,7 @@ async function init() {
     await saveEntry(id, {
       record_date: el('f-date').value,
       member: 'family',
-      entry_type: el('f-type').value,
+      entry_type: '日志',
       title: el('f-title').value.trim(),
       content: el('f-content').value.trim(),
     });

@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=2">
   <link rel="stylesheet" href="/family/family-ui.css?v=4">
-  <script type="module" src="./site/app.js?v=3"></script>
+  <script type="module" src="./site/app.js?v=4"></script>
 </head>
 <body class="family-project fam-body">
   <header id="suite-header"></header>
@@ -41,10 +41,8 @@
         <div class="fam-field"><label>成员</label><select id="f-member" class="fam-select"></select></div>
         <div class="fam-field fam-field-full"><label>名称</label><input id="f-title" class="fam-input" placeholder="例如：DBS Altitude 卡 / 护照" required></div>
         <div class="fam-field fam-field-full"><label>号码（证件号 / 银行卡号）</label><input id="f-identifier" class="fam-input" autocomplete="off"></div>
-        <div class="fam-field"><label>到期日</label><input id="f-expiry" class="fam-input" type="date"></div>
-        <div class="fam-field"><label>年费提醒日（银行卡可选）</label><input id="f-fee" class="fam-input" type="date"></div>
-        <div class="fam-field fam-field-full"><label>签发机构 / 银行</label><input id="f-issuer" class="fam-input"></div>
-        <div class="fam-field fam-field-full"><label>备注（严禁填 CVV 或 PIN）</label><textarea id="f-note" class="fam-textarea"></textarea></div>
+        <div class="fam-field fam-field-full"><label>到期日</label><input id="f-expiry" class="fam-input" type="date"></div>
+        <div class="fam-field fam-field-full"><label>备注</label><textarea id="f-note" class="fam-textarea"></textarea></div>
       </div>
       <div class="fam-dialog-footer">
         <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>

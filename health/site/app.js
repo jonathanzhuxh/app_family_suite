@@ -1,5 +1,5 @@
 import {
-  bootstrapSuiteModule, createToastController, displayMemberName,
+  bootstrapSuiteModule, createToastController,
   readCachedDomainEvents, replayEventsByEntity, uid,
 } from '/app_family_suite/shared/suite-bootstrap.js?v=2';
 import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
@@ -8,8 +8,6 @@ import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.j
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
-const PROFILE_MEMBER_ORDER = ['J', 'Z', 'S'];
-const PROFILE_KEYS = ['name', 'nickname', 'birthday', 'blood_type', 'allergy', 'medication_alert'];
 const CLINIC_TYPES = ['就诊用药', '牙科', '体检', '其他'];
 
 const VAX_STATUS_META = Object.freeze({
@@ -29,37 +27,14 @@ const state = {
   editing: null,
 };
 
-function getMemberProfileMap(memberCode) {
-  const map = {};
+function getBirthday() {
   for (const p of state.allProfiles) {
-    if ((p.member || 'J') === memberCode) {
+    if ((p.member || ACTIVE_MEMBER) === ACTIVE_MEMBER) {
       const k = p.key || String(p.id || '').split(':').pop();
-      if (k) map[k] = p.value ?? '';
+      if (k === 'birthday' && p.value) return p.value;
     }
   }
-  return map;
-}
-
-function getBirthday() {
-  return getMemberProfileMap(ACTIVE_MEMBER).birthday || '2023-10-19';
-}
-
-function formatAgeLabel(birthdayIso) {
-  if (!birthdayIso || !/^\d{4}-\d{2}-\d{2}$/.test(birthdayIso)) return '';
-  const b = new Date(`${birthdayIso}T00:00:00`);
-  const now = new Date();
-  if (Number.isNaN(b.getTime()) || b > now) return '';
-  let years = now.getFullYear() - b.getFullYear();
-  let months = now.getMonth() - b.getMonth();
-  if (now.getDate() < b.getDate()) months -= 1;
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
-  if (years >= 6) return `${years} 岁`;
-  if (years > 0) return months > 0 ? `${years} 岁 ${months} 个月` : `${years} 岁`;
-  const totalM = ageInMonths(birthdayIso, todayIso(now));
-  return totalM != null ? `${Math.round(totalM)} 个月` : '';
+  return '2023-10-19';
 }
 
 function formatMonthsBadge(months) {
@@ -211,54 +186,6 @@ function renderMedicalTab(clinicRecords) {
   });
 }
 
-function renderProfileTab() {
-  const cards = PROFILE_MEMBER_ORDER.map((code) => {
-    const p = getMemberProfileMap(code);
-    const display = displayMemberName(code, state.ctx.contents);
-    const fullName = [p.name, p.nickname ? `（${p.nickname}）` : ''].join('');
-    const ageLabel = formatAgeLabel(p.birthday);
-    const birthdayVal = p.birthday
-      ? `${p.birthday}${ageLabel ? `（${ageLabel}）` : ''}`
-      : '';
-
-    return `
-      <article class="profile-card">
-        <div class="profile-card-head">
-          <div>
-            <div class="profile-name">${escapeHtml(display)}</div>
-            ${fullName ? `<div class="profile-sub">${escapeHtml(fullName)}</div>` : ''}
-          </div>
-          <button class="fam-btn fam-btn-sm" data-edit-profile="${escapeHtml(code)}" type="button">编辑</button>
-        </div>
-        <div class="profile-kv-grid">
-          <div class="profile-kv-item">
-            <span class="profile-kv-label">出生日期</span>
-            <span class="profile-kv-val${birthdayVal ? '' : ' is-empty'}">${escapeHtml(birthdayVal || '未填写')}</span>
-          </div>
-          <div class="profile-kv-item">
-            <span class="profile-kv-label">血型</span>
-            <span class="profile-kv-val${p.blood_type ? '' : ' is-empty'}">${escapeHtml(p.blood_type || '未填写')}</span>
-          </div>
-          <div class="profile-kv-item">
-            <span class="profile-kv-label">过敏史</span>
-            <span class="profile-kv-val${p.allergy ? '' : ' is-empty'}">${escapeHtml(p.allergy || '未填写')}</span>
-          </div>
-          <div class="profile-kv-item">
-            <span class="profile-kv-label">用药提醒</span>
-            ${p.medication_alert
-              ? `<div class="profile-alert">${escapeHtml(p.medication_alert)}</div>`
-              : '<span class="profile-kv-val is-empty">无特别提醒</span>'}
-          </div>
-        </div>
-      </article>`;
-  }).join('');
-
-  el('content').innerHTML = `<div class="profile-grid">${cards}</div>`;
-  el('content').querySelectorAll('[data-edit-profile]').forEach((b) => {
-    b.addEventListener('click', () => openModal('profile', { memberCode: b.dataset.editProfile }));
-  });
-}
-
 function render() {
   const birthday = getBirthday();
   const latestM = [...state.measurements].sort((a, b) => (b.record_date || '').localeCompare(a.record_date || ''))[0];
@@ -278,16 +205,14 @@ function render() {
   `;
 
   document.querySelectorAll('#health-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
-  el('add-btn').classList.toggle('hidden', state.tab === 'profile');
+  el('add-btn').classList.remove('hidden');
 
   if (state.tab === 'measurements') {
     renderMeasurementsTab(birthday);
   } else if (state.tab === 'vaccines') {
     renderVaccinesTab(vaxMatrix, vaccineRecords);
-  } else if (state.tab === 'medical') {
-    renderMedicalTab(clinicRecords);
   } else {
-    renderProfileTab();
+    renderMedicalTab(clinicRecords);
   }
 }
 
@@ -313,7 +238,7 @@ async function syncRemote(silent = false) {
 }
 
 function openModal(mode, row = null, opts = {}) {
-  state.editing = { mode, id: row?.id || null, memberCode: row?.memberCode || null };
+  state.editing = { mode, id: row?.id || null };
 
   if (mode === 'measurement') {
     el('dlg-title').textContent = row ? '编辑身高体重' : '新增身高体重';
@@ -334,7 +259,7 @@ function openModal(mode, row = null, opts = {}) {
       <div class="fam-field fam-field-full"><label>疫苗名称与剂次</label><input id="f-item" class="fam-input" value="${escapeHtml(preset)}" placeholder="例如：麻腮风疫苗 (MMR) 第2针" required></div>
       <div class="fam-field fam-field-full"><label>厂商批号 / 备注</label><input id="f-note" class="fam-input" value="${escapeHtml(row?.note || '')}"></div>
     `;
-  } else if (mode === 'clinic') {
+  } else {
     el('dlg-title').textContent = row ? '编辑就医记录' : '新增就医记录';
     el('del-btn').classList.toggle('hidden', !row);
     const types = row?.record_type && !CLINIC_TYPES.includes(row.record_type)
@@ -346,20 +271,6 @@ function openModal(mode, row = null, opts = {}) {
       <div class="fam-field fam-field-full"><label>项目 / 症状</label><input id="f-item" class="fam-input" value="${escapeHtml(row?.item || '')}" required></div>
       <div class="fam-field"><label>诊所 / 医院</label><input id="f-clinic" class="fam-input" value="${escapeHtml(row?.clinic || '')}"></div>
       <div class="fam-field"><label>用药 / 备注</label><input id="f-note" class="fam-input" value="${escapeHtml(row?.note || '')}"></div>
-    `;
-  } else if (mode === 'profile') {
-    const memberCode = row.memberCode;
-    const display = displayMemberName(memberCode, state.ctx.contents);
-    const p = getMemberProfileMap(memberCode);
-    el('dlg-title').textContent = `编辑健康档案 · ${display}`;
-    el('del-btn').classList.add('hidden');
-    el('form-fields').innerHTML = `
-      <div class="fam-field"><label>姓名</label><input id="f-p-name" class="fam-input" value="${escapeHtml(p.name || '')}"></div>
-      <div class="fam-field"><label>小名 / 昵称</label><input id="f-p-nickname" class="fam-input" value="${escapeHtml(p.nickname || '')}"></div>
-      <div class="fam-field"><label>出生日期</label><input id="f-p-birthday" class="fam-input" type="date" value="${escapeHtml(p.birthday || '')}"></div>
-      <div class="fam-field"><label>血型</label><input id="f-p-blood" class="fam-input" value="${escapeHtml(p.blood_type || '')}" placeholder="例如：O 型"></div>
-      <div class="fam-field fam-field-full"><label>过敏史</label><input id="f-p-allergy" class="fam-input" value="${escapeHtml(p.allergy || '')}" placeholder="如无已知过敏可填：无明显已知过敏"></div>
-      <div class="fam-field fam-field-full"><label>用药提醒</label><textarea id="f-p-alert" class="fam-textarea" placeholder="需特别避开或注意的药物">${escapeHtml(p.medication_alert || '')}</textarea></div>
     `;
   }
 
@@ -388,39 +299,6 @@ async function saveEvent(entity, id, data, op = 'upsert') {
   }
 }
 
-async function saveProfileBatch(memberCode, values) {
-  const { store, member, setSyncStatus } = state.ctx;
-  setSyncStatus('syncing', '保存中…');
-  const now = new Date().toISOString();
-  const events = PROFILE_KEYS.map((key) => ({
-    entity: 'health_profile',
-    id: `${memberCode}:${key}`,
-    op: 'upsert',
-    updated_at: now,
-    updated_by: member,
-    data: {
-      member: memberCode,
-      key,
-      value: String(values[key] ?? ''),
-    },
-  }));
-  try {
-    await store.upsertShardEvents(`health/events/health.${member}.jsonl`, events, `chore(health): update profile ${memberCode}`);
-    for (const ev of events) {
-      const idx = state.allProfiles.findIndex((x) => x.id === ev.id);
-      const next = { ...ev.data, id: ev.id, entity: 'health_profile', updated_at: now, updated_by: member };
-      if (idx >= 0) state.allProfiles[idx] = next;
-      else state.allProfiles.push(next);
-    }
-    render();
-    setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
-    toast('健康档案已保存');
-  } catch (err) {
-    setSyncStatus('error', '保存失败');
-    toast(err.message || '保存失败', true);
-  }
-}
-
 async function init() {
   state.ctx = await bootstrapSuiteModule({
     route: 'health', title: 'Health', parentOnly: true, onSync: () => syncRemote(false),
@@ -433,28 +311,19 @@ async function init() {
   el('add-btn').addEventListener('click', () => {
     if (state.tab === 'measurements') openModal('measurement');
     else if (state.tab === 'vaccines') openModal('vaccine');
-    else if (state.tab === 'medical') openModal('clinic');
+    else openModal('clinic');
   });
   el('cancel-btn').addEventListener('click', () => closeDialog(el('health-dialog')));
   el('del-btn').addEventListener('click', async () => {
-    if (!state.editing?.id || state.editing.mode === 'profile' || !confirm('确认删除该记录？')) return;
+    if (!state.editing?.id || !confirm('确认删除该记录？')) return;
     const entity = state.editing.mode === 'measurement' ? 'measurement' : 'medical';
     await saveEvent(entity, state.editing.id, {}, 'delete');
     closeDialog(el('health-dialog'));
   });
   el('health-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const { mode, id, memberCode } = state.editing;
-    if (mode === 'profile') {
-      await saveProfileBatch(memberCode, {
-        name: el('f-p-name').value.trim(),
-        nickname: el('f-p-nickname').value.trim(),
-        birthday: el('f-p-birthday').value,
-        blood_type: el('f-p-blood').value.trim(),
-        allergy: el('f-p-allergy').value.trim(),
-        medication_alert: el('f-p-alert').value.trim(),
-      });
-    } else if (mode === 'measurement') {
+    const { mode, id } = state.editing;
+    if (mode === 'measurement') {
       const rid = id || uid('m');
       await saveEvent('measurement', rid, {
         record_date: el('f-date').value,

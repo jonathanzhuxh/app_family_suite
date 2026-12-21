@@ -22,15 +22,14 @@ function render() {
   const idCount = visibleItems.filter((it) => it.category === '证件').length;
   const cardCount = visibleItems.filter((it) => it.category === '银行卡').length;
   const soonCount = visibleItems.filter((it) => {
-    const d1 = daysUntil(it.expiry_date);
-    const d2 = daysUntil(it.annual_fee_date);
-    return (d1 !== null && d1 <= 180) || (d2 !== null && d2 <= 60);
+    const d = daysUntil(it.expiry_date);
+    return d !== null && d <= 180;
   }).length;
 
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">证件</div><div class="fam-kpi-value">${idCount}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">银行卡</div><div class="fam-kpi-value">${cardCount}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">临期提醒</div><div class="fam-kpi-value ${soonCount ? 'fam-text-danger' : 'fam-text-success'}">${soonCount}</div><div class="fam-kpi-sub">证件 180 天 / 年费 60 天</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">临期提醒</div><div class="fam-kpi-value ${soonCount ? 'fam-text-danger' : 'fam-text-success'}">${soonCount}</div><div class="fam-kpi-sub">到期 180 天内</div></div>
   `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));
@@ -39,7 +38,7 @@ function render() {
     if (state.cat !== 'all' && it.category !== state.cat) return false;
     if (state.memberFilter !== 'all' && it.member !== state.memberFilter) return false;
     return true;
-  }).sort((a, b) => (a.expiry_date || a.annual_fee_date || '9999-12-31').localeCompare(b.expiry_date || b.annual_fee_date || '9999-12-31'));
+  }).sort((a, b) => (a.expiry_date || '9999-12-31').localeCompare(b.expiry_date || '9999-12-31'));
 
   if (!list.length) {
     el('vault-list').innerHTML = '<div class="fam-card fam-empty">暂无证件或银行卡记录</div>';
@@ -52,9 +51,7 @@ function render() {
         <div class="fam-row-title">${escapeHtml(it.title)} <span class="fam-badge fam-badge-accent">${escapeHtml(it.category)}</span> <span class="fam-badge">${escapeHtml(displayMemberName(it.member, state.ctx.contents))}</span></div>
         <div class="fam-row-meta">
           ${it.identifier ? `<span class="fam-mono">${escapeHtml(it.identifier)}</span>` : ''}
-          ${it.issuer ? `<span>${escapeHtml(it.issuer)}</span>` : ''}
           ${expiryBadge(it.expiry_date, '到期')}
-          ${expiryBadge(it.annual_fee_date, '年费')}
           ${it.note ? `<span>${escapeHtml(it.note)}</span>` : ''}
         </div>
       </div>
@@ -120,8 +117,6 @@ function openModal(row = null) {
   el('f-title').value = row?.title || '';
   el('f-identifier').value = row?.identifier || '';
   el('f-expiry').value = row?.expiry_date || '';
-  el('f-fee').value = row?.annual_fee_date || '';
-  el('f-issuer').value = row?.issuer || '';
   el('f-note').value = row?.note || '';
   el('del-btn').classList.toggle('hidden', !row);
   openDialog(el('vault-dialog'));
@@ -155,8 +150,8 @@ async function init() {
       title: el('f-title').value.trim(),
       identifier: el('f-identifier').value.trim(),
       expiry_date: el('f-expiry').value,
-      annual_fee_date: el('f-fee').value,
-      issuer: el('f-issuer').value.trim(),
+      annual_fee_date: '',
+      issuer: '',
       note: el('f-note').value.trim(),
     });
     closeDialog(el('vault-dialog'));
