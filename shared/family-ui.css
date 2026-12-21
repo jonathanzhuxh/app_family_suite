@@ -291,6 +291,24 @@ body.fam-body {
 }
 .fam-textarea { min-height: 88px; resize: vertical; }
 .fam-textarea-lg { min-height: 130px; }
+.fam-input[type='date'],
+.fam-input[type='time'] {
+  min-width: 0;
+  max-width: 100%;
+  height: var(--touch-min);
+  padding: 0 12px;
+  line-height: normal;
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.fam-input[type='date']::-webkit-date-and-time-value,
+.fam-input[type='time']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
 .fam-input:focus-visible,
 .fam-select:focus-visible,
 .fam-textarea:focus-visible {

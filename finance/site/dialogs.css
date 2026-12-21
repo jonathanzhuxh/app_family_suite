@@ -277,13 +277,28 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  height: var(--touch-min);
   min-height: var(--touch-min);
-  padding: 8px 12px;
+  padding: 0 12px;
   border-radius: var(--radius);
   border: 1px solid var(--border-strong);
   background-color: var(--surface);
   color: var(--heading);
   font: 400 14px/1.4 var(--font-sans);
+  line-height: normal;
+}
+.field input[type='date'],
+.field input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.field input[type='date']::-webkit-date-and-time-value,
+.field input[type='time']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
 }
 .field select {
   -webkit-appearance: none;
