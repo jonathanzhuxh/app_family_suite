@@ -4,7 +4,8 @@ import {
 import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
-const state = { ctx: null, tasks: [], vaultItems: [], recurring: [], tab: 'todo', editingId: null };
+const DEFAULT_MODES = ['一次性', '周期', '备忘预案'];
+const state = { ctx: null, tasks: [], vaultItems: [], tab: 'todo', editingId: null };
 
 function buildRadar() {
   const items = [];
@@ -14,24 +15,14 @@ function buildRadar() {
     if (d !== null && d <= 30) items.push({ source: '任务', title: t.title, date: t.target_date, days: d, href: null });
   }
   for (const v of state.vaultItems) {
-    if (v.expiry_date) {
+    if (v.category === '证件' && v.expiry_date) {
       const d = daysUntil(v.expiry_date);
-      if (d !== null && d <= 180) items.push({ source: '证照到期', title: v.title, date: v.expiry_date, days: d, href: '/app_family_suite/vault/' });
+      if (d !== null && d <= 180) items.push({ source: '证件到期', title: v.title, date: v.expiry_date, days: d, href: '/app_family_suite/vault/' });
     }
-    if (v.annual_fee_date) {
+    if (v.category === '银行卡' && v.annual_fee_date) {
       const d = daysUntil(v.annual_fee_date);
       if (d !== null && d <= 60) items.push({ source: '银行卡年费', title: v.title, date: v.annual_fee_date, days: d, href: '/app_family_suite/vault/' });
     }
-  }
-  const now = new Date();
-  const y = now.getFullYear(), m = now.getMonth() + 1;
-  for (const r of state.recurring) {
-    if (r.enabled === 0 || !r.day_of_month) continue;
-    const due = new Date(y, m - 1, Math.min(28, Number(r.day_of_month)));
-    if (due < new Date(y, m - 1, now.getDate())) due.setMonth(due.getMonth() + 1);
-    const iso = todayIso(due);
-    const d = daysUntil(iso);
-    if (d !== null && d <= 14) items.push({ source: '固定账单', title: `${r.name}（${r.currency || 'SGD'} ${r.amount}）`, date: iso, days: d, href: '/app_family_suite/finance/' });
   }
   return items.sort((a, b) => a.days - b.days);
 }
@@ -59,7 +50,7 @@ function render() {
   el('task-list').innerHTML = list.length ? list.map((t) => `
     <div class="fam-row-card">
       <div class="fam-row-main">
-        <div class="fam-row-title">${escapeHtml(t.title)} ${t.mode === '周期' ? '<span class="fam-badge fam-badge-accent">周期</span>' : ''}</div>
+        <div class="fam-row-title">${escapeHtml(t.title)} ${t.mode && t.mode !== '一次性' ? `<span class="fam-badge fam-badge-accent">${escapeHtml(t.mode)}</span>` : ''}</div>
         <div class="fam-row-meta"><span class="fam-badge">${escapeHtml(t.category || '任务')}</span>${t.target_date ? `<span>${escapeHtml(t.target_date)}</span>` : ''}${t.note ? `<span>${escapeHtml(t.note)}</span>` : ''}</div>
       </div>
       <div class="fam-row-actions">
@@ -80,14 +71,12 @@ async function syncRemote(silent = false) {
   const { store, setSyncStatus } = state.ctx;
   setSyncStatus('syncing', '同步中…');
   try {
-    const [taskEvs, vaultEvs, recRes] = await Promise.all([
+    const [taskEvs, vaultEvs] = await Promise.all([
       store.loadDomainShards('tasks/events'),
       store.loadDomainShards('vault/events'),
-      store.readFile('finance/config/recurring.json'),
     ]);
     state.tasks = replayEventsByEntity(taskEvs, 'task');
     state.vaultItems = replayEventsByEntity(vaultEvs, 'vault_item');
-    state.recurring = recRes ? (JSON.parse(recRes.text).items || []) : [];
     render();
     setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
     if (!silent) toast('任务与家庭雷达已同步');
@@ -130,7 +119,10 @@ function openModal(row = null) {
   el('dlg-title').textContent = row ? '编辑任务' : '新增任务';
   el('f-title').value = row?.title || '';
   el('f-category').value = row?.category || '家庭事务';
-  el('f-mode').value = row?.mode || '一次性';
+  const modeVal = row?.mode || '一次性';
+  const modes = DEFAULT_MODES.includes(modeVal) ? DEFAULT_MODES : [modeVal, ...DEFAULT_MODES];
+  el('f-mode').innerHTML = modes.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+  el('f-mode').value = modeVal;
   el('f-date').value = row?.target_date || '';
   el('f-cycle').value = row?.repeat_cycle || '';
   el('f-status').value = row?.status || '待办';

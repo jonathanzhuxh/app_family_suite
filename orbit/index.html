@@ -13,25 +13,123 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=2">
-  <link rel="stylesheet" href="/family/family-ui.css?v=3">
-  <script type="module" src="./site/app.js?v=2"></script>
+  <link rel="stylesheet" href="/family/family-ui.css?v=4">
+  <link rel="stylesheet" href="./site/app.css?v=1">
+  <script type="module" src="./site/app.js?v=3"></script>
 </head>
 <body class="family-project fam-body">
   <header id="suite-header"></header>
   <main class="fam-container">
-    <p class="fam-lead">只读决策看板 · 聚合升学路线、学校调研与疫苗接种规划节点（记录请前往 <a href="/app_family_suite/health/" class="fam-link-accent">Health</a>）</p>
-    <div id="orbit-board">
-    <div id="kpis" class="fam-kpi-grid"></div>
     <section class="fam-section">
-      <h2 class="fam-section-title">目标学校调研</h2>
+      <div class="orbit-section-head">
+        <h2 class="fam-section-title">核心现状与底牌</h2>
+        <button id="edit-meta-btn" class="fam-btn fam-btn-sm" type="button">编辑现状</button>
+      </div>
+      <div id="plan-meta-grid" class="orbit-meta-grid"></div>
+    </section>
+
+    <section class="fam-section">
+      <h2 class="fam-section-title">留新 vs 回沪三色决策预案</h2>
+      <div id="decision-lights" class="orbit-lights-list"></div>
+    </section>
+
+    <section class="fam-section">
+      <h2 class="fam-section-title">双城关键时间窗口对照</h2>
+      <div id="dual-timeline" class="orbit-timeline-list"></div>
+    </section>
+
+    <section class="fam-section">
+      <h2 class="fam-section-title">双城备选与保底学校</h2>
       <div id="school-list" class="fam-list"></div>
     </section>
-    <section>
-      <h2 class="fam-section-title">疫苗接种节点总览</h2>
-      <div id="vaccine-list" class="fam-list"></div>
-    </section>
-    </div>
   </main>
+
+  <button id="add-school-btn" class="fam-fab" type="button" aria-label="新增备选学校" title="新增备选学校">+</button>
+
+  <dialog id="meta-dialog" class="fam-dialog">
+    <form id="meta-form" method="dialog" class="fam-dialog-form">
+      <h2 class="fam-section-title">编辑双城预案核心现状</h2>
+      <div class="fam-form-grid">
+        <div class="fam-field fam-field-full">
+          <label for="m-sg-identity">新加坡身份现状</label>
+          <input id="m-sg-identity" class="fam-input" placeholder="例如：DP（计划 2027-04 申请 PR）" required>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="m-sg-strategy">留新路径策略</label>
+          <textarea id="m-sg-strategy" class="fam-textarea" placeholder="政府小学 / Phase 3 / 私立小学过渡策略"></textarea>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="m-sg-budget">学费底线</label>
+          <input id="m-sg-budget" class="fam-input" placeholder="例如：最多考虑本地私立小学（不考虑国际学校）">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="m-sh-hukou">上海户口与房产</label>
+          <input id="m-sh-hukou" class="fam-input" placeholder="例如：户口已迁入黄浦滨江房产（产证与户口齐备）">
+        </div>
+        <div class="fam-field">
+          <label for="m-sh-school">上海对口保底小学</label>
+          <input id="m-sh-school" class="fam-input" placeholder="例如：上外黄浦区外国语学校">
+        </div>
+        <div class="fam-field">
+          <label for="m-sh-lease">上海租约到期日</label>
+          <input id="m-sh-lease" class="fam-input" type="date">
+        </div>
+      </div>
+      <div class="fam-dialog-footer">
+        <div class="fam-dialog-actions">
+          <button id="meta-cancel-btn" class="fam-btn" type="button">取消</button>
+          <button class="fam-btn fam-btn-primary" type="submit">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="school-dialog" class="fam-dialog">
+    <form id="school-form" method="dialog" class="fam-dialog-form">
+      <h2 id="school-dlg-title" class="fam-section-title">新增备选学校</h2>
+      <div class="fam-form-grid">
+        <div class="fam-field">
+          <label for="s-city">城市</label>
+          <select id="s-city" class="fam-select">
+            <option value="新加坡">新加坡</option>
+            <option value="上海">上海</option>
+          </select>
+        </div>
+        <div class="fam-field">
+          <label for="s-type">学校类型</label>
+          <input id="s-type" class="fam-input" placeholder="政府公办 / 私立小学 / 对口公办">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="s-name">学校名称</label>
+          <input id="s-name" class="fam-input" required>
+        </div>
+        <div class="fam-field">
+          <label for="s-stage">阶段</label>
+          <input id="s-stage" class="fam-input" placeholder="学前 N2 / 小学 P1 / 幼升小">
+        </div>
+        <div class="fam-field">
+          <label for="s-area">区域</label>
+          <input id="s-area" class="fam-input" placeholder="榜鹅 / 黄浦滨江">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="s-status">状态</label>
+          <input id="s-status" class="fam-input" placeholder="在读中 / 调研中 / 备选 / 保底对口">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="s-note">备注</label>
+          <textarea id="s-note" class="fam-textarea"></textarea>
+        </div>
+      </div>
+      <div class="fam-dialog-footer">
+        <button id="school-del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
+        <div class="fam-dialog-actions">
+          <button id="school-cancel-btn" class="fam-btn" type="button">取消</button>
+          <button class="fam-btn fam-btn-primary" type="submit">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="fam-toast hidden" role="status"></div>
 </body>
 </html>

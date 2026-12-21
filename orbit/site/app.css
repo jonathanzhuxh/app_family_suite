@@ -1,0 +1,204 @@
+/* Orbit module styles: Dual-city backup plan (Shanghai <-> Singapore) */
+
+.orbit-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.orbit-section-head .fam-section-title {
+  margin: 0;
+}
+
+/* 1. 核心现状与底牌 */
+.orbit-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.orbit-meta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--fam-surface);
+  border: 1px solid var(--fam-border);
+  border-radius: var(--fam-radius);
+  box-shadow: var(--fam-shadow-sm);
+}
+
+.orbit-meta-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fam-muted);
+}
+
+.orbit-meta-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fam-ink);
+  line-height: 1.5;
+}
+
+/* 2. 三色决策卡 */
+.orbit-lights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.light-card {
+  padding: 16px 18px;
+  background: var(--fam-surface);
+  border: 1px solid var(--fam-border);
+  border-left-width: 4px;
+  border-radius: var(--fam-radius);
+  box-shadow: var(--fam-shadow-sm);
+}
+
+.light-card.is-green {
+  border-left-color: #059669;
+}
+
+.light-card.is-amber {
+  border-left-color: #b45309;
+}
+
+.light-card.is-red {
+  border-left-color: #dc2626;
+}
+
+.light-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+
+.light-title {
+  margin: 0;
+  font: 700 15.5px/1.4 var(--fam-font-title);
+  color: var(--fam-ink);
+}
+
+.light-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+
+.light-block-title {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fam-muted);
+}
+
+.light-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  color: var(--fam-text);
+  line-height: 1.6;
+}
+
+.light-list li + li {
+  margin-top: 4px;
+}
+
+/* 3. 双城时间轴 */
+.orbit-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.timeline-card {
+  padding: 16px 18px;
+  background: var(--fam-surface);
+  border: 1px solid var(--fam-border);
+  border-radius: var(--fam-radius);
+  box-shadow: var(--fam-shadow-sm);
+}
+
+.timeline-card.is-current {
+  border-color: var(--fam-accent);
+  background: linear-gradient(180deg, var(--fam-accent-soft) 0%, var(--fam-surface) 44%);
+}
+
+.timeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.timeline-year {
+  font: 700 15.5px/1.3 var(--fam-font-title);
+  color: var(--fam-ink);
+}
+
+.timeline-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.timeline-city-box {
+  padding: 11px 13px;
+  border-radius: var(--fam-radius-sm);
+  background: var(--fam-bg);
+  border: 1px solid var(--fam-border);
+}
+
+.timeline-city-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fam-accent);
+  margin-bottom: 3px;
+}
+
+.timeline-stage {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fam-ink);
+  margin-bottom: 4px;
+}
+
+.timeline-detail {
+  font-size: 13px;
+  color: var(--fam-text);
+  line-height: 1.55;
+}
+
+.timeline-note {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--fam-border);
+  font-size: 13px;
+  color: var(--fam-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .orbit-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .orbit-meta-grid,
+  .light-cols,
+  .timeline-cols {
+    grid-template-columns: 1fr;
+  }
+}

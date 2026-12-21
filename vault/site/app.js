@@ -5,6 +5,7 @@ import {
 import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
+const ALLOWED_CATEGORIES = new Set(['证件', '银行卡']);
 const state = { ctx: null, items: [], cat: 'all', memberFilter: 'all', editingId: null };
 
 function expiryBadge(dateStr, labelPrefix) {
@@ -17,29 +18,31 @@ function expiryBadge(dateStr, labelPrefix) {
 }
 
 function render() {
-  const soonCount = state.items.filter((it) => {
+  const visibleItems = state.items.filter((it) => ALLOWED_CATEGORIES.has(it.category));
+  const idCount = visibleItems.filter((it) => it.category === '证件').length;
+  const cardCount = visibleItems.filter((it) => it.category === '银行卡').length;
+  const soonCount = visibleItems.filter((it) => {
     const d1 = daysUntil(it.expiry_date);
     const d2 = daysUntil(it.annual_fee_date);
     return (d1 !== null && d1 <= 180) || (d2 !== null && d2 <= 60);
   }).length;
-  const cardCount = state.items.filter((it) => it.category === '银行卡').length;
 
   el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">档案总数</div><div class="fam-kpi-value">${state.items.length}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">证件</div><div class="fam-kpi-value">${idCount}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">银行卡</div><div class="fam-kpi-value">${cardCount}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">临期提醒</div><div class="fam-kpi-value ${soonCount ? 'fam-text-danger' : 'fam-text-success'}">${soonCount}</div><div class="fam-kpi-sub">证照 180 天 / 年费 60 天</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">临期提醒</div><div class="fam-kpi-value ${soonCount ? 'fam-text-danger' : 'fam-text-success'}">${soonCount}</div><div class="fam-kpi-sub">证件 180 天 / 年费 60 天</div></div>
   `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));
   el('add-btn').classList.remove('hidden');
-  const list = state.items.filter((it) => {
+  const list = visibleItems.filter((it) => {
     if (state.cat !== 'all' && it.category !== state.cat) return false;
     if (state.memberFilter !== 'all' && it.member !== state.memberFilter) return false;
     return true;
   }).sort((a, b) => (a.expiry_date || a.annual_fee_date || '9999-12-31').localeCompare(b.expiry_date || b.annual_fee_date || '9999-12-31'));
 
   if (!list.length) {
-    el('vault-list').innerHTML = '<div class="fam-card fam-empty">暂无证照或银行卡记录</div>';
+    el('vault-list').innerHTML = '<div class="fam-card fam-empty">暂无证件或银行卡记录</div>';
     return;
   }
 
@@ -51,7 +54,7 @@ function render() {
           ${it.identifier ? `<span class="fam-mono">${escapeHtml(it.identifier)}</span>` : ''}
           ${it.issuer ? `<span>${escapeHtml(it.issuer)}</span>` : ''}
           ${expiryBadge(it.expiry_date, '到期')}
-          ${expiryBadge(it.annual_fee_date, '年费/续保')}
+          ${expiryBadge(it.annual_fee_date, '年费')}
           ${it.note ? `<span>${escapeHtml(it.note)}</span>` : ''}
         </div>
       </div>
@@ -80,7 +83,7 @@ async function syncRemote(silent = false) {
     state.items = replayEventsByEntity(evs, 'vault_item');
     render();
     setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
-    if (!silent) toast('证照与卡包已同步');
+    if (!silent) toast('证件与银行卡已同步');
   } catch (err) {
     setSyncStatus('error', '同步失败');
     if (!silent) toast(err.message || '同步失败', true);
@@ -110,10 +113,10 @@ async function upsertVault(id, data, op = 'upsert') {
 
 function openModal(row = null) {
   state.editingId = row?.id || null;
-  el('dlg-title').textContent = row ? '编辑证照/卡包记录' : '新增证照/卡包记录';
+  el('dlg-title').textContent = row ? '编辑证件/银行卡' : '新增证件/银行卡';
   const opts = memberOptions(state.ctx.contents, { includeFamily: true });
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${(row?.member || 'family') === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
-  el('f-cat').value = row?.category || '证件';
+  el('f-cat').value = ALLOWED_CATEGORIES.has(row?.category) ? row.category : '证件';
   el('f-title').value = row?.title || '';
   el('f-identifier').value = row?.identifier || '';
   el('f-expiry').value = row?.expiry_date || '';

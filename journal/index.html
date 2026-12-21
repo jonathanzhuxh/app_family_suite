@@ -13,14 +13,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=2">
-  <link rel="stylesheet" href="/family/family-ui.css?v=3">
-  <script type="module" src="./site/app.js?v=2"></script>
+  <link rel="stylesheet" href="/family/family-ui.css?v=4">
+  <script type="module" src="./site/app.js?v=3"></script>
 </head>
 <body class="family-project fam-body">
   <header id="suite-header"></header>
   <main class="fam-container">
     <div class="fam-toolbar">
-      <div class="fam-subnav" id="member-tabs"></div>
+      <div class="fam-subnav" id="type-tabs"></div>
     </div>
     <div id="journal-list" class="fam-list"></div>
   </main>
@@ -30,7 +30,6 @@
       <h2 id="dlg-title" class="fam-section-title">新增日志</h2>
       <div class="fam-form-grid">
         <div class="fam-field"><label>日期</label><input id="f-date" class="fam-input" type="date" required></div>
-        <div class="fam-field"><label>归属</label><select id="f-member" class="fam-select"></select></div>
         <div class="fam-field"><label>类型</label><select id="f-type" class="fam-select"><option>里程碑</option><option>日常趣事</option><option>旅行</option><option>读书</option><option>探索</option></select></div>
         <div class="fam-field fam-field-full"><label>标题</label><input id="f-title" class="fam-input" required></div>
         <div class="fam-field fam-field-full"><label>内容</label><textarea id="f-content" class="fam-textarea fam-textarea-lg"></textarea></div>

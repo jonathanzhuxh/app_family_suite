@@ -1,27 +1,25 @@
 import {
-  bootstrapSuiteModule, createToastController, displayMemberName, memberOptions,
+  bootstrapSuiteModule, createToastController,
   readCachedDomainEvents, replayEventsByEntity, uid,
 } from '/app_family_suite/shared/suite-bootstrap.js?v=2';
 import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
 
 const toast = createToastController('toast');
+const ENTRY_TYPES = ['里程碑', '日常趣事', '旅行', '读书', '探索'];
 const state = { ctx: null, entries: [], filter: 'all', editingId: null };
 
 function visibleEntries() {
-  return state.entries.filter((e) => {
-    if (state.ctx.isChild && e.member !== 'family' && e.member !== 'J') return false;
-    if (state.filter !== 'all' && e.member !== state.filter) return false;
-    return true;
-  }).sort((a, b) => (b.record_date || '').localeCompare(a.record_date || ''));
+  return state.entries
+    .filter((e) => state.filter === 'all' || (e.entry_type || '里程碑') === state.filter)
+    .sort((a, b) => (b.record_date || '').localeCompare(a.record_date || ''));
 }
 
 function render() {
-  const tabs = [{ value: 'all', label: '全部' }, ...memberOptions(state.ctx.contents, { includeFamily: true })]
-    .filter((t) => !state.ctx.isChild || ['all', 'family', 'J'].includes(t.value));
-  el('member-tabs').innerHTML = tabs
-    .map((t) => `<button class="fam-tab ${state.filter === t.value ? 'active' : ''}" data-f="${t.value}" type="button">${escapeHtml(t.label)}</button>`)
+  const tabs = [{ value: 'all', label: '全部' }, ...ENTRY_TYPES.map((t) => ({ value: t, label: t }))];
+  el('type-tabs').innerHTML = tabs
+    .map((t) => `<button class="fam-tab ${state.filter === t.value ? 'active' : ''}" data-f="${escapeHtml(t.value)}" type="button">${escapeHtml(t.label)}</button>`)
     .join('');
-  el('member-tabs').querySelectorAll('[data-f]').forEach((b) => {
+  el('type-tabs').querySelectorAll('[data-f]').forEach((b) => {
     b.addEventListener('click', () => { state.filter = b.dataset.f; render(); });
   });
 
@@ -34,7 +32,7 @@ function render() {
   el('journal-list').innerHTML = rows.map((r) => `
     <div class="fam-row-card fam-row-card-top">
       <div class="fam-row-main">
-        <div class="fam-row-title">${escapeHtml(r.title)} <span class="fam-badge fam-badge-accent">${escapeHtml(r.entry_type || '日志')}</span> <span class="fam-badge">${escapeHtml(displayMemberName(r.member || 'family', state.ctx.contents))}</span></div>
+        <div class="fam-row-title">${escapeHtml(r.title)} <span class="fam-badge fam-badge-accent">${escapeHtml(r.entry_type || '日志')}</span></div>
         <div class="fam-row-meta"><span>${escapeHtml(r.record_date)}</span></div>
         ${r.content ? `<p class="fam-journal-body">${escapeHtml(r.content)}</p>` : ''}
       </div>
@@ -63,10 +61,6 @@ async function syncRemote(silent = false) {
 function openModal(row = null) {
   state.editingId = row?.id || null;
   el('dlg-title').textContent = row ? '编辑日志' : '写新日志';
-  const opts = state.ctx.isChild
-    ? [{ value: 'J', label: displayMemberName('J', state.ctx.contents) }, { value: 'family', label: '全家' }]
-    : memberOptions(state.ctx.contents, { includeFamily: true });
-  el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${(row?.member || (state.ctx.isChild ? 'J' : 'family')) === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   el('f-date').value = row?.record_date || todayIso();
   el('f-type').value = row?.entry_type || '里程碑';
   el('f-title').value = row?.title || '';
@@ -114,7 +108,7 @@ async function init() {
     const id = state.editingId || uid('jrn');
     await saveEntry(id, {
       record_date: el('f-date').value,
-      member: el('f-member').value,
+      member: 'family',
       entry_type: el('f-type').value,
       title: el('f-title').value.trim(),
       content: el('f-content').value.trim(),

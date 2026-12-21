@@ -280,9 +280,22 @@ export const VACCINE_STANDARDS = [
   },
 ];
 
+export function isVaccineRecord(r) {
+  const type = String(r?.record_type ?? r?.type ?? '');
+  const title = String(r?.item ?? r?.title ?? '');
+  return type === '疫苗接种' || type === '疫苗' || /\b(BCG|HepB|MMR|DTaP|Tdap|IPV|Hib|PCV|Var|Flu|MCV|HepA|JEV|Rot|EV71|HFMD)\b|疫苗/i.test(title);
+}
+
 export function evaluateVaccinationMatrix(medicalRecords, birthdayIso) {
   const months = ageMonthsNow(birthdayIso);
-  const vaccineRecords = medicalRecords.filter((r) => r.type === '疫苗接种' || /\b(BCG|HepB|MMR|DTaP|Tdap|IPV|Hib|PCV|Var|Flu|MCV|HepA|JEV|Rot|EV71|HFMD)\b|疫苗/i.test(r.title));
+  const vaccineRecords = (medicalRecords || [])
+    .map((r) => ({
+      ...r,
+      title: r.item || r.title || '',
+      date: r.record_date || r.date || '',
+      type: r.record_type || r.type || '',
+    }))
+    .filter(isVaccineRecord);
 
   return VACCINE_STANDARDS.map((item) => {
     const matched = vaccineRecords
@@ -297,6 +310,7 @@ export function evaluateVaccinationMatrix(medicalRecords, birthdayIso) {
       sgRule: item.sgRule,
       shRule: item.shRule,
       matchedCount: matched.length,
+      matchedRecords: matched,
       lastDate,
       ...result,
     };

@@ -92,13 +92,14 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
 
   const points = measurements
     .map((row) => {
-      const m = ageInMonths(birthday, row.date);
-      const raw = isWeight ? row.weightKg : row.heightCm;
+      const recordDate = row.record_date || row.date;
+      const m = ageInMonths(birthday, recordDate);
+      const raw = isWeight ? (row.weight_kg ?? row.weightKg) : (row.height_cm ?? row.heightCm);
       if (m == null || raw == null || raw === '') return null;
       const v = Number(raw);
       if (!Number.isFinite(v) || v <= 0) return null;
       const displayVal = isWeight ? Number(v.toFixed(2)) : Number(v.toFixed(1));
-      return { m, v: displayVal, date: row.date, note: row.note || '' };
+      return { m, v: displayVal, date: recordDate, note: row.note || '' };
     })
     .filter(Boolean)
     .sort((a, b) => a.m - b.m);
@@ -108,9 +109,9 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
   const minVal = isWeight ? 2 : 45;
   const maxVal = isWeight ? 26 : 126;
 
-  const width = 680;
-  const height = 280;
-  const pad = { top: 20, right: 24, bottom: 38, left: 48 };
+  const width = 720;
+  const height = 300;
+  const pad = { top: 24, right: 28, bottom: 38, left: 48 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -153,8 +154,8 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
       const cx = sx(p.m).toFixed(1);
       const cy = sy(p.v).toFixed(1);
       const isLast = idx === points.length - 1;
-      const labelY = Math.max(pad.top + 14, Number(cy) - 10).toFixed(1);
-      const labelAnchor = Number(cx) > width - 90 ? 'end' : 'middle';
+      const labelY = (Number(cy) < pad.top + 22 ? Number(cy) + 18 : Number(cy) - 10).toFixed(1);
+      const labelAnchor = Number(cx) > width - 90 ? 'end' : (Number(cx) < pad.left + 32 ? 'start' : 'middle');
       const labelText = isLast ? `${p.v}${unit}` : '';
       return `<g class="chart-point">
         <circle cx="${cx}" cy="${cy}" r="${isLast ? 5.5 : 4.2}" class="chart-dot${isLast ? ' is-latest' : ''}">

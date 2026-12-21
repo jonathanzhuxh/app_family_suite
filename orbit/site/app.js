@@ -1,76 +1,228 @@
 import {
-  bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity,
+  bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
 } from '/app_family_suite/shared/suite-bootstrap.js?v=2';
-import { el, escapeHtml, nowTimeHm } from '/family/family-ui.js?v=3';
+import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog } from '/family/family-ui.js?v=3';
 import { buildDecisionLights, buildDualCityTimeline, computeEducationMilestones } from './education-plan.js?v=1';
-import { evaluateVaccinationMatrix } from './vaccine-schedule.js?v=1';
 
 const toast = createToastController('toast');
-const state = { ctx: null, schools: [], eduMeta: [], medical: [], profiles: [] };
+const META_FIELDS = [
+  { key: 'sg_identity_status', label: '新加坡身份现状' },
+  { key: 'sg_p1_strategy', label: '留新路径策略' },
+  { key: 'sg_intl_budget', label: '学费底线' },
+  { key: 'sh_hukou_status', label: '上海户口与房产' },
+  { key: 'sh_district_school', label: '上海对口保底小学' },
+  { key: 'sh_lease_expiry', label: '上海租约到期日' },
+];
+
+const state = {
+  ctx: null,
+  schools: [],
+  eduMeta: [],
+  profiles: [],
+  editingSchoolId: null,
+};
+
+function getEduMap() {
+  return Object.fromEntries(state.eduMeta.map((e) => [e.id, e.value ?? '']));
+}
+
+function getBirthday() {
+  const jBirth = state.profiles.find((p) => (p.member || 'J') === 'J' && (p.key === 'birthday' || p.id === 'J:birthday'));
+  return jBirth?.value || '2023-10-19';
+}
+
+function leaseCountdownBadge(dateStr) {
+  const d = daysUntil(dateStr);
+  if (d === null) return '';
+  if (d < 0) return `<span class="fam-badge fam-badge-danger">已到期 ${-d} 天</span>`;
+  if (d <= 90) return `<span class="fam-badge fam-badge-danger">剩 ${d} 天</span>`;
+  if (d <= 180) return `<span class="fam-badge fam-badge-warn">剩 ${d} 天</span>`;
+  return `<span class="fam-badge fam-badge-accent">剩 ${d} 天</span>`;
+}
+
+function renderMetaGrid(eduMap) {
+  el('plan-meta-grid').innerHTML = META_FIELDS.map(({ key, label }) => {
+    const val = eduMap[key] || '';
+    const extraBadge = key === 'sh_lease_expiry' && val ? leaseCountdownBadge(val) : '';
+    return `
+      <article class="orbit-meta-card">
+        <div class="orbit-meta-label">
+          <span>${escapeHtml(label)}</span>
+          ${extraBadge}
+        </div>
+        <div class="orbit-meta-val">${escapeHtml(val || '待补充')}</div>
+      </article>`;
+  }).join('');
+}
+
+function renderDecisionLights(lights) {
+  const levelMap = { green: 'is-green', amber: 'is-amber', red: 'is-red' };
+  const badgeMap = { green: 'fam-badge-success', amber: 'fam-badge-warn', red: 'fam-badge-danger' };
+
+  el('decision-lights').innerHTML = lights.map((l) => `
+    <article class="light-card ${levelMap[l.level] || ''}">
+      <div class="light-head">
+        <span class="fam-badge ${badgeMap[l.level] || 'fam-badge-accent'}">${escapeHtml(l.badge)}</span>
+        <h3 class="light-title">${escapeHtml(l.title)}</h3>
+      </div>
+      <div class="light-cols">
+        <div>
+          <div class="light-block-title">触发条件</div>
+          <ul class="light-list">${(l.conditions || []).map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
+        </div>
+        <div>
+          <div class="light-block-title">应对行动</div>
+          <ul class="light-list">${(l.actions || []).map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>
+        </div>
+      </div>
+    </article>
+  `).join('');
+}
+
+function renderTimeline(timeline) {
+  el('dual-timeline').innerHTML = timeline.map((t) => `
+    <article class="timeline-card${t.isCurrent ? ' is-current' : ''}">
+      <div class="timeline-head">
+        <span class="timeline-year">${escapeHtml(t.yearLabel)}</span>
+        ${t.isCurrent ? '<span class="fam-badge fam-badge-accent">当前年份</span>' : ''}
+      </div>
+      <div class="timeline-cols">
+        <div class="timeline-city-box">
+          <div class="timeline-city-tag">新加坡节点</div>
+          <div class="timeline-stage">${escapeHtml(t.sgStage)}</div>
+          <div class="timeline-detail">${escapeHtml(t.sgDetail)}</div>
+        </div>
+        <div class="timeline-city-box">
+          <div class="timeline-city-tag">上海回沪窗口</div>
+          <div class="timeline-stage">${escapeHtml(t.shStage)}</div>
+          <div class="timeline-detail">${escapeHtml(t.shDetail)}</div>
+        </div>
+      </div>
+      ${t.decisionNote ? `<div class="timeline-note">决策提示：${escapeHtml(t.decisionNote)}</div>` : ''}
+    </article>
+  `).join('');
+}
+
+function renderSchools() {
+  const sorted = [...state.schools].sort((a, b) => (a.city || '').localeCompare(b.city || '') || (a.id || '').localeCompare(b.id || ''));
+  el('school-list').innerHTML = sorted.length
+    ? sorted.map((s) => `
+      <div class="fam-row-card">
+        <div class="fam-row-main">
+          <div class="fam-row-title">
+            <span>${escapeHtml(s.name)}</span>
+            ${s.city ? `<span class="fam-badge fam-badge-accent">${escapeHtml(s.city)}</span>` : ''}
+            ${s.stage ? `<span class="fam-badge">${escapeHtml(s.stage)}</span>` : ''}
+            ${s.status ? `<span class="fam-badge fam-badge-success">${escapeHtml(s.status)}</span>` : ''}
+          </div>
+          <div class="fam-row-meta">
+            ${s.school_type ? `<span>${escapeHtml(s.school_type)}</span>` : ''}
+            ${s.area ? `<span>${escapeHtml(s.area)}</span>` : ''}
+            ${s.note ? `<span>${escapeHtml(s.note)}</span>` : ''}
+          </div>
+        </div>
+        <div class="fam-row-actions">
+          <button class="fam-btn fam-btn-sm" data-edit-school="${escapeHtml(s.id)}" type="button">编辑</button>
+        </div>
+      </div>`).join('')
+    : '<div class="fam-card fam-empty">暂无备选学校记录</div>';
+
+  el('school-list').querySelectorAll('[data-edit-school]').forEach((b) => {
+    b.addEventListener('click', () => openSchoolModal(state.schools.find((x) => x.id === b.dataset.editSchool)));
+  });
+}
 
 function render() {
+  const eduMap = getEduMap();
   const profileMap = Object.fromEntries(state.profiles.map((p) => [p.key, p.value]));
-  const eduMap = Object.fromEntries(state.eduMeta.map((e) => [e.id, e.value]));
-  const birthday = profileMap.birthday || '2023-10-19';
+  const birthday = getBirthday();
   const milestones = computeEducationMilestones(birthday);
-  const lights = buildDecisionLights(milestones, profileMap, eduMap);
+  const lights = buildDecisionLights(milestones, profileMap, {
+    sgIdentityStatus: eduMap.sg_identity_status,
+    shHukouStatus: eduMap.sh_hukou_status,
+  });
   const timeline = buildDualCityTimeline(milestones);
-  const vaxMatrix = evaluateVaccinationMatrix(state.medical, birthday);
-  const vaxDone = vaxMatrix.filter((v) => v.status === 'done' || v.completed).length;
 
-  el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">升学关键决策灯</div><div class="fam-kpi-value fam-text-accent">${lights.length}</div><div class="fam-kpi-sub">新加坡 / 上海双城路线</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">调研学校</div><div class="fam-kpi-value">${state.schools.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">标准疫苗完成度</div><div class="fam-kpi-value fam-text-success">${vaxDone} / ${vaxMatrix.length}</div><div class="fam-kpi-sub">只读同步自 Family Health</div></div>
-  `;
+  renderMetaGrid(eduMap);
+  renderDecisionLights(lights);
+  renderTimeline(timeline);
+  renderSchools();
+}
 
-  const lightsHtml = lights.length ? `<div class="fam-list fam-mb-sm">${lights.map((l) => {
-    const cls = l.tone === 'danger' || l.status === 'urgent' ? 'fam-badge-danger' : (l.tone === 'warn' ? 'fam-badge-warn' : 'fam-badge-accent');
-    return `
-      <div class="fam-row-card">
-        <div class="fam-row-main">
-          <div class="fam-row-title">${escapeHtml(l.title || l.label)} <span class="fam-badge ${cls}">${escapeHtml(l.badge || l.value || '关注')}</span></div>
-          ${l.detail || l.desc ? `<div class="fam-row-meta">${escapeHtml(l.detail || l.desc)}</div>` : ''}
-        </div>
-      </div>`;
-  }).join('')}</div>` : '';
+function openMetaModal() {
+  const eduMap = getEduMap();
+  el('m-sg-identity').value = eduMap.sg_identity_status || '';
+  el('m-sg-strategy').value = eduMap.sg_p1_strategy || '';
+  el('m-sg-budget').value = eduMap.sg_intl_budget || '';
+  el('m-sh-hukou').value = eduMap.sh_hukou_status || '';
+  el('m-sh-school').value = eduMap.sh_district_school || '';
+  el('m-sh-lease').value = eduMap.sh_lease_expiry || '';
+  openDialog(el('meta-dialog'));
+}
 
-  const timelineHtml = timeline.length ? `<h3 class="fam-section-title">双城升学时间轴</h3><div class="fam-list fam-mb-sm">${timeline.map((t) => `
-    <div class="fam-row-card">
-      <div class="fam-row-main">
-        <div class="fam-row-title">${escapeHtml(t.year || t.stage || '')} · ${escapeHtml(t.title || t.sg || '')}</div>
-        <div class="fam-row-meta">${t.sg ? `<span>新加坡：${escapeHtml(t.sg)}</span>` : ''}${t.sh ? `<span>上海：${escapeHtml(t.sh)}</span>` : ''}${t.note ? `<span>${escapeHtml(t.note)}</span>` : ''}</div>
-      </div>
-    </div>`).join('')}</div>` : '';
+function openSchoolModal(row = null) {
+  state.editingSchoolId = row?.id || null;
+  el('school-dlg-title').textContent = row ? '编辑备选学校' : '新增备选学校';
+  el('s-city').value = row?.city || '新加坡';
+  el('s-type').value = row?.school_type || '';
+  el('s-name').value = row?.name || '';
+  el('s-stage').value = row?.stage || '';
+  el('s-area').value = row?.area || '';
+  el('s-status').value = row?.status || '';
+  el('s-note').value = row?.note || '';
+  el('school-del-btn').classList.toggle('hidden', !row);
+  openDialog(el('school-dialog'));
+}
 
-  const schoolsHtml = state.schools.length ? state.schools.map((s) => `
-    <div class="fam-row-card">
-      <div class="fam-row-main">
-        <div class="fam-row-title">${escapeHtml(s.name)} <span class="fam-badge fam-badge-accent">${escapeHtml(s.stage || s.city || '学校')}</span></div>
-        <div class="fam-row-meta">
-          ${s.city ? `<span>${escapeHtml(s.city)}</span>` : ''}
-          ${s.school_type ? `<span>${escapeHtml(s.school_type)}</span>` : ''}
-          ${s.area ? `<span>${escapeHtml(s.area)}</span>` : ''}
-          ${s.status ? `<span class="fam-badge">${escapeHtml(s.status)}</span>` : ''}
-          ${s.note ? `<span>${escapeHtml(s.note)}</span>` : ''}
-        </div>
-      </div>
-    </div>`).join('') : '<div class="fam-card fam-empty">暂无学校调研记录</div>';
+async function saveMetaBatch(values) {
+  const { store, member, setSyncStatus } = state.ctx;
+  setSyncStatus('syncing', '保存中…');
+  const now = new Date().toISOString();
+  const events = META_FIELDS.map(({ key }) => ({
+    entity: 'education_meta',
+    id: key,
+    op: 'upsert',
+    updated_at: now,
+    updated_by: member,
+    data: { value: String(values[key] ?? '') },
+  }));
+  try {
+    await store.upsertShardEvents(`orbit/events/orbit.${member}.jsonl`, events, 'chore(orbit): update dual-city meta');
+    for (const ev of events) {
+      const idx = state.eduMeta.findIndex((x) => x.id === ev.id);
+      const next = { id: ev.id, entity: 'education_meta', value: ev.data.value, updated_at: now, updated_by: member };
+      if (idx >= 0) state.eduMeta[idx] = next;
+      else state.eduMeta.push(next);
+    }
+    render();
+    setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
+    toast('核心现状已保存');
+  } catch (err) {
+    setSyncStatus('error', '保存失败');
+    toast(err.message || '保存失败', true);
+  }
+}
 
-  el('school-list').innerHTML = lightsHtml + timelineHtml + '<h3 class="fam-section-title">目标学校清单</h3>' + schoolsHtml;
-
-  el('vaccine-list').innerHTML = vaxMatrix.length ? vaxMatrix.map((v) => {
-    const done = v.status === 'done' || v.completed;
-    const due = v.status === 'due' || v.status === 'overdue';
-    const cls = done ? 'fam-badge-success' : (due ? 'fam-badge-warn' : 'fam-badge');
-    return `
-      <div class="fam-row-card">
-        <div class="fam-row-main">
-          <div class="fam-row-title">${escapeHtml(v.name || v.title || v.id)} <span class="fam-badge ${cls}">${escapeHtml(done ? '已完成' : (due ? '临近/建议' : '待规划'))}</span></div>
-          <div class="fam-row-meta">${v.ageLabel || v.recommendedAge ? `<span>建议：${escapeHtml(v.ageLabel || v.recommendedAge)}</span>` : ''}${v.note || v.summary ? `<span>${escapeHtml(v.note || v.summary)}</span>` : ''}</div>
-        </div>
-      </div>`;
-  }).join('') : '<div class="fam-card fam-empty">暂无疫苗规划数据</div>';
+async function saveSchool(id, data, op = 'upsert') {
+  const { store, member, setSyncStatus } = state.ctx;
+  setSyncStatus('syncing', '保存中…');
+  const ev = { entity: 'school', id, op, updated_at: new Date().toISOString(), updated_by: member, data };
+  try {
+    await store.upsertShardEvents(`orbit/events/orbit.${member}.jsonl`, [ev], `chore(orbit): ${op} school/${id}`);
+    if (op === 'delete') state.schools = state.schools.filter((x) => x.id !== id);
+    else {
+      const idx = state.schools.findIndex((x) => x.id === id);
+      const next = { ...data, id, entity: 'school', updated_at: ev.updated_at, updated_by: member };
+      if (idx >= 0) state.schools[idx] = next;
+      else state.schools.push(next);
+    }
+    render();
+    setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
+    toast(op === 'delete' ? '已删除学校' : '学校已保存');
+  } catch (err) {
+    setSyncStatus('error', '保存失败');
+    toast(err.message || '保存失败', true);
+  }
 }
 
 async function syncRemote(silent = false) {
@@ -79,15 +231,16 @@ async function syncRemote(silent = false) {
   try {
     const [orbitEvs, healthEvs] = await Promise.all([
       store.loadDomainShards('orbit/events'),
-      store.loadDomainShards('health/events'),
+      store.loadDomainShards('health/events').catch(() => []),
     ]);
     state.schools = replayEventsByEntity(orbitEvs, 'school');
     state.eduMeta = replayEventsByEntity(orbitEvs, 'education_meta');
-    state.medical = replayEventsByEntity(healthEvs, 'medical');
-    state.profiles = replayEventsByEntity(healthEvs, 'health_profile');
+    if (healthEvs.length) {
+      state.profiles = replayEventsByEntity(healthEvs, 'health_profile');
+    }
     render();
     setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
-    if (!silent) toast('决策看板已刷新');
+    if (!silent) toast('双城预案已同步');
   } catch (err) {
     setSyncStatus('error', '同步失败');
     if (!silent) toast(err.message || '同步失败', true);
@@ -100,6 +253,43 @@ async function init() {
   });
   if (!state.ctx) return;
 
+  el('edit-meta-btn').addEventListener('click', openMetaModal);
+  el('meta-cancel-btn').addEventListener('click', () => closeDialog(el('meta-dialog')));
+  el('meta-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await saveMetaBatch({
+      sg_identity_status: el('m-sg-identity').value.trim(),
+      sg_p1_strategy: el('m-sg-strategy').value.trim(),
+      sg_intl_budget: el('m-sg-budget').value.trim(),
+      sh_hukou_status: el('m-sh-hukou').value.trim(),
+      sh_district_school: el('m-sh-school').value.trim(),
+      sh_lease_expiry: el('m-sh-lease').value,
+    });
+    closeDialog(el('meta-dialog'));
+  });
+
+  el('add-school-btn').addEventListener('click', () => openSchoolModal(null));
+  el('school-cancel-btn').addEventListener('click', () => closeDialog(el('school-dialog')));
+  el('school-del-btn').addEventListener('click', async () => {
+    if (!state.editingSchoolId || !confirm('确认删除该学校记录？')) return;
+    await saveSchool(state.editingSchoolId, {}, 'delete');
+    closeDialog(el('school-dialog'));
+  });
+  el('school-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = state.editingSchoolId || uid('sch');
+    await saveSchool(id, {
+      city: el('s-city').value,
+      name: el('s-name').value.trim(),
+      school_type: el('s-type').value.trim(),
+      stage: el('s-stage').value.trim(),
+      area: el('s-area').value.trim(),
+      status: el('s-status').value.trim(),
+      note: el('s-note').value.trim(),
+    });
+    closeDialog(el('school-dialog'));
+  });
+
   const [co, ch] = await Promise.all([
     readCachedDomainEvents(state.ctx.store, 'orbit/events'),
     readCachedDomainEvents(state.ctx.store, 'health/events'),
@@ -107,7 +297,6 @@ async function init() {
   if (co.length || ch.length) {
     state.schools = replayEventsByEntity(co, 'school');
     state.eduMeta = replayEventsByEntity(co, 'education_meta');
-    state.medical = replayEventsByEntity(ch, 'medical');
     state.profiles = replayEventsByEntity(ch, 'health_profile');
     render();
   }
