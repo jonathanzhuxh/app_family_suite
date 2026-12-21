@@ -1,21 +1,21 @@
 import { createRouter } from '/shared/routes-core.js?v=10';
 
 export const FAMILY_MODULES = Object.freeze([
-  { slug: 'vault', title: 'Vault', subtitle: '证件与银行卡', path: '/vault/', childAllowed: false },
-  { slug: 'finance', title: 'Finance', subtitle: '账本与资产', path: '/finance/', childAllowed: false },
-  { slug: 'storage', title: 'Storage', subtitle: '日用品库存', path: '/storage/', childAllowed: false },
-  { slug: 'weather', title: 'Weather', subtitle: '行为晴雨表', path: '/weather/', childAllowed: true },
-  { slug: 'tasks', title: 'Tasks', subtitle: '待办与提醒', path: '/tasks/', childAllowed: false },
-  { slug: 'wishlist', title: 'Wishlist', subtitle: '心愿清单', path: '/wishlist/', childAllowed: true },
-  { slug: 'journal', title: 'Journal', subtitle: '生活日志', path: '/journal/', childAllowed: true },
-  { slug: 'health', title: 'Health', subtitle: '健康与疫苗', path: '/health/', childAllowed: false },
-  { slug: 'orbit', title: 'Orbit', subtitle: '双城升学规划', path: '/orbit/', childAllowed: false },
+  { slug: 'vault', title: 'Vault', subtitle: '再也不怕证件过期啦', path: '/vault/', childAllowed: false },
+  { slug: 'finance', title: 'Finance', subtitle: '我要省下每一分钱！', path: '/finance/', childAllowed: false },
+  { slug: 'storage', title: 'Storage', subtitle: '家里缺啥一眼看清', path: '/storage/', childAllowed: false },
+  { slug: 'weather', title: 'Weather', subtitle: '今天家里是什么天气？', path: '/weather/', childAllowed: true },
+  { slug: 'tasks', title: 'Tasks', subtitle: '大事小事一件不落', path: '/tasks/', childAllowed: false },
+  { slug: 'wishlist', title: 'Wishlist', subtitle: '想买想玩的都先记下', path: '/wishlist/', childAllowed: true },
+  { slug: 'journal', title: 'Journal', subtitle: '把家里的日常留下来', path: '/journal/', childAllowed: true },
+  { slug: 'health', title: 'Health', subtitle: '长高打针都要好好记', path: '/health/', childAllowed: false },
+  { slug: 'orbit', title: 'Orbit', subtitle: '升学规划早早心里有数', path: '/orbit/', childAllowed: false },
 ]);
 
 export const FAMILY_SYSTEM_CARDS = Object.freeze([
-  { slug: 'account', title: '账号管理', subtitle: '密码与成员', path: '/settings/?tab=account', childAllowed: true },
-  { slug: 'security', title: '安全设置', subtitle: '密钥与档案', path: '/settings/?tab=security', childAllowed: true },
-  { slug: 'sync', title: '数据同步', subtitle: '同步与备份', path: '/settings/?tab=sync', childAllowed: false },
+  { slug: 'account', title: '账号管理', subtitle: '改密码、管成员都在这', path: '/settings/?tab=account', childAllowed: true },
+  { slug: 'security', title: '安全设置', subtitle: '管好钥匙，守住家底', path: '/settings/?tab=security', childAllowed: true },
+  { slug: 'sync', title: '数据同步', subtitle: '同步备份，心里更踏实', path: '/settings/?tab=sync', childAllowed: false },
 ]);
 
 export const FAMILY_APPS = new Map(FAMILY_MODULES.map((m) => [m.slug, m.path]));
