@@ -2,6 +2,8 @@ import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
 } from '/app_family_suite/shared/suite-bootstrap.js?v=1';
 import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=1';
+import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=1';
+import { evaluateVaccinationMatrix } from './vaccine-schedule.js?v=1';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J'; // UI intentionally shows Jerry only for now; schema preserves `member` field.
@@ -14,21 +16,38 @@ const state = {
   editing: null,
 };
 
+function getBirthday() {
+  return state.profiles.find((p) => p.key === 'birthday')?.value || '2023-10-19';
+}
+
 function render() {
+  const birthday = getBirthday();
   const latestM = [...state.measurements].sort((a, b) => (b.record_date || '').localeCompare(a.record_date || ''))[0];
-  const vaccines = state.medical.filter((r) => String(r.record_type || '').includes('疫苗')).length;
+  const latestMonths = latestM ? ageInMonths(birthday, latestM.record_date) : null;
+  const hPct = latestM?.height_cm && latestMonths != null ? describePercentile('height', latestMonths, Number(latestM.height_cm)) : '';
+  const wPct = latestM?.weight_kg && latestMonths != null ? describePercentile('weight', latestMonths, Number(latestM.weight_kg)) : '';
+  const vaxMatrix = evaluateVaccinationMatrix(state.medical, birthday);
+  const vaxDone = vaxMatrix.filter((v) => v.status === 'done' || v.completed).length;
+
   el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">最新身高</div><div class="fam-kpi-value">${latestM?.height_cm ? `${escapeHtml(latestM.height_cm)} cm` : '—'}</div><div class="fam-kpi-sub">${escapeHtml(latestM?.record_date || '')}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">最新体重</div><div class="fam-kpi-value">${latestM?.weight_kg ? `${escapeHtml(latestM.weight_kg)} kg` : '—'}</div><div class="fam-kpi-sub">${escapeHtml(latestM?.record_date || '')}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">疫苗记录</div><div class="fam-kpi-value">${vaccines}</div><div class="fam-kpi-sub">共 ${state.medical.length} 条医疗记录</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">最新身高</div><div class="fam-kpi-value">${latestM?.height_cm ? `${escapeHtml(latestM.height_cm)} cm` : '—'}</div><div class="fam-kpi-sub">${escapeHtml(hPct || latestM?.record_date || '')}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">最新体重</div><div class="fam-kpi-value">${latestM?.weight_kg ? `${escapeHtml(latestM.weight_kg)} kg` : '—'}</div><div class="fam-kpi-sub">${escapeHtml(wPct || latestM?.record_date || '')}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">标准疫苗进度</div><div class="fam-kpi-value fam-text-accent">${vaxDone} / ${vaxMatrix.length}</div><div class="fam-kpi-sub">共 ${state.medical.length} 条医疗记录</div></div>
   `;
 
   document.querySelectorAll('#health-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
-  el('add-btn').classList.toggle('hidden', state.tab === 'profile');
+  el('add-btn').classList.toggle('hidden', state.tab === 'profile' || state.tab === 'vaccines');
 
   if (state.tab === 'measurements') {
+    const heightSvg = renderGrowthChartSvg({ metric: 'height', birthday, measurements: state.measurements });
+    const weightSvg = renderGrowthChartSvg({ metric: 'weight', birthday, measurements: state.measurements });
+    const charts = `
+      <div class="fam-chart-grid">
+        <div class="fam-chart-card"><h3 class="fam-section-title">WHO 男童身高生长曲线</h3>${heightSvg}</div>
+        <div class="fam-chart-card"><h3 class="fam-section-title">WHO 男童体重生长曲线</h3>${weightSvg}</div>
+      </div>`;
     const rows = [...state.measurements].sort((a, b) => (b.record_date || '').localeCompare(a.record_date || ''));
-    el('content').innerHTML = rows.length ? `<div class="fam-list">${rows.map((r) => `
+    const listHtml = rows.length ? `<div class="fam-list">${rows.map((r) => `
       <div class="fam-row-card">
         <div class="fam-row-main">
           <div class="fam-row-title">${escapeHtml(r.record_date)} · 身高 ${escapeHtml(r.height_cm ?? '—')} cm / 体重 ${escapeHtml(r.weight_kg ?? '—')} kg</div>
@@ -36,9 +55,28 @@ function render() {
         </div>
         <button class="fam-btn fam-btn-sm" data-edit-m="${escapeHtml(r.id)}" type="button">编辑</button>
       </div>`).join('')}</div>` : '<div class="fam-card fam-empty">暂无身高体重记录</div>';
+    el('content').innerHTML = charts + listHtml;
     el('content').querySelectorAll('[data-edit-m]').forEach((b) => {
       b.addEventListener('click', () => openModal('measurement', state.measurements.find((x) => x.id === b.dataset.editM)));
     });
+  } else if (state.tab === 'vaccines') {
+    el('content').innerHTML = `<div class="fam-list">${vaxMatrix.map((v) => {
+      const done = v.status === 'done' || v.completed;
+      const due = v.status === 'due' || v.status === 'overdue';
+      const badgeCls = done ? 'fam-badge-success' : (due ? 'fam-badge-warn' : 'fam-badge');
+      const statusText = done ? '已完成' : (due ? '建议接种' : (v.statusLabel || '待规划'));
+      return `
+        <div class="fam-row-card">
+          <div class="fam-row-main">
+            <div class="fam-row-title">${escapeHtml(v.name || v.title || v.id)} <span class="fam-badge ${badgeCls}">${escapeHtml(statusText)}</span></div>
+            <div class="fam-row-meta">
+              ${v.ageLabel || v.recommendedAge ? `<span>建议：${escapeHtml(v.ageLabel || v.recommendedAge)}</span>` : ''}
+              ${v.doneDoses != null && v.totalDoses != null ? `<span>剂次：${v.doneDoses} / ${v.totalDoses}</span>` : ''}
+              ${v.note || v.summary ? `<span>${escapeHtml(v.note || v.summary)}</span>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }).join('')}</div>`;
   } else if (state.tab === 'medical') {
     const rows = [...state.medical].sort((a, b) => (b.record_date || '').localeCompare(a.record_date || ''));
     el('content').innerHTML = rows.length ? `<div class="fam-list">${rows.map((r) => `

@@ -1,51 +1,81 @@
 /**
  * Scoped piggy-bank view for Jerry (role: child) inside Family Finance.
- * Strictly displays only `owner === 'J'` accounts and their transactions.
+ * Strictly loads and displays only `owner === 'J'` accounts and their transactions.
  */
-import { escapeHtml, formatMoney } from '/family/family-ui.js?v=1';
+import { clearSession } from '/family/session.js?v=3';
+import { FamilyGitHubStore, sortEvents } from '/family/family-db.js?v=1';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
+import { escapeHtml, formatMoney, renderSuiteShellHeader } from '/family/family-ui.js?v=1';
 
-export function computePiggySummary(balances, events) {
-  const childAccounts = (balances || []).filter((a) => a.owner === 'J' && !a.archived);
-  const childIds = new Set(childAccounts.map((a) => a.id));
-  const totalSgd = childAccounts.reduce((sum, a) => sum + Number(a.balance_sgd || 0), 0);
-  const txMap = new Map();
-  for (const ev of events || []) {
-    if (!ev.id) continue;
-    if (ev.op === 'delete') txMap.delete(ev.id);
-    else if (childIds.has(ev.account_id) || childIds.has(ev.to_account_id)) txMap.set(ev.id, ev);
-  }
-  const txs = [...txMap.values()].sort((a, b) => `${b.tx_date} ${b.tx_time}`.localeCompare(`${a.tx_date} ${a.tx_time}`));
-  return { childAccounts, totalSgd, txs };
-}
+export async function renderChildPiggyStandalone(session) {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/family/family-ui.css?v=2';
+  document.head.append(link);
 
-export function renderPiggyBankView(kpiEl, contentEl, balances, events) {
-  const { childAccounts, totalSgd, txs } = computePiggySummary(balances, events);
-  kpiEl.innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">小小存钱罐总余额</div><div class="fam-kpi-value fam-text-accent">${escapeHtml(formatMoney(totalSgd, 'SGD'))}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">专属账户数</div><div class="fam-kpi-value">${childAccounts.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">收支记录</div><div class="fam-kpi-value">${txs.length}</div></div>
+  document.body.className = 'family-project fam-body';
+  document.body.innerHTML = `
+    <header id="suite-header"></header>
+    <main class="fam-container">
+      <div id="piggy-kpis" class="fam-kpi-grid"></div>
+      <div id="piggy-content"></div>
+    </main>
   `;
 
-  if (!childAccounts.length) {
-    contentEl.innerHTML = '<div class="fam-card fam-empty">尚未开通 Jerry 专属存钱罐账户（可请 Jonathan 或 ShinyRyo 在账本配置中新增一个归属为 Jerry 的账户）。</div>';
-    return;
+  const lock = () => {
+    clearSession();
+    session?.rawKey?.fill(0);
+    location.replace('/family/login/?next=finance');
+  };
+
+  renderSuiteShellHeader(document.getElementById('suite-header'), {
+    title: '小小',
+    accentText: '存钱罐',
+    displayName: session.username || 'Jerry',
+    onLock: lock,
+    homeHref: '/family/',
+  });
+
+  try {
+    const tokenKey = await deriveFamilyTokenKey(session.rawKey);
+    const { token } = await loadFamilyWriteToken(tokenKey);
+    const store = new FamilyGitHubStore(token || '', session.member);
+    const [accRes, ledgerEvs] = await Promise.all([
+      store.readFile('finance/config/accounts.json'),
+      store.loadDomainShards('finance/ledger'),
+    ]);
+    const accounts = (accRes ? JSON.parse(accRes.text).items || [] : []).filter((a) => a.owner === 'J' && !a.archived);
+    const ids = new Set(accounts.map((a) => a.id));
+    const txMap = new Map();
+    for (const ev of sortEvents(ledgerEvs || [])) {
+      if (!ev.id) continue;
+      if (ev.op === 'delete') txMap.delete(ev.id);
+      else if (ids.has(ev.account_id) || ids.has(ev.to_account_id)) txMap.set(ev.id, ev);
+    }
+    const txs = [...txMap.values()].sort((a, b) => `${b.tx_date} ${b.tx_time}`.localeCompare(`${a.tx_date} ${a.tx_time}`));
+    const balances = new Map(accounts.map((a) => [a.id, 0]));
+    for (const tx of [...txMap.values()].sort((a, b) => `${a.tx_date} ${a.tx_time}`.localeCompare(`${b.tx_date} ${b.tx_time}`))) {
+      if (tx.kind === 'balance_update' && balances.has(tx.account_id)) balances.set(tx.account_id, Number(tx.amount || 0));
+      if (tx.kind === 'income' && balances.has(tx.account_id)) balances.set(tx.account_id, balances.get(tx.account_id) + Number(tx.amount || 0));
+      if (tx.kind === 'expense' && balances.has(tx.account_id)) balances.set(tx.account_id, balances.get(tx.account_id) - Number(tx.amount || 0));
+    }
+    const total = [...balances.values()].reduce((s, v) => s + v, 0);
+
+    document.getElementById('piggy-kpis').innerHTML = `
+      <div class="fam-kpi-card"><div class="fam-kpi-label">小小存钱罐余额</div><div class="fam-kpi-value fam-text-accent">${escapeHtml(formatMoney(total, 'SGD'))}</div></div>
+      <div class="fam-kpi-card"><div class="fam-kpi-label">专属账户</div><div class="fam-kpi-value">${accounts.length}</div></div>
+      <div class="fam-kpi-card"><div class="fam-kpi-label">收支记录</div><div class="fam-kpi-value">${txs.length}</div></div>
+    `;
+    const contentEl = document.getElementById('piggy-content');
+    if (!accounts.length) {
+      contentEl.innerHTML = '<div class="fam-card fam-empty">尚未开通 Jerry 专属存钱罐账户（请 Jonathan 或 ShinyRyo 在账本里新增归属为 Jerry 的账户）。</div>';
+      return;
+    }
+    contentEl.innerHTML = `<div class="fam-list fam-mb-sm">${accounts.map((a) => `
+      <div class="fam-row-card"><div class="fam-row-main"><div class="fam-row-title">${escapeHtml(a.name)}</div><div class="fam-row-meta">${escapeHtml(a.currency || 'SGD')}</div></div><strong>${escapeHtml(formatMoney(balances.get(a.id) || 0, a.currency || 'SGD'))}</strong></div>`).join('')}</div>
+      <h2 class="fam-section-title">最近记录</h2>
+      ${txs.length ? `<div class="fam-list">${txs.slice(0, 30).map((t) => `<div class="fam-row-card"><div class="fam-row-main"><div class="fam-row-title">${escapeHtml(t.note || (t.kind === 'income' ? '存入' : '支出'))}</div><div class="fam-row-meta">${escapeHtml(t.tx_date)}</div></div><span class="fam-badge ${t.kind === 'income' ? 'fam-badge-success' : 'fam-badge-danger'}">${t.kind === 'income' ? '+' : '−'}${escapeHtml(formatMoney(t.amount, t.currency || 'SGD'))}</span></div>`).join('')}</div>` : '<div class="fam-card fam-empty">还没有记录</div>'}`;
+  } catch (err) {
+    document.getElementById('piggy-content').innerHTML = `<div class="fam-card fam-empty">加载失败：${escapeHtml(err?.message || '请稍后重试')}</div>`;
   }
-
-  const accHtml = `<div class="fam-list fam-mb-sm">${childAccounts.map((a) => `
-    <div class="fam-row-card">
-      <div class="fam-row-main"><div class="fam-row-title">${escapeHtml(a.name)}</div><div class="fam-row-meta">${escapeHtml(a.currency)}</div></div>
-      <strong>${escapeHtml(formatMoney(a.balance, a.currency))}</strong>
-    </div>`).join('')}</div>`;
-
-  const txHtml = txs.length ? `<div class="fam-list">${txs.slice(0, 30).map((t) => {
-    const sign = t.kind === 'income' ? '+' : (t.kind === 'expense' ? '−' : '');
-    const cls = t.kind === 'income' ? 'fam-badge-success' : (t.kind === 'expense' ? 'fam-badge-danger' : 'fam-badge');
-    return `
-      <div class="fam-row-card">
-        <div class="fam-row-main"><div class="fam-row-title">${escapeHtml(t.note || (t.kind === 'income' ? '存钱 / 零花钱' : '支出'))}</div><div class="fam-row-meta">${escapeHtml(t.tx_date)}</div></div>
-        <span class="fam-badge ${cls}">${sign}${escapeHtml(formatMoney(t.amount, t.currency))}</span>
-      </div>`;
-  }).join('')}</div>` : '<div class="fam-card fam-empty">还没有存钱罐记录</div>';
-
-  contentEl.innerHTML = accHtml + '<h3 class="fam-section-title">最近记录</h3>' + txHtml;
 }

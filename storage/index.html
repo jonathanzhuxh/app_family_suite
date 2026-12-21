@@ -1,56 +1,245 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-standalone="family-storage">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="theme-color" content="#b45309">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>Family Storage · Family Space</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Family Storage">
+  <title>Family Storage · 家庭库存</title>
   <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="apple-touch-icon" href="/family/assets/family-icon.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=2">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png?v=2">
+  <link rel="stylesheet" href="./site/app.css?v=10">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=2">
-  <script type="module" src="./site/app.js?v=1"></script>
+  <script type="module" src="./site/app.js?v=11"></script>
+  <link rel="preload" href="/family/vendor/sql-wasm.wasm" as="fetch" crossorigin>
 </head>
-<body class="family-project fam-body">
-  <header id="suite-header"></header>
-  <main class="fam-container">
-    <div id="kpis" class="fam-kpi-grid"></div>
-    <div class="fam-toolbar">
-      <div class="fam-subnav" id="cat-tabs"></div>
-      <div class="fam-toolbar-actions">
-        <input id="search-input" class="fam-input fam-search-input" type="search" placeholder="搜索物品…">
-        <button id="toggle-low" class="fam-btn fam-btn-sm" type="button">仅看低库存</button>
-        <button id="add-btn" class="fam-btn fam-btn-primary fam-btn-sm" type="button">+ 新增</button>
+<body class="family-project">
+  <section id="authGate" aria-label="Family Storage 身份验证">
+    <p id="appLoading" class="project-shell-loading" role="status">加载中</p>
+    <div class="auth-gate hidden" id="appError">
+      <div class="auth-card">
+        <h2 class="auth-title">Family Storage</h2>
+        <p class="auth-desc" role="alert"></p>
+        <a href="/family/login/?next=storage">前往家庭登录</a>
       </div>
     </div>
-    <div id="item-list" class="fam-list"></div>
-  </main>
-  <dialog id="item-dialog" class="fam-dialog">
-    <form id="item-form" method="dialog" class="fam-dialog-form">
-      <h2 id="dlg-title" class="fam-section-title">新增物品</h2>
-      <div class="fam-form-grid">
-        <div class="fam-field"><label>名称</label><input id="f-name" class="fam-input" required></div>
-        <div class="fam-field"><label>分类</label><input id="f-category" class="fam-input" list="cat-datalist" required><datalist id="cat-datalist"></datalist></div>
-        <div class="fam-field"><label>库存余量</label><input id="f-stock" class="fam-input" type="number" step="0.5" value="1"></div>
-        <div class="fam-field"><label>已开封</label><input id="f-opened" class="fam-input" type="number" step="0.5" value="0"></div>
-        <div class="fam-field"><label>单位</label><input id="f-unit" class="fam-input" placeholder="瓶 / 包 / 盒"></div>
-        <div class="fam-field"><label>低库存阈值</label><input id="f-low" class="fam-input" type="number" step="0.5" value="1"></div>
-      </div>
-      <div class="fam-field fam-mt-sm"><label>备注</label><textarea id="f-note" class="fam-textarea"></textarea></div>
-      <div class="fam-dialog-footer">
-        <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
-        <div class="fam-dialog-actions">
-          <button id="cancel-btn" class="fam-btn" type="button">取消</button>
-          <button class="fam-btn fam-btn-primary" type="submit">保存</button>
+    <noscript>
+      <div class="auth-gate">
+        <div class="auth-card">
+          <h2 class="auth-title">Family Storage</h2>
+          <p class="auth-desc">请启用 JavaScript 使用 Family Storage。</p>
+          <a href="/family/login/?next=storage">前往家庭登录</a>
         </div>
       </div>
-    </form>
-  </dialog>
-  <div id="toast" class="fam-toast hidden" role="status"></div>
+    </noscript>
+  </section>
+
+  <div id="storageApp" class="hidden">
+    <header class="project-shell-bar">
+      <div class="project-shell-identity">
+        <a class="project-shell-action project-shell-home" href="/family/" aria-label="返回家庭空间" title="返回家庭空间">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
+            <path d="M9 21v-7h6v7"/>
+          </svg>
+        </a>
+        <span class="project-shell-title">Family <b>Storage</b></span>
+        <span class="project-shell-member" id="memberBadge" title="当前登录成员"></span>
+      </div>
+      <nav class="project-shell-tools" aria-label="Family Storage 工具">
+        <button type="button" id="addItemBtn" class="project-shell-action primary-action">+ 新增</button>
+        <button type="button" id="lockBtn" class="project-shell-action">锁定</button>
+      </nav>
+    </header>
+
+    <nav class="subnav" id="storageSubnav" aria-label="Family Storage 栏目">
+      <div class="subnav-inner">
+        <div class="subnav-tabs">
+          <button type="button" class="subnav-tab active" data-tab="inventory">库存清单</button>
+          <button type="button" class="subnav-tab" data-tab="restock">待补货 <span class="tab-badge hidden" id="restockBadge">0</span></button>
+          <button type="button" class="subnav-tab" data-tab="no-restock">不补货 <span class="tab-badge tab-badge-muted hidden" id="noRestockBadge">0</span></button>
+          <button type="button" class="subnav-tab" data-tab="sync">同步设置</button>
+        </div>
+        <label class="nav-search-box" for="searchInput">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input type="search" id="searchInput" placeholder="搜索物品或分类…" aria-label="搜索物品或分类" autocomplete="off">
+        </label>
+      </div>
+    </nav>
+
+    <main class="main-container">
+      <div id="statusToast" class="status-toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- 视图 1：库存清单 -->
+      <section class="view-section" id="view-inventory" aria-label="库存清单">
+        <header class="section-head">
+          <div>
+            <h1 class="section-title">家庭库存清单</h1>
+            <p class="section-subtitle" id="inventoryStats">加载中…</p>
+          </div>
+          <span class="sync-pill" id="syncPill">仅本地</span>
+        </header>
+
+        <div class="filter-bar">
+          <div class="filter-group" id="categoryFilters" aria-label="按分类筛选"></div>
+          <button type="button" id="manageCategoriesBtn" class="btn-secondary filter-manage-btn">管理分类</button>
+        </div>
+
+        <div class="item-grid" id="inventoryList"></div>
+      </section>
+
+      <!-- 视图 2：待补货清单 -->
+      <section class="view-section hidden" id="view-restock" aria-label="待补货清单">
+        <header class="section-head">
+          <div>
+            <h1 class="section-title">待补货清单</h1>
+            <p class="section-subtitle">总计（库存 + 拆封）≤ 低库存阈值（且阈值 > 0）的日用品会自动汇总于此，点击卡片即可查看或编辑详情。</p>
+          </div>
+          <button type="button" id="copyRestockBtn" class="btn-secondary">复制清单</button>
+        </header>
+        <div class="restock-list" id="restockList"></div>
+      </section>
+
+      <!-- 视图 3：不补货清单 -->
+      <section class="view-section hidden" id="view-no-restock" aria-label="不补货清单">
+        <header class="section-head">
+          <div>
+            <h1 class="section-title">不补货清单</h1>
+            <p class="section-subtitle" id="noRestockStats">低库存阈值为 0（后续不再补货）的物品会汇总于此。</p>
+          </div>
+        </header>
+        <div class="item-grid" id="noRestockList"></div>
+      </section>
+
+      <!-- 视图 4：家庭数据同步与备份 -->
+      <section class="view-section hidden" id="view-sync" aria-label="同步设置">
+        <header class="section-head">
+          <div>
+            <h1 class="section-title">家庭数据同步与备份</h1>
+            <p class="section-subtitle">库存数据按成员分片存储在 <code>meta_family/storage/events/</code>，本地使用 SQLite WASM 实时水合并自动归档为 <code>db/family.sqlite</code>。</p>
+          </div>
+        </header>
+
+        <div class="sync-grid">
+          <section class="panel-card">
+            <h2 class="panel-title">家庭仓库回写令牌</h2>
+            <p class="panel-desc">Z &amp; S 家庭应用的 GitHub 回写令牌已统一收口到家庭空间<strong>账号与同步设置</strong>管理（严格仅授权 <code>meta_family</code> 单仓库）。</p>
+            <div class="token-status" id="tokenStatus">正在检查回写令牌…</div>
+            <div class="form-actions">
+              <a href="/family/settings/" class="btn-primary">前往家庭设置管理令牌</a>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <h2 class="panel-title">手动同步与备份导出</h2>
+            <p class="panel-desc">支持从 <code>meta_family</code> 拉取另一位成员的最新库存改动，或导出标准 SQLite 数据库 / Markdown 备份。</p>
+            <div class="form-actions">
+              <button type="button" id="syncNowBtn" class="btn-primary">立即拉取最新库存</button>
+              <button type="button" id="exportSqliteBtn" class="btn-secondary">导出 SQLite</button>
+              <button type="button" id="exportMdBtn" class="btn-secondary">导出 Markdown</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- 新增 / 编辑物品弹窗 -->
+    <div id="itemModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <header class="modal-head">
+          <h2 id="modalTitle" class="panel-title">新增物品</h2>
+          <button type="button" id="closeModalBtn" class="icon-btn" aria-label="关闭">✕</button>
+        </header>
+        <form id="itemForm" class="stack-form">
+          <input type="hidden" id="editItemId">
+          <label class="field-label">
+            <span>物品名称 *</span>
+            <input type="text" id="fieldName" class="text-input" placeholder="例如：抽纸、洗洁精" required maxlength="60">
+          </label>
+          <div class="field-label">
+            <label for="fieldCategory">分类 *</label>
+            <div class="category-select-row">
+              <select id="fieldCategory" class="select-input" required></select>
+              <button type="button" id="quickAddCategoryBtn" class="btn-secondary btn-compact">+ 新分类</button>
+            </div>
+            <div id="quickCategoryBox" class="quick-category-box hidden">
+              <input type="text" id="quickCategoryInput" class="text-input" placeholder="输入新分类名称" maxlength="30">
+              <button type="button" id="confirmQuickCategoryBtn" class="btn-primary btn-compact">添加</button>
+              <button type="button" id="cancelQuickCategoryBtn" class="btn-secondary btn-compact">取消</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <label class="field-label">
+              <span>库存 *</span>
+              <input type="number" id="fieldQty" class="text-input" min="0" step="1" value="1" required>
+            </label>
+            <label class="field-label">
+              <span>库存补充（选填）</span>
+              <input type="text" id="fieldQtyDetail" class="text-input" placeholder="例如：30粒/板" maxlength="80">
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field-label">
+              <span>拆封 *</span>
+              <input type="number" id="fieldOpenedQty" class="text-input" min="0" step="1" value="0" required>
+            </label>
+            <label class="field-label">
+              <span>拆封补充（选填）</span>
+              <input type="text" id="fieldOpenedDetail" class="text-input" placeholder="例如：剩12粒" maxlength="80">
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field-label">
+              <span>单位 *</span>
+              <input type="text" id="fieldUnit" class="text-input" placeholder="包/瓶/卷" value="件" required maxlength="10">
+            </label>
+            <label class="field-label">
+              <span>低库存阈值（0 不补货）*</span>
+              <input type="number" id="fieldMinQty" class="text-input" min="0" step="1" value="1" required>
+            </label>
+          </div>
+          <label class="field-label">
+            <span>备注</span>
+            <input type="text" id="fieldNote" class="text-input" placeholder="品牌、规格或常买渠道（选填）" maxlength="100">
+          </label>
+          <div class="modal-footer">
+            <div class="modal-footer-right">
+              <button type="button" id="cancelModalBtn" class="btn-secondary">取消</button>
+              <button type="submit" class="btn-primary">保存</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 分类管理弹窗 -->
+    <div id="categoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+      <div class="modal-card">
+        <header class="modal-head">
+          <h2 id="categoryModalTitle" class="panel-title">管理分类</h2>
+          <button type="button" id="closeCategoryModalBtn" class="icon-btn" aria-label="关闭">✕</button>
+        </header>
+        <p class="panel-desc">新增或删除分类；仍有物品的分类需先移走或删除物品后才能删除。</p>
+        <form id="addCategoryForm" class="category-add-form">
+          <input type="text" id="newCategoryInput" class="text-input" placeholder="输入新分类名称，例如：厨房消耗" maxlength="30" required>
+          <button type="submit" class="btn-primary btn-compact">新增</button>
+        </form>
+        <ul id="categoryManageList" class="category-manage-list" aria-label="分类列表"></ul>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
