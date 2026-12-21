@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#b45309">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+  <title>Family Vault · Family Space</title>
+  <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/family/family-shell.css?v=1">
+  <link rel="stylesheet" href="/family/family-ui.css?v=1">
+  <script type="module" src="./site/app.js?v=1"></script>
+</head>
+<body class="family-project" style="margin:0;background:#f8fafc;font-family:var(--fam-font-ui);">
+  <header id="suite-header"></header>
+  <main class="fam-container">
+    <p class="fam-muted" style="margin:0 0 12px;">安全提醒：可记录卡号、有效期与年费提醒日，<strong>严禁录入 CVV、PIN 或上传证件原图</strong>。</p>
+    <div id="kpis" class="fam-kpi-grid"></div>
+    <div class="fam-toolbar">
+      <div class="fam-subnav" id="cat-tabs">
+        <button class="fam-tab active" data-cat="all" type="button">全部</button>
+        <button class="fam-tab" data-cat="证件" type="button">证件</button>
+        <button class="fam-tab" data-cat="银行卡" type="button">银行卡</button>
+        <button class="fam-tab" data-cat="保单" type="button">保单</button>
+        <button class="fam-tab" data-cat="租约与档案" type="button">租约与档案</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="member-filter" class="fam-select" style="width:120px;min-height:36px;padding:4px 8px;"></select>
+        <button id="add-btn" class="fam-btn fam-btn-primary fam-btn-sm" type="button">+ 新增</button>
+      </div>
+    </div>
+    <div id="vault-list" class="fam-list"></div>
+  </main>
+  <dialog id="vault-dialog" class="fam-dialog">
+    <form id="vault-form" method="dialog" style="padding:20px;">
+      <h2 id="dlg-title" class="fam-section-title">新增证照/卡包记录</h2>
+      <div class="fam-form-grid">
+        <div class="fam-field"><label>分类</label><select id="f-cat" class="fam-select"><option>证件</option><option>银行卡</option><option>保单</option><option>租约与档案</option></select></div>
+        <div class="fam-field"><label>成员</label><select id="f-member" class="fam-select"></select></div>
+        <div class="fam-field" style="grid-column:1/-1;"><label>名称</label><input id="f-title" class="fam-input" placeholder="例如：DBS Altitude 卡 / 护照" required></div>
+        <div class="fam-field" style="grid-column:1/-1;"><label>号码（证件号 / 银行卡号 / 保单号）</label><input id="f-identifier" class="fam-input" autocomplete="off"></div>
+        <div class="fam-field"><label>到期日</label><input id="f-expiry" class="fam-input" type="date"></div>
+        <div class="fam-field"><label>年费/续保提醒日</label><input id="f-fee" class="fam-input" type="date"></div>
+        <div class="fam-field" style="grid-column:1/-1;"><label>签发机构 / 银行 / 保险公司</label><input id="f-issuer" class="fam-input"></div>
+        <div class="fam-field" style="grid-column:1/-1;"><label>备注（严禁填 CVV 或 PIN）</label><textarea id="f-note" class="fam-textarea"></textarea></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px;">
+        <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button id="cancel-btn" class="fam-btn" type="button">取消</button>
+          <button class="fam-btn fam-btn-primary" type="submit">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="fam-toast hidden" role="status"></div>
+</body>
+</html>
