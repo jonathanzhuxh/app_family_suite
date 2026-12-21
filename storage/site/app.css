@@ -930,3 +930,24 @@ code {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+.fab-add {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 9999px;
+  background: #b45309;
+  color: #ffffff;
+  font: 600 28px/1 'Inter', system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(180, 83, 9, 0.34);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.fab-add:hover { background: #92400e; transform: translateY(-2px); }
+.fab-add:focus-visible { outline: 2px solid #b45309; outline-offset: 3px; }

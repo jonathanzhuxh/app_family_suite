@@ -31,6 +31,8 @@ function render() {
   `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));
+  el('add-btn').classList.toggle('hidden', state.cat === 'settings');
+  if (state.cat === 'settings') { state.ctx.renderSettings(el('vault-list')); return; }
   const list = state.items.filter((it) => {
     if (state.cat !== 'all' && it.category !== state.cat) return false;
     if (state.memberFilter !== 'all' && it.member !== state.memberFilter) return false;
@@ -125,7 +127,7 @@ function openModal(row = null) {
 
 async function init() {
   state.ctx = await bootstrapSuiteModule({
-    route: 'vault', title: 'Family', accentText: 'Vault', parentOnly: true, onSync: () => syncRemote(false),
+    route: 'vault', title: 'Vault', parentOnly: true, onSync: () => syncRemote(false),
   });
   if (!state.ctx) return;
 

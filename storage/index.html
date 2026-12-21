@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Family Storage">
-  <title>Family Storage · 家庭库存</title>
+  <title>Storage · Family Space</title>
   <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
   <link rel="apple-touch-icon" href="/family/assets/family-icon.svg">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
@@ -53,13 +53,11 @@
             <path d="M9 21v-7h6v7"/>
           </svg>
         </a>
-        <span class="project-shell-title">Family <b>Storage</b></span>
+        <span class="project-shell-title"><b>Storage</b></span>
+      </div>
+      <div class="project-shell-tools">
         <span class="project-shell-member" id="memberBadge" title="当前登录成员"></span>
       </div>
-      <nav class="project-shell-tools" aria-label="Family Storage 工具">
-        <button type="button" id="addItemBtn" class="project-shell-action primary-action">+ 新增</button>
-        <button type="button" id="lockBtn" class="project-shell-action">锁定</button>
-      </nav>
     </header>
 
     <nav class="subnav" id="storageSubnav" aria-label="Family Storage 栏目">
@@ -140,6 +138,7 @@
             <div class="token-status" id="tokenStatus">正在检查回写令牌…</div>
             <div class="form-actions">
               <a href="/family/settings/" class="btn-primary">前往家庭设置管理令牌</a>
+              <button type="button" id="lockBtn" class="btn-secondary">锁定</button>
             </div>
           </section>
 
@@ -155,6 +154,7 @@
         </div>
       </section>
     </main>
+    <button type="button" id="addItemBtn" class="fab-add" aria-label="新增物品" title="新增物品">+</button>
 
     <!-- 新增 / 编辑物品弹窗 -->
     <div id="itemModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

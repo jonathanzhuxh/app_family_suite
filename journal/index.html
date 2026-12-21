@@ -7,13 +7,13 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>Family Journal · Family Space</title>
+  <title>Journal · Family Space</title>
   <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=2">
+  <link rel="stylesheet" href="/family/family-ui.css?v=3">
   <script type="module" src="./site/app.js?v=1"></script>
 </head>
 <body class="family-project fam-body">
@@ -21,10 +21,10 @@
   <main class="fam-container">
     <div class="fam-toolbar">
       <div class="fam-subnav" id="member-tabs"></div>
-      <button id="add-btn" class="fam-btn fam-btn-primary fam-btn-sm" type="button">+ 写日志</button>
     </div>
     <div id="journal-list" class="fam-list"></div>
   </main>
+  <button id="add-btn" class="fam-fab" type="button" aria-label="写日志" title="写日志">+</button>
   <dialog id="journal-dialog" class="fam-dialog">
     <form id="journal-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">新增日志</h2>

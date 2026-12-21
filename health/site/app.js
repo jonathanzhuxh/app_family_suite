@@ -36,7 +36,8 @@ function render() {
   `;
 
   document.querySelectorAll('#health-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
-  el('add-btn').classList.toggle('hidden', state.tab === 'profile' || state.tab === 'vaccines');
+  el('add-btn').classList.toggle('hidden', state.tab === 'profile' || state.tab === 'vaccines' || state.tab === 'settings');
+  if (state.tab === 'settings') { state.ctx.renderSettings(el('content')); return; }
 
   if (state.tab === 'measurements') {
     const heightSvg = renderGrowthChartSvg({ metric: 'height', birthday, measurements: state.measurements });
@@ -166,7 +167,7 @@ async function saveEvent(entity, id, data, op = 'upsert') {
 
 async function init() {
   state.ctx = await bootstrapSuiteModule({
-    route: 'health', title: 'Family', accentText: 'Health', parentOnly: true, onSync: () => syncRemote(false),
+    route: 'health', title: 'Health', parentOnly: true, onSync: () => syncRemote(false),
   });
   if (!state.ctx) return;
 

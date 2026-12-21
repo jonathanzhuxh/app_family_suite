@@ -7,19 +7,21 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>Family Orbit · Family Space</title>
+  <title>Orbit · Family Space</title>
   <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=2">
+  <link rel="stylesheet" href="/family/family-ui.css?v=3">
   <script type="module" src="./site/app.js?v=1"></script>
 </head>
 <body class="family-project fam-body">
   <header id="suite-header"></header>
   <main class="fam-container">
-    <p class="fam-lead">只读决策看板 · 聚合升学路线、学校调研与疫苗接种规划节点（记录请前往 <a href="/app_family_suite/health/" class="fam-link-accent">Family Health</a>）</p>
+    <p class="fam-lead">只读决策看板 · 聚合升学路线、学校调研与疫苗接种规划节点（记录请前往 <a href="/app_family_suite/health/" class="fam-link-accent">Health</a>）</p>
+    <div class="fam-toolbar"><div class="fam-subnav" id="orbit-tabs"><button class="fam-tab active" data-tab="board" type="button">决策看板</button><button class="fam-tab" data-tab="settings" type="button">设置</button></div></div>
+    <div id="orbit-board">
     <div id="kpis" class="fam-kpi-grid"></div>
     <section class="fam-section">
       <h2 class="fam-section-title">目标学校调研</h2>
@@ -29,6 +31,8 @@
       <h2 class="fam-section-title">疫苗接种节点总览</h2>
       <div id="vaccine-list" class="fam-list"></div>
     </section>
+    </div>
+    <div id="orbit-settings" class="hidden"></div>
   </main>
   <div id="toast" class="fam-toast hidden" role="status"></div>
 </body>

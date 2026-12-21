@@ -42,15 +42,16 @@ function render() {
   `;
 
   const tabs = state.ctx.isChild
-    ? [{ value: 'J', label: displayMemberName('J', state.ctx.contents) }]
-    : [{ value: 'all', label: '全家' }, ...memberOptions(state.ctx.contents)];
+    ? [{ value: 'J', label: displayMemberName('J', state.ctx.contents) }, { value: 'settings', label: '设置' }]
+    : [{ value: 'all', label: '全家' }, ...memberOptions(state.ctx.contents), { value: 'settings', label: '设置' }];
   el('member-tabs').innerHTML = tabs
     .map((t) => `<button class="fam-tab ${state.filter === t.value ? 'active' : ''}" data-f="${t.value}" type="button">${escapeHtml(t.label)}</button>`)
     .join('');
   el('member-tabs').querySelectorAll('[data-f]').forEach((b) => {
     b.addEventListener('click', () => { state.filter = b.dataset.f; render(); });
   });
-  el('add-rainy').classList.toggle('hidden', state.ctx.isChild);
+  el('add-btn').classList.toggle('hidden', state.filter === 'settings');
+  if (state.filter === 'settings') { state.ctx.renderSettings(el('weather-list')); return; }
 
   if (!scoped.length) {
     el('weather-list').innerHTML = '<div class="fam-card fam-empty">当前周期还没有晴雨记录</div>';
@@ -149,14 +150,13 @@ function openAdd(kind) {
 
 async function init() {
   state.ctx = await bootstrapSuiteModule({
-    route: 'weather', title: 'Family', accentText: 'Weather', parentOnly: false, onSync: () => syncRemote(false),
+    route: 'weather', title: 'Weather', parentOnly: false, onSync: () => syncRemote(false),
   });
   if (!state.ctx) return;
   if (state.ctx.isChild) state.filter = 'J';
 
   el('period-select').addEventListener('change', (e) => { state.period = e.target.value; render(); });
-  el('add-sunny').addEventListener('click', () => openAdd('sunny'));
-  el('add-rainy').addEventListener('click', () => openAdd('rainy'));
+  el('add-btn').addEventListener('click', () => openAdd('sunny'));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('weather-dialog')));
   el('resolve-cancel').addEventListener('click', () => closeDialog(el('resolve-dialog')));
 

@@ -52,6 +52,8 @@ function render() {
   }).join('') : '<div class="fam-card fam-empty">未来 30 天暂无临期提醒</div>';
 
   document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
+  el('add-btn').classList.toggle('hidden', state.tab === 'settings');
+  if (state.tab === 'settings') { state.ctx.renderSettings(el('task-list')); return; }
   const list = state.tasks.filter((t) => state.tab === 'done' ? t.status === '已完成' : t.status !== '已完成')
     .sort((a, b) => (a.target_date || '9999-12-31').localeCompare(b.target_date || '9999-12-31'));
 
@@ -140,7 +142,7 @@ function openModal(row = null) {
 
 async function init() {
   state.ctx = await bootstrapSuiteModule({
-    route: 'tasks', title: 'Family', accentText: 'Tasks', parentOnly: true, onSync: () => syncRemote(false),
+    route: 'tasks', title: 'Tasks', parentOnly: true, onSync: () => syncRemote(false),
   });
   if (!state.ctx) return;
 

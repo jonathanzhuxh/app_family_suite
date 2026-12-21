@@ -9,9 +9,9 @@ import { accessPath } from '/family/routes.js?v=1';
 import { readLocalVault, readPublishedVault } from '/family/vault-store.js?v=1';
 import { FamilyGitHubStore, parseJsonl, sortEvents } from '/family/family-db.js?v=1';
 import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
-import { createToastController, renderSuiteShellHeader } from '/family/family-ui.js?v=1';
+import { createToastController, renderSettingsTab, renderSuiteShellHeader } from '/family/family-ui.js?v=2';
 
-export { createToastController, parseJsonl, sortEvents };
+export { createToastController, parseJsonl, renderSettingsTab, sortEvents };
 
 export function displayMemberName(code, contents = null) {
   if (code === 'family') return '全家';
@@ -67,8 +67,17 @@ export async function readCachedDomainEvents(store, dirPrefix) {
   return out;
 }
 
+let lastSyncText = '就绪';
+let lastSyncKind = 'idle';
+
+export function getLastSyncText() {
+  return lastSyncText;
+}
+
 export function setSuiteSyncStatus(kind, text) {
-  const badge = document.getElementById('suite-sync-status');
+  lastSyncKind = kind;
+  lastSyncText = text;
+  const badge = document.getElementById('settings-sync-status');
   if (!badge) return;
   badge.textContent = text;
   badge.className = 'fam-badge';
@@ -80,7 +89,6 @@ export function setSuiteSyncStatus(kind, text) {
 export async function bootstrapSuiteModule({
   route,
   title,
-  accentText = '',
   parentOnly = false,
   onSync = null,
 }) {
@@ -150,10 +158,7 @@ export async function bootstrapSuiteModule({
   const headerEl = document.getElementById('suite-header');
   renderSuiteShellHeader(headerEl, {
     title,
-    accentText,
     displayName,
-    onSync,
-    onLock: lock,
     homeHref: '/family/',
   });
 
@@ -166,6 +171,16 @@ export async function bootstrapSuiteModule({
     store,
     hasToken: Boolean(writeToken),
     lock,
+    onSync,
     setSyncStatus: setSuiteSyncStatus,
+    renderSettings(container) {
+      renderSettingsTab(container, {
+        moduleName: title,
+        syncText: lastSyncText,
+        onSync,
+        onLock: lock,
+      });
+      setSuiteSyncStatus(lastSyncKind, lastSyncText);
+    },
   };
 }

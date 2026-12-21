@@ -29,10 +29,8 @@ export async function renderChildPiggyStandalone(session) {
   };
 
   renderSuiteShellHeader(document.getElementById('suite-header'), {
-    title: '小小',
-    accentText: '存钱罐',
+    title: '存钱罐',
     displayName: session.username || 'Jerry',
-    onLock: lock,
     homeHref: '/family/',
   });
 

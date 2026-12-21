@@ -7,13 +7,13 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>Family Vault · Family Space</title>
+  <title>Vault · Family Space</title>
   <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=2">
+  <link rel="stylesheet" href="/family/family-ui.css?v=3">
   <script type="module" src="./site/app.js?v=1"></script>
 </head>
 <body class="family-project fam-body">
@@ -28,14 +28,15 @@
         <button class="fam-tab" data-cat="银行卡" type="button">银行卡</button>
         <button class="fam-tab" data-cat="保单" type="button">保单</button>
         <button class="fam-tab" data-cat="租约与档案" type="button">租约与档案</button>
+        <button class="fam-tab" data-cat="settings" type="button">设置</button>
       </div>
       <div class="fam-toolbar-actions">
         <select id="member-filter" class="fam-select fam-select-compact"></select>
-        <button id="add-btn" class="fam-btn fam-btn-primary fam-btn-sm" type="button">+ 新增</button>
       </div>
     </div>
     <div id="vault-list" class="fam-list"></div>
   </main>
+  <button id="add-btn" class="fam-fab" type="button" aria-label="新增证照/卡包" title="新增证照/卡包">+</button>
   <dialog id="vault-dialog" class="fam-dialog">
     <form id="vault-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">新增证照/卡包记录</h2>

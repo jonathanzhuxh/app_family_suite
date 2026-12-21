@@ -3371,9 +3371,9 @@ function bindEvents() {
   });
 
   // Top bar & FAB
-  el('quickAddTopBtn').addEventListener('click', () => openTxDialog());
+  el('quickAddTopBtn')?.addEventListener('click', () => openTxDialog());
   el('quickAddFab').addEventListener('click', () => openTxDialog());
-  el('lockBtn').addEventListener('click', () => {
+  el('lockBtn')?.addEventListener('click', () => {
     clearSession();
     location.replace('/family/login/?next=finance');
   });

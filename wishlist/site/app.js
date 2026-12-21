@@ -20,6 +20,8 @@ function render() {
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));
   el('toggle-done').classList.toggle('fam-btn-primary', state.showDone);
 
+  el('add-btn').classList.toggle('hidden', state.cat === 'settings');
+  if (state.cat === 'settings') { state.ctx.renderSettings(el('wish-list')); return; }
   const source = state.showDone ? doneItems : openItems;
   const list = source.filter((i) => state.cat === 'all' || i.category === state.cat)
     .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
@@ -126,7 +128,7 @@ function openModal(row = null) {
 
 async function init() {
   state.ctx = await bootstrapSuiteModule({
-    route: 'wishlist', title: 'Family', accentText: 'Wishlist', parentOnly: false, onSync: () => syncRemote(false),
+    route: 'wishlist', title: 'Wishlist', parentOnly: false, onSync: () => syncRemote(false),
   });
   if (!state.ctx) return;
 
