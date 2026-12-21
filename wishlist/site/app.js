@@ -1,27 +1,73 @@
 import {
-  bootstrapSuiteModule, createToastController, displayMemberName, memberOptions,
+  bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=3';
-import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/shared/family-ui.js?v=3';
+} from '/shared/suite-bootstrap.js?v=10';
+import { createDomainController } from '/shared/suite-domain.js?v=10';
+import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=10';
+import {
+  closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
+} from '/shared/family-ui.js?v=10';
 
 const toast = createToastController('toast');
-const state = { ctx: null, items: [], weatherStars: 0, cat: 'all', showDone: false, editingId: null };
+const state = { ctx: null, items: [], cat: 'all', showDone: false, editingId: null };
+
+function applyEventLocal(ev) {
+  if (ev.op === 'delete') {
+    state.items = state.items.filter((x) => x.id !== ev.id);
+  } else {
+    const next = { ...ev.data, id: ev.id, updated_at: ev.updated_at, updated_by: ev.updated_by };
+    const idx = state.items.findIndex((x) => x.id === ev.id);
+    if (idx >= 0) state.items[idx] = next;
+    else state.items.push(next);
+  }
+}
+
+const domain = createDomainController({
+  getCtx: () => state.ctx,
+  dirPrefix: 'wishlist/events',
+  shardPrefix: 'wishlist',
+  entity: 'wish',
+  label: '心愿单',
+  toast,
+  onSyncSuccess: (evs) => {
+    state.items = replayEventsByEntity(evs, 'wish');
+    render();
+  },
+  onWriteSuccess: (ev) => {
+    applyEventLocal(ev);
+    render();
+  },
+});
+
+function renderLocation(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) {
+    return `<a href="${escapeHtml(s)}" target="_blank" rel="noopener noreferrer">查看链接</a>`;
+  }
+  return `<span>${escapeHtml(s)}</span>`;
+}
 
 function render() {
-  const openItems = state.items.filter((i) => i.status !== 'done' && (!state.ctx.isChild || i.member === 'J' || i.category === '孩子心愿'));
-  const doneItems = state.items.filter((i) => i.status === 'done' && (!state.ctx.isChild || i.member === 'J' || i.category === '孩子心愿'));
+  const scoped = state.items.filter((i) => !state.ctx.isChild || i.member === 'J');
+  const openItems = scoped.filter((i) => i.status !== 'done');
+  const doneItems = scoped.filter((i) => i.status === 'done');
 
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">待实现心愿</div><div class="fam-kpi-value">${openItems.length}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">已拔草</div><div class="fam-kpi-value fam-text-success">${doneItems.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">Jerry 晴天星星</div><div class="fam-kpi-value fam-text-accent">${state.weatherStars}</div><div class="fam-kpi-sub">仅孩子心愿可选挂钩</div></div>
   `;
 
-  document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));
-  el('toggle-done').classList.toggle('fam-btn-primary', state.showDone);
-  el('add-btn').classList.remove('hidden');
+  document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
+    const active = b.dataset.cat === state.cat;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  el('toggle-done').textContent = state.showDone ? '返回待实现' : '查看已拔草';
+
   const source = state.showDone ? doneItems : openItems;
-  const list = source.filter((i) => state.cat === 'all' || i.category === state.cat)
+  const list = source
+    .filter((i) => state.cat === 'all' || i.category === state.cat)
     .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
 
   if (!list.length) {
@@ -32,82 +78,46 @@ function render() {
   el('wish-list').innerHTML = list.map((it) => `
     <div class="fam-row-card">
       <div class="fam-row-main">
-        <div class="fam-row-title">${escapeHtml(it.title)} <span class="fam-badge fam-badge-accent">${escapeHtml(it.category || '心愿')}</span> ${it.star_cost ? `<span class="fam-badge fam-badge-warn">☀️ ${escapeHtml(it.star_cost)} 星</span>` : ''}</div>
+        <div class="fam-row-title">${escapeHtml(it.title)} <span class="fam-badge fam-badge-accent">${escapeHtml(labelFor(WISHLIST_CATEGORY_LABELS, it.category))}</span></div>
         <div class="fam-row-meta">
           <span class="fam-badge">${escapeHtml(displayMemberName(it.member, state.ctx.contents))}</span>
-          ${it.completed_at ? `<span>拔草于 ${escapeHtml(it.completed_at)}</span>` : ''}
-          ${it.location_url ? `<span>${escapeHtml(it.location_url)}</span>` : ''}
+          ${it.completed_date ? `<span>拔草于 ${escapeHtml(it.completed_date)}</span>` : ''}
+          ${renderLocation(it.location_url)}
           ${it.note ? `<span>${escapeHtml(it.note)}</span>` : ''}
         </div>
       </div>
-      <div class="fam-row-actions">
-        <button class="fam-btn fam-btn-sm" data-toggle="${escapeHtml(it.id)}" type="button">${it.status === 'done' ? '恢复待实现' : '已拔草'}</button>
-        <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(it.id)}" type="button">编辑</button>
-      </div>
+      ${state.ctx.isChild ? '' : `
+        <div class="fam-row-actions">
+          <button class="fam-btn fam-btn-sm" data-toggle="${escapeHtml(it.id)}" type="button">${it.status === 'done' ? '恢复待实现' : '已拔草'}</button>
+          <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(it.id)}" type="button">编辑</button>
+        </div>
+      `}
     </div>`).join('');
 
-  el('wish-list').querySelectorAll('[data-toggle]').forEach((b) => {
-    b.addEventListener('click', () => toggleWish(b.dataset.toggle));
-  });
-  el('wish-list').querySelectorAll('[data-edit]').forEach((b) => {
-    b.addEventListener('click', () => openModal(state.items.find((x) => x.id === b.dataset.edit)));
-  });
-}
-
-async function syncRemote(silent = false) {
-  const { store, setSyncStatus } = state.ctx;
-  setSyncStatus('syncing', '同步中…');
-  try {
-    const [wishEvs, weatherEvs] = await Promise.all([
-      store.loadDomainShards('wishlist/events'),
-      store.loadDomainShards('weather/events'),
-    ]);
-    state.items = replayEventsByEntity(wishEvs, 'wish');
-    state.weatherStars = replayEventsByEntity(weatherEvs, 'weather')
-      .filter((w) => w.member === 'J' && w.kind === 'sunny')
-      .reduce((s, w) => s + Number(w.points || 1), 0);
-    render();
-    setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
-    if (!silent) toast('心愿单已同步');
-  } catch (err) {
-    setSyncStatus('error', '同步失败');
-    if (!silent) toast(err.message || '同步失败', true);
-  }
-}
-
-async function upsertWish(id, data, op = 'upsert') {
-  const { store, member, setSyncStatus } = state.ctx;
-  setSyncStatus('syncing', '保存中…');
-  const ev = { entity: 'wish', id, op, updated_at: new Date().toISOString(), updated_by: member, data };
-  try {
-    await store.upsertShardEvents(`wishlist/events/wishlist.${member}.jsonl`, [ev], `chore(wishlist): ${op} ${id}`);
-    if (op === 'delete') state.items = state.items.filter((x) => x.id !== id);
-    else {
-      const idx = state.items.findIndex((x) => x.id === id);
-      const next = { ...data, id, updated_at: ev.updated_at, updated_by: member };
-      if (idx >= 0) state.items[idx] = next; else state.items.push(next);
-    }
-    render();
-    setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
-    toast(op === 'delete' ? '已删除' : '已保存');
-  } catch (err) {
-    setSyncStatus('error', '保存失败');
-    toast(err.message || '保存失败', true);
+  if (!state.ctx.isChild) {
+    el('wish-list').querySelectorAll('[data-toggle]').forEach((b) => {
+      b.addEventListener('click', () => toggleWish(b.dataset.toggle));
+    });
+    el('wish-list').querySelectorAll('[data-edit]').forEach((b) => {
+      b.addEventListener('click', () => openModal(state.items.find((x) => x.id === b.dataset.edit)));
+    });
   }
 }
 
 async function toggleWish(id) {
+  if (state.ctx.isChild) return;
   const it = state.items.find((x) => x.id === id);
   if (!it) return;
   const nextStatus = it.status === 'done' ? 'open' : 'done';
-  await upsertWish(id, { ...it, status: nextStatus, completed_at: nextStatus === 'done' ? todayIso() : '' });
-}
-
-function toggleStarField() {
-  el('wrap-stars').classList.toggle('hidden', el('f-cat').value !== '孩子心愿');
+  await domain.saveEvent(id, {
+    ...it,
+    status: nextStatus,
+    completed_date: nextStatus === 'done' ? todayIso() : '',
+  });
 }
 
 function openModal(row = null) {
+  if (row && state.ctx.isChild) return;
   state.editingId = row?.id || null;
   el('dlg-title').textContent = row ? '编辑心愿' : '记一个心愿';
   const opts = state.ctx.isChild
@@ -115,62 +125,57 @@ function openModal(row = null) {
     : memberOptions(state.ctx.contents, { includeFamily: true });
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${(row?.member || state.ctx.member) === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   el('f-title').value = row?.title || '';
-  el('f-cat').value = row?.category || (state.ctx.isChild ? '孩子心愿' : '想吃');
-  el('f-stars').value = row?.star_cost ?? '';
+  el('f-cat').value = row?.category || 'eat';
   el('f-url').value = row?.location_url || '';
   el('f-note').value = row?.note || '';
-  el('del-btn').classList.toggle('hidden', !row);
-  toggleStarField();
+  el('del-btn').classList.toggle('hidden', !row || state.ctx.isChild);
   openDialog(el('wish-dialog'));
 }
 
 async function init() {
   state.ctx = await bootstrapSuiteModule({
-    route: 'wishlist', title: 'Wishlist', parentOnly: false, onSync: () => syncRemote(false),
+    route: 'wishlist',
+    title: 'Wishlist',
+    parentOnly: false,
+    onSync: () => domain.syncRemote(false),
   });
   if (!state.ctx) return;
 
+  el('add-btn').hidden = false;
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
     b.addEventListener('click', () => { state.cat = b.dataset.cat; render(); });
   });
   el('toggle-done').addEventListener('click', () => { state.showDone = !state.showDone; render(); });
-  el('f-cat').addEventListener('change', toggleStarField);
   el('add-btn').addEventListener('click', () => openModal(null));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('wish-dialog')));
   el('del-btn').addEventListener('click', async () => {
-    if (!state.editingId || !confirm('确认删除该心愿？')) return;
-    await upsertWish(state.editingId, {}, 'delete');
-    closeDialog(el('wish-dialog'));
+    if (!state.editingId || state.ctx.isChild || !confirm('确认删除该心愿？')) return;
+    const ok = await domain.saveEvent(state.editingId, {}, { op: 'delete', busyTarget: el('wish-form') });
+    if (ok) closeDialog(el('wish-dialog'));
   });
   el('wish-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const cat = el('f-cat').value;
-    await upsertWish(state.editingId || uid('wish'), {
-      title: el('f-title').value.trim(),
-      category: cat,
-      member: el('f-member').value,
-      star_cost: cat === '孩子心愿' && el('f-stars').value ? Number(el('f-stars').value) : null,
+    const title = el('f-title').value.trim();
+    if (!title) { toast('请填写心愿内容', true); return; }
+    const existing = state.editingId ? state.items.find((x) => x.id === state.editingId) : null;
+    if (existing && state.ctx.isChild) return;
+    const ok = await domain.saveEvent(state.editingId || uid('wish'), {
+      title,
+      category: el('f-cat').value,
+      member: state.ctx.isChild ? 'J' : el('f-member').value,
       location_url: el('f-url').value.trim(),
       note: el('f-note').value.trim(),
-      status: state.editingId ? (state.items.find((x) => x.id === state.editingId)?.status || 'open') : 'open',
-      completed_at: state.editingId ? (state.items.find((x) => x.id === state.editingId)?.completed_at || '') : '',
-      created_by: state.ctx.member,
-    });
-    closeDialog(el('wish-dialog'));
+      status: existing?.status || 'open',
+      completed_date: existing?.completed_date || '',
+      created_by: existing?.created_by || state.ctx.member,
+    }, { busyTarget: el('wish-form') });
+    if (ok) closeDialog(el('wish-dialog'));
   });
 
-  const [cw, ct] = await Promise.all([
-    readCachedDomainEvents(state.ctx.store, 'wishlist/events'),
-    readCachedDomainEvents(state.ctx.store, 'weather/events'),
-  ]);
-  if (cw.length || ct.length) {
-    state.items = replayEventsByEntity(cw, 'wish');
-    state.weatherStars = replayEventsByEntity(ct, 'weather')
-      .filter((w) => w.member === 'J' && w.kind === 'sunny')
-      .reduce((s, w) => s + Number(w.points || 1), 0);
-    render();
-  }
-  await syncRemote(cw.length > 0);
+  const cached = await readCachedDomainEvents(state.ctx.store, 'wishlist/events');
+  state.items = replayEventsByEntity(cached, 'wish');
+  render();
+  await domain.syncRemote(cached.length > 0);
 }
 
 init();

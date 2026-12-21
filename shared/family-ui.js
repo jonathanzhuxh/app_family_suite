@@ -1,7 +1,7 @@
 /**
- * Shared lightweight UI helpers for Family Space & app_family_suite.
- * Zero external dependencies, safe escaping, accessible toast/dialog utilities,
- * suite header renderer, and per-user module ordering persistence.
+ * Shared lightweight UI helpers for Family Suite (app_family_suite).
+ * Zero external dependencies, safe escaping, top-layer toast/dialog utilities,
+ * and shared shell header renderer.
  */
 
 export function el(id) {
@@ -37,34 +37,38 @@ export function daysUntil(isoDate) {
   return Math.round((target.getTime() - now.getTime()) / 86400000);
 }
 
-export function formatMoney(amount, currency = 'SGD', decimals = 2) {
-  const n = Number(amount || 0);
-  const abs = Math.abs(n).toLocaleString('en-US', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-  const sign = n < 0 ? '-' : '';
-  return currency ? `${sign}${currency} ${abs}` : `${sign}${abs}`;
-}
-
 export function createToastController(elementId = 'toast') {
   let timer = null;
-  return function showToast(message, isError = false, durationMs = 2800) {
+  return function showToast(message, isError = false, durationMs = 3000) {
     const node = typeof elementId === 'string' ? document.getElementById(elementId) : elementId;
     if (!node) return;
+    // Mount inside any open modal <dialog> so native top-layer never obscures error feedback.
+    const openDialogEl = document.querySelector('dialog[open]');
+    const desiredParent = openDialogEl || document.body;
+    if (desiredParent && node.parentNode !== desiredParent) {
+      desiredParent.appendChild(node);
+    }
     node.textContent = String(message ?? '');
     node.classList.toggle('is-error', Boolean(isError));
-    node.classList.toggle('error', Boolean(isError));
     node.classList.remove('hidden', 'fam-hidden');
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       node.classList.add('hidden', 'fam-hidden');
+      if (node.parentNode !== document.body && document.body) {
+        document.body.appendChild(node);
+      }
     }, durationMs);
   };
 }
 
 export function openDialog(dialog) {
   if (!dialog) return;
+  if (!dialog.dataset.backdropBound) {
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) closeDialog(dialog);
+    });
+    dialog.dataset.backdropBound = '1';
+  }
   if (typeof dialog.showModal === 'function') {
     if (!dialog.open) dialog.showModal();
   } else {
@@ -81,12 +85,38 @@ export function closeDialog(dialog) {
   }
 }
 
+export async function copyText(text) {
+  const value = String(text ?? '');
+  if (!value) return false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fallback below.
+    }
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.className = 'fam-sr-copy';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+
 export function renderSuiteShellHeader(container, { title, displayName = '', homeHref = '/', onSync = null }) {
   if (!container) return;
   container.className = 'project-shell-bar';
   container.innerHTML = `
     <div class="project-shell-identity">
-      <a class="project-shell-home project-shell-action" href="${escapeHtml(homeHref)}" title="返回 Family Space" aria-label="返回 Family Space">
+      <a class="project-shell-home project-shell-action" href="${escapeHtml(homeHref)}" title="返回 Family Suite" aria-label="返回 Family Suite">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
           <path d="M9 21v-7h6v7"/>

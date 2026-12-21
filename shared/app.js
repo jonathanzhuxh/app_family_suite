@@ -1,8 +1,8 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=1';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=4';
-import { clearSession, readSession } from './session.js?v=2';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
-import { escapeHtml } from './family-ui.js?v=3';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=10';
+import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=10';
+import { clearSession, readSession } from './session.js?v=10';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=10';
+import { escapeHtml } from './family-ui.js?v=10';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -37,8 +37,7 @@ function hasLocalChanges() {
   return Boolean(vault && archiveFingerprint(vault) !== vaultBase);
 }
 
-function renderCard(item, subtitleOverride = null) {
-  const subtitle = subtitleOverride ?? item.subtitle;
+function renderCard(item) {
   const iconSvg = CARD_ICONS[item.slug] || '';
   return `
     <a class="proj-card fam-compact-card" href="${escapeHtml(item.path)}">
@@ -46,7 +45,7 @@ function renderCard(item, subtitleOverride = null) {
         <span class="fam-card-icon fam-icon-${escapeHtml(item.slug)}" aria-hidden="true">${iconSvg}</span>
         <h3 class="proj-title">${escapeHtml(item.title)}</h3>
       </div>
-      <p class="proj-desc">${escapeHtml(subtitle)}</p>
+      <p class="proj-desc">${escapeHtml(item.subtitle)}</p>
     </a>`;
 }
 
@@ -55,9 +54,7 @@ function renderModules() {
   if (!grid || !session) return;
   const child = isChildMember(session.member);
   const modules = child ? FAMILY_MODULES.filter((m) => m.childAllowed) : FAMILY_MODULES;
-  grid.innerHTML = modules
-    .map((m) => renderCard(m, child && m.slug === 'finance' ? '我的小小存钱罐' : m.subtitle))
-    .join('');
+  grid.innerHTML = modules.map((m) => renderCard(m)).join('');
 }
 
 function renderSystemCards() {

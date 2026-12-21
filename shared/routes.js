@@ -1,15 +1,15 @@
-import { createRouter } from '/shared/routes-core.js?v=1';
+import { createRouter } from '/shared/routes-core.js?v=10';
 
 export const FAMILY_MODULES = Object.freeze([
   { slug: 'vault', title: 'Vault', subtitle: '证件与银行卡管理', path: '/vault/', childAllowed: false },
-  { slug: 'finance', title: 'Finance', subtitle: '家庭账本与小小存钱罐', path: '/finance/', childAllowed: true },
+  { slug: 'finance', title: 'Finance', subtitle: '家庭账本与资产报表', path: '/finance/', childAllowed: false },
   { slug: 'storage', title: 'Storage', subtitle: '家庭日用品库存余量', path: '/storage/', childAllowed: false },
   { slug: 'weather', title: 'Weather', subtitle: '家庭晴雨表与改过销案', path: '/weather/', childAllowed: true },
   { slug: 'tasks', title: 'Tasks', subtitle: '家庭待办与库存、证件、疫苗联动', path: '/tasks/', childAllowed: false },
-  { slug: 'wishlist', title: 'Wishlist', subtitle: '想吃想玩想买心愿单', path: '/wishlist/', childAllowed: true },
+  { slug: 'wishlist', title: 'Wishlist', subtitle: '想吃、想玩、想买、想去心愿单', path: '/wishlist/', childAllowed: true },
   { slug: 'journal', title: 'Journal', subtitle: '家庭生活与成长日志', path: '/journal/', childAllowed: true },
   { slug: 'health', title: 'Health', subtitle: '身高体重、疫苗接种与就医记录', path: '/health/', childAllowed: false },
-  { slug: 'orbit', title: 'Orbit', subtitle: '上海 · 新加坡双城备份预案', path: '/orbit/', childAllowed: false },
+  { slug: 'orbit', title: 'Orbit', subtitle: '上海 · 新加坡双城升学预案', path: '/orbit/', childAllowed: false },
 ]);
 
 export const FAMILY_SYSTEM_CARDS = Object.freeze([

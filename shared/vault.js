@@ -1,4 +1,4 @@
-// Multi-user client-side Vault for /family/ (Z & S independent credentials -> shared familyKey).
+// Multi-user client-side Vault for Family Suite (Z, S, J independent credentials -> shared familyKey).
 // Strictly isolated from /private/vault.js (separate domain AAD, version 2 multi-slot schema).
 
 const VERSION = 2;

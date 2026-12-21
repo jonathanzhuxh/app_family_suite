@@ -1,17 +1,18 @@
 /**
  * Shared bootstrap module for all 9 app_family_suite modules.
  * Handles session verification, role guard, FamilyGitHubStore initialization,
- * header rendering, sync badge updates, LWW shard replay, and lock/pagehide cleanup.
+ * header rendering, SW registration, pre-auth flash concealment, and lock/pagehide cleanup.
  */
-import { clearSession, readSession } from './session.js?v=3';
-import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=1';
-import { accessPath } from './routes.js?v=5';
-import { readLocalVault, readPublishedVault } from './vault-store.js?v=2';
-import { FamilyGitHubStore, parseJsonl, sortEvents } from './family-db.js?v=5';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=2';
-import { createToastController, renderSuiteShellHeader, updateShellSyncButton } from './family-ui.js?v=4';
+import { clearSession, readSession } from './session.js?v=10';
+import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=10';
+import { accessPath } from './routes.js?v=10';
+import { readLocalVault, readPublishedVault } from './vault-store.js?v=10';
+import { FamilyGitHubStore, parseJsonl, sortEvents } from './family-db.js?v=10';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=10';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=10';
+import { createToastController, renderSuiteShellHeader, updateShellSyncButton } from './family-ui.js?v=10';
 
-export { createToastController, parseJsonl, sortEvents };
+export { createToastController };
 
 export function displayMemberName(code, contents = null) {
   if (code === 'family') return '全家';
@@ -19,10 +20,11 @@ export function displayMemberName(code, contents = null) {
   return memberDisplayName(contents, code);
 }
 
-export function memberOptions(contents = null, { includeFamily = false } = {}) {
+export function memberOptions(contents = null, { includeFamily = false, includeChild = true } = {}) {
   const list = [];
   if (includeFamily) list.push({ value: 'family', label: '全家' });
-  for (const code of ['J', 'Z', 'S']) {
+  const codes = includeChild ? ['J', 'Z', 'S'] : ['Z', 'S'];
+  for (const code of codes) {
     list.push({
       value: code,
       label: contents?.members?.[code]?.username || DEFAULT_USERNAMES[code] || code,
@@ -57,24 +59,18 @@ export function replayEventsByEntity(events, entityName) {
 }
 
 export async function readCachedDomainEvents(store, dirPrefix) {
-  const files = await store.readCachedPrefix(`${dirPrefix}/`);
+  const prefix = dirPrefix.endsWith('/') ? dirPrefix : `${dirPrefix}/`;
+  const files = await store.readCachedPrefix(prefix);
   const out = [];
   for (const f of files) {
     if (f.path.endsWith('.jsonl')) {
       out.push(...parseJsonl(f.text, f.path));
     }
   }
-  return out;
-}
-
-let lastSyncText = '就绪';
-
-export function getLastSyncText() {
-  return lastSyncText;
+  return sortEvents(out);
 }
 
 export function setSuiteSyncStatus(kind, text) {
-  lastSyncText = text;
   updateShellSyncButton('suite-sync-btn', kind, text);
 }
 
@@ -82,8 +78,14 @@ export async function bootstrapSuiteModule({
   route,
   title,
   parentOnly = false,
+  needVaultKey = false,
   onSync = null,
+  onBeforeHide = null,
 }) {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  }
+
   const saved = await readSession();
   if (!saved) {
     location.replace(accessPath(route));
@@ -122,6 +124,7 @@ export async function bootstrapSuiteModule({
   }
 
   let writeToken = '';
+  let vaultFieldKey = null;
   try {
     const tokenKey = await deriveFamilyTokenKey(session.rawKey);
     const loaded = await loadFamilyWriteToken(tokenKey);
@@ -130,10 +133,21 @@ export async function bootstrapSuiteModule({
     // Allow read-from-cache mode if token unavailable.
   }
 
+  if (needVaultKey) {
+    try {
+      vaultFieldKey = await deriveVaultFieldKey(session.rawKey);
+    } catch {
+      vaultFieldKey = null;
+    }
+  }
+
   const store = new FamilyGitHubStore(writeToken, session.member);
   const displayName = memberDisplayName(session.contents, session.member);
+  let locked = false;
 
   const lock = () => {
+    locked = true;
+    try { onBeforeHide?.(); } catch {}
     clearSession();
     session?.rawKey.fill(0);
     location.replace(accessPath(route));
@@ -144,7 +158,11 @@ export async function bootstrapSuiteModule({
     setTimeout(lock, remaining);
   }
   window.addEventListener('pagehide', () => {
+    try { onBeforeHide?.(); } catch {}
     session?.rawKey.fill(0);
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && locked) location.reload();
   });
 
   const headerEl = document.getElementById('suite-header');
@@ -155,6 +173,12 @@ export async function bootstrapSuiteModule({
     onSync,
   });
 
+  const loadingEl = document.getElementById('suite-loading');
+  if (loadingEl) loadingEl.hidden = true;
+  if (headerEl) headerEl.hidden = false;
+  const mainEl = document.getElementById('suite-main');
+  if (mainEl) mainEl.hidden = false;
+
   return {
     member: session.member,
     role: child ? 'child' : 'parent',
@@ -163,8 +187,8 @@ export async function bootstrapSuiteModule({
     contents: session.contents,
     store,
     hasToken: Boolean(writeToken),
+    vaultFieldKey,
     lock,
-    onSync,
     setSyncStatus: setSuiteSyncStatus,
   };
 }

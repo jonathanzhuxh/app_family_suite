@@ -1,10 +1,10 @@
-import { accessPath, continueTo, safeRoute } from './routes.js?v=1';
-import { readSession, saveSession } from './session.js?v=2';
+import { accessPath, continueTo, safeRoute } from './routes.js?v=10';
+import { readSession, saveSession } from './session.js?v=10';
 import {
   createFamilyVault, decode, listAllPasskeys, MAX_VAULT_LENGTH,
   parseVault, random, unlockPasskey, unlockPassword, verifyContentKey,
-} from './vault.js?v=1';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
+} from './vault.js?v=10';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=10';
 
 const el = (id) => document.getElementById(id);
 const recovery = document.documentElement.dataset.access === 'recovery';
@@ -113,7 +113,7 @@ setupForm?.addEventListener('submit', (event) => {
       el('setup-z-pass').value = '';
       el('setup-s-pass').value = '';
     }
-  }, '创建失败。请确认两位成员的用户名有效，且密码均不少于 10 个字符。');
+  }, '创建失败。请确认各成员的用户名有效，且密码均不少于 10 个字符。');
 });
 
 el('passkey-unlock')?.addEventListener('click', () => {

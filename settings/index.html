@@ -6,23 +6,25 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>系统管理 · Family Space</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>系统管理 · Family Suite</title>
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/family-icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/home.css?v=4">
-  <link rel="stylesheet" href="/shared/style.css?v=6">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=3">
+  <link rel="stylesheet" href="/assets/home.css?v=10">
+  <link rel="stylesheet" href="/shared/style.css?v=10">
+  <link rel="stylesheet" href="/shared/family-shell.css?v=10">
   <link rel="preload" href="/vendor/sql-wasm.wasm" as="fetch" crossorigin>
-  <script type="module" src="/shared/settings.js?v=6"></script>
+  <script type="module" src="/shared/settings.js?v=10"></script>
 </head>
 <body class="family-project family-theme">
   <p id="settings-loading" class="family-loading project-shell-loading" role="status">加载中</p>
   <header id="settings-header" class="project-shell-bar" hidden>
     <div class="project-shell-identity">
-      <a class="project-shell-home project-shell-action" href="/" title="返回 Family Space" aria-label="返回 Family Space">
+      <a class="project-shell-home project-shell-action" href="/" title="返回 Family Suite" aria-label="返回 Family Suite">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
           <path d="M9 21v-7h6v7"/>
@@ -40,7 +42,6 @@
     <noscript>请启用 JavaScript，再前往<a href="/login/?next=settings">登录</a>。</noscript>
 
     <section id="settings" class="section-group" hidden>
-
       <div id="panel-account" role="tabpanel">
         <div id="account-vault-notice" class="vault-alert-bar" hidden>
           <span>检测到未上传的家庭档案更改，请下载新版 <code>vault.json</code> 并上传以同步到其他设备。</span>
@@ -55,23 +56,23 @@
             <h3 id="own-password-title" class="proj-title">修改我的密码</h3>
             <form id="change-password" method="post" autocomplete="on">
               <input id="account-name" name="username" autocomplete="username" type="hidden">
-              <label>当前密码 <input id="current-password" name="current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
-              <label>新密码 <input id="new-password" name="new-password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
-              <label>再次输入新密码 <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
-              <p class="muted">密码至少 10 个字符，不影响另一位成员的登录密码。</p>
+              <label for="current-password">当前密码 <input id="current-password" name="current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+              <label for="new-password">新密码 <input id="new-password" name="new-password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+              <label for="confirm-password">再次输入新密码 <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+              <p class="muted">密码至少 10 个字符，不影响其他成员的登录密码。</p>
               <button id="save-password" class="family-button primary" type="submit">更新我的密码</button>
             </form>
           </section>
 
           <section id="partner-panel" class="settings-panel">
             <h3 id="partner-title" class="proj-title">管理其他成员账号</h3>
-            <p class="muted">可在此创建第 3 位成员（如 Jerry）或重设对方密码；保存后请下载并上传新版 <code>vault.json</code>。</p>
+            <p class="muted">可在此创建家庭成员账号（如 Jerry）或重设对方密码；保存后请下载并上传新版 <code>vault.json</code>。</p>
             <form id="partner-form" method="post" autocomplete="off">
-              <label>选择成员
+              <label for="partner-member">选择成员
                 <select id="partner-member"></select>
               </label>
-              <label>成员用户名 <input id="partner-username" type="text" required minlength="1" maxlength="48"></label>
-              <label>设置 / 重设密码（至少 10 位）<input id="partner-password" type="password" required minlength="10" maxlength="128"></label>
+              <label for="partner-username">成员用户名 <input id="partner-username" type="text" required minlength="1" maxlength="48"></label>
+              <label for="partner-password">设置 / 重设密码（至少 10 位）<input id="partner-password" type="password" required minlength="10" maxlength="128"></label>
               <button id="save-partner" class="family-button" type="submit">保存成员凭证</button>
             </form>
           </section>
@@ -84,7 +85,7 @@
             <h3 class="proj-title">我的通行密钥（FaceID / 指纹）</h3>
             <p id="passkey-state" class="muted"></p>
             <ul id="passkey-list" class="passkey-list"></ul>
-            <label>新设备备注（可选）
+            <label for="passkey-label">新设备备注（可选）
               <input id="passkey-label" type="text" maxlength="40" placeholder="例如 iPhone 16 / MacBook">
             </label>
             <div class="actions">
@@ -94,14 +95,14 @@
 
           <section class="settings-panel">
             <h3 class="proj-title">加密档案（vault.json）</h3>
-            <p class="muted">创建档案、修改密码或增删通行密钥后，下载新版 <code>vault.json</code> 并上传至 <code>app_family_suite</code> 仓库根目录，以同步至双方所有设备。</p>
+            <p class="muted">创建档案、修改密码或增删通行密钥后，下载新版 <code>vault.json</code> 并上传至 <code>app_family_suite</code> 仓库根目录，以同步至全家所有设备。</p>
             <button id="download" class="family-button primary" type="button">下载 vault.json</button>
             <p id="publish-note" class="muted vault-notice" hidden>有未上传的本地更改，请下载新版 <code>vault.json</code> 上传至 <a href="https://github.com/jonathanzhuxh/app_family_suite/upload/main" target="_blank" rel="noopener noreferrer">app_family_suite 仓库根目录</a>。</p>
           </section>
 
           <section class="settings-panel">
             <h3 class="proj-title">当前会话与设备安全</h3>
-            <p class="muted">离开共用或临时设备时，可立即锁定并清除本机解锁密钥与会话状态。</p>
+            <p class="muted">离开共用或临时设备时，可立即锁定并清除本机解锁密钥、会话与离线数据缓存。</p>
             <div class="session-meta-list">
               <div class="session-meta-row"><span>当前成员</span><strong id="session-member">—</strong></div>
               <div class="session-meta-row"><span>会话模式</span><strong id="session-mode">—</strong></div>
@@ -119,7 +120,7 @@
             <p class="muted">Family Suite 全模块共用这 1 个 Fine-Grained PAT。遵循最小权限，只需勾选私有仓库 <code>meta_family</code> 的 <code>Contents: Read and write</code>（不授权 <code>meta_obsidian</code>）。</p>
             <p id="write-token-state" class="token-state">正在检查回写令牌状态…</p>
             <form id="write-token-form">
-              <label>GitHub Fine-Grained PAT
+              <label for="write-token-input">GitHub Fine-Grained PAT
                 <input id="write-token-input" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false" required>
               </label>
               <div class="actions">
@@ -133,21 +134,25 @@
 
           <section class="settings-panel">
             <h3 class="proj-title">全量数据备份导出</h3>
-            <p class="muted">实时拉取 <code>meta_family</code> 最新分片（离线或未配置令牌时自动回退本机同步缓存），生成标准 SQLite 数据库或 Markdown 备份。</p>
+            <p class="muted">实时拉取最新数据分片（离线或未配置令牌时自动回退本机同步缓存），生成标准 SQLite 数据库或 Markdown 备份。</p>
             <div class="export-controls">
-              <label class="export-field">导出范围
+              <label class="export-field" for="export-scope">导出范围
                 <select id="export-scope">
                   <option value="all">全部 9 个模块（全量备份）</option>
                   <option value="vault">Vault · 证件与银行卡</option>
-                  <option value="finance">Finance · 家庭账本</option>
+                  <option value="finance">Finance · 家庭账本与资产报表</option>
                   <option value="storage">Storage · 家庭库存</option>
                   <option value="weather">Weather · 家庭晴雨表</option>
                   <option value="tasks">Tasks · 家庭待办与联动</option>
                   <option value="wishlist">Wishlist · 心愿单</option>
                   <option value="journal">Journal · 家庭日志</option>
                   <option value="health">Health · 身高体重与疫苗就医</option>
-                  <option value="orbit">Orbit · 双城备份预案</option>
+                  <option value="orbit">Orbit · 双城升学预案</option>
                 </select>
+              </label>
+              <label class="check-row" for="export-raw-vault">
+                <input id="export-raw-vault" type="checkbox">
+                <span>包含明文证照号码（默认脱敏，仅离线安全保管时勾选）</span>
               </label>
               <div class="actions">
                 <button id="export-sqlite-btn" class="family-button primary" type="button">导出 SQLite（.sqlite）</button>

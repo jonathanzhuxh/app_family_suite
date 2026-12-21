@@ -1,16 +1,11 @@
-/* Shared presentation for /family/ app chrome (Warm Amber #b45309 domain). */
-@import url('/shared/shell-base.css?v=1');
+/* Shared presentation for Family Suite app chrome (Warm Amber #b45309 domain, light-only). */
+@import url('/shared/shell-base.css?v=10');
 
 .family-project {
   --project-accent: #b45309;
   --project-accent-hover: #92400e;
   --project-accent-soft: #fffbeb;
-}
-[data-theme='dark'] .family-project,
-.family-project[data-theme='dark'] {
-  --project-accent: #fbbf24;
-  --project-accent-hover: #fcd34d;
-  --project-accent-soft: #451a03;
+  --project-shell-z: 40;
 }
 
 .family-project .project-shell-bar .project-shell-member {
@@ -31,8 +26,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: 44px;
+  block-size: 44px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--project-radius, 8px);
@@ -59,26 +54,13 @@
   animation: project-shell-spin 0.9s linear infinite;
 }
 .family-project .project-shell-bar .project-shell-sync[data-state='error'] {
-  color: #dc2626;
+  color: #b91c1c;
   background: #fef2f2;
   border-color: #fecaca;
-}
-[data-theme='dark'] .family-project .project-shell-bar .project-shell-sync[data-state='error'],
-.family-project[data-theme='dark'] .project-shell-bar .project-shell-sync[data-state='error'] {
-  color: #fca5a5;
-  background: #450a0a;
-  border-color: #991b1b;
 }
 
 @keyframes project-shell-spin {
   to { transform: rotate(360deg); }
-}
-
-@media (pointer: coarse), (max-width: 820px) {
-  .family-project .project-shell-bar .project-shell-sync {
-    min-inline-size: 44px;
-    min-block-size: 44px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

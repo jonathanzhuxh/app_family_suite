@@ -1,7 +1,7 @@
 // Dual-standard childhood vaccination checklist engine:
-// 1. Singapore National Childhood Immunisation Schedule (NCIS, 2026) — Boys
-// 2. Shanghai Expanded Programme on Immunization & School Entry Verification (上海入托入学标准, 2025/2026)
-// Dynamically evaluates recorded doses from state.medicalRecords.
+// 1. Singapore National Childhood Immunisation Schedule (NCIS, 2026)
+// 2. Shanghai Expanded Programme on Immunization & School Entry Verification (2025/2026)
+// Matches records strictly by record_type === 'vaccine' (no regex hijacking of clinic visits).
 
 function parseDateMs(iso) {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
@@ -67,13 +67,19 @@ export const VACCINE_STANDARDS = [
       const hasLateBooster = records.some((r) => /\bTdap\b|小五|P5/i.test(r.title));
       if (n < 4) return { status: 'action-sg', progress: `${n}/4+ 针`, nextHint: '学龄前基础免疫未满 4 针（新加坡法定必打）' };
       if (n === 4) {
+        if (months >= 132 && !hasLateBooster) {
+          return { status: 'action-sg', progress: '4/5+ 针', nextHint: '已满 11 岁，新加坡小五需接种 Tdap-IPV 加强针' };
+        }
         return {
           status: months >= 70 ? 'action-sh' : 'upcoming',
           progress: '4/5 针（学龄前已满）',
           nextHint: '学龄前已完成；上海 6 岁需第 5 针百白破，新加坡小五（10–11 岁）校内打 Tdap-IPV',
         };
       }
-      if (!hasLateBooster && months < 132) {
+      if (!hasLateBooster) {
+        if (months >= 132) {
+          return { status: 'action-sg', progress: `${n} 针（待 P5 加强）`, nextHint: '已满 11 岁，新加坡小五需接种 Tdap-IPV 加强针' };
+        }
         return {
           status: 'upcoming',
           progress: `${n} 针（上海已满）`,
@@ -92,11 +98,15 @@ export const VACCINE_STANDARDS = [
     shRule: '入托入学必查：4 针（五联含 4 针 IPV 即满程）',
     evaluate(records, months) {
       const n = records.length;
+      const hasLateBooster = records.some((r) => /\bTdap-?IPV\b|小五|P5/i.test(r.title));
       if (n < 4) return { status: 'action-sg', progress: `${n}/4 针`, nextHint: `还差 ${4 - n} 针` };
-      if (n === 4 && months < 132) {
+      if (!hasLateBooster) {
+        if (months >= 132) {
+          return { status: 'action-sg', progress: `${n} 针（待 P5 加强）`, nextHint: '已满 11 岁，新加坡小五需随 Tdap-IPV 完成脊灰加强' };
+        }
         return {
           status: 'upcoming',
-          progress: '4/4 针（上海已满）',
+          progress: `${n}/4 针（上海已满）`,
           nextHint: '上海全程及新加坡学龄前均已完成；新加坡小五（10–11 岁）随 Tdap-IPV 加强',
         };
       }
@@ -159,7 +169,7 @@ export const VACCINE_STANDARDS = [
       const now = Date.now();
       const recent = records.filter((r) => {
         const ms = parseDateMs(r.date);
-        return ms != null && now - ms <= 365 * 86400000;
+        return ms != null && now - ms >= 0 && now - ms <= 365 * 86400000;
       });
       if (recent.length > 0) {
         return {
@@ -171,7 +181,9 @@ export const VACCINE_STANDARDS = [
       return {
         status: months < 60 ? 'action-sg' : 'upcoming',
         progress: `累计 ${records.length} 针（近一年未打）`,
-        nextHint: '新加坡 NCIS 推荐 5 岁以下每年接种（首次接种通常需间隔 4 周打 2 针）',
+        nextHint: months < 60
+          ? '新加坡 NCIS 推荐 5 岁以下每年接种（首次接种通常需间隔 4 周打 2 针）'
+          : '已满 5 岁，非强制但建议每年秋季自费接种',
       };
     },
   },
@@ -188,11 +200,11 @@ export const VACCINE_STANDARDS = [
       const threeYearMs = bMs != null ? bMs + 3 * 365.25 * 86400000 : null;
       const after3y = threeYearMs != null
         ? records.filter((r) => {
-            const d = parseDateMs(r.date);
-            return d != null && d >= threeYearMs;
-          }).length
+          const d = parseDateMs(r.date);
+          return d != null && d >= threeYearMs;
+        }).length
         : 0;
-      if (n >= 4 || after3y >= 2) {
+      if (after3y >= 2) {
         return { status: 'done', progress: `${n} 针`, nextHint: '上海 3 岁及 6 岁流脑阶段均已完成' };
       }
       if (after3y >= 1) {
@@ -281,37 +293,31 @@ export const VACCINE_STANDARDS = [
 ];
 
 export function isVaccineRecord(r) {
-  const type = String(r?.record_type ?? r?.type ?? '');
-  const title = String(r?.item ?? r?.title ?? '');
-  return type === '疫苗接种' || type === '疫苗' || /\b(BCG|HepB|MMR|DTaP|Tdap|IPV|Hib|PCV|Var|Flu|MCV|HepA|JEV|Rot|EV71|HFMD)\b|疫苗/i.test(title);
+  return String(r?.record_type ?? r?.type ?? '') === 'vaccine';
 }
 
 export function evaluateVaccinationMatrix(medicalRecords, birthdayIso) {
   const months = ageMonthsNow(birthdayIso);
   const vaccineRecords = (medicalRecords || [])
+    .filter(isVaccineRecord)
     .map((r) => ({
       ...r,
       title: r.item || r.title || '',
       date: r.record_date || r.date || '',
-      type: r.record_type || r.type || '',
-    }))
-    .filter(isVaccineRecord);
+    }));
 
   return VACCINE_STANDARDS.map((item) => {
     const matched = vaccineRecords
       .filter((r) => item.match(r))
       .sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const result = item.evaluate(matched, months, birthdayIso);
-    const lastDate = matched.length ? matched[matched.length - 1].date : '';
     return {
       key: item.key,
       name: item.name,
       presetTitle: item.presetTitle,
       sgRule: item.sgRule,
       shRule: item.shRule,
-      matchedCount: matched.length,
       matchedRecords: matched,
-      lastDate,
       ...result,
     };
   });

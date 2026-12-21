@@ -1,4 +1,4 @@
-/* Shared chrome presentation for /private/ and /family/ project shells. */
+/* Shared chrome presentation for Family Suite app chrome. */
 :is(.private-project, .family-project) {
   --project-font-ui: 'Inter', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
   --project-font-title: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
@@ -12,20 +12,11 @@
   --project-touch: 44px;
   --project-shell-height: 69px;
 }
-[data-theme='dark'] :is(.private-project, .family-project),
-:is(.private-project, .family-project)[data-theme='dark'] {
-  --project-chrome-bg: #0f172ae8;
-  --project-chrome-surface: #1e293b;
-  --project-chrome-border: #334155;
-  --project-chrome-ink: #f8fafc;
-  --project-chrome-text: #cbd5e1;
-  --project-chrome-muted: #94a3b8;
-}
 
 :is(.private-project, .family-project) .project-shell-bar {
   position: sticky;
   inset-block-start: 0;
-  z-index: var(--project-shell-z, 5);
+  z-index: var(--project-shell-z, 40);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -53,7 +44,7 @@
   margin: 0;
   color: var(--project-chrome-ink);
   font: 700 18px/1.25 var(--project-font-title);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 :is(.private-project, .family-project) .project-shell-bar .project-shell-title b {
@@ -91,10 +82,6 @@
 :is(.private-project, .family-project) .project-shell-bar .project-shell-action:focus-visible {
   outline: 2px solid var(--project-accent);
   outline-offset: 2px;
-}
-:is(.private-project, .family-project) .project-shell-bar .project-shell-tools .project-shell-segment {
-  block-size: auto;
-  min-block-size: var(--project-touch);
 }
 :is(.private-project, .family-project) .project-shell-loading {
   position: fixed;

@@ -2,16 +2,18 @@ import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, random, removeMemberPasskey,
   unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=1';
-import { accessPath } from './routes.js?v=4';
-import { clearSession, readSession } from './session.js?v=2';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
+} from './vault.js?v=10';
+import { accessPath } from './routes.js?v=10';
+import { clearSession, readSession } from './session.js?v=10';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=10';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=1';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats } from './family-db.js?v=2';
-import { exportFamilyMarkdown, exportFamilySqlite } from './family-export.js?v=3';
+} from './write-token.js?v=10';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=10';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats } from './family-db.js?v=10';
+import { exportFamilySqlite } from './family-export.js?v=10';
+import { exportFamilyMarkdown } from './family-export-md.js?v=10';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');
@@ -69,7 +71,7 @@ function setActiveTab(tab, { updateUrl = true } = {}) {
 
   const label = TAB_LABELS[activeTab] || '系统管理';
   if (el('settings-section-title')) el('settings-section-title').textContent = label;
-  document.title = `${label} · Family Space`;
+  document.title = `${label} · Family Suite`;
 
   if (updateUrl) {
     try {
@@ -364,7 +366,7 @@ el('enroll')?.addEventListener('click', () => {
       const credential = await navigator.credentials.create({
         publicKey: {
           challenge: random(32),
-          rp: { name: 'Family Space' },
+          rp: { name: 'Family Suite' },
           user: { id: random(32), name: myUser, displayName: `${myName} · ${label}` },
           pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
           authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
@@ -442,7 +444,7 @@ writeTokenForm?.addEventListener('submit', (event) => {
       status(
         result.shared
           ? `家庭回写令牌已保存（${result.masked}），并已加密同步至所有家庭设备。`
-          : `家庭回写令牌已在本设备验证并保存（${result.masked}）。因令牌遵循最小权限仅授权 meta_family，请点击「下载 write-token.enc.json」并上传至 app_family_suite 仓库根目录，另一位成员即可自动免配共享。`,
+          : `家庭回写令牌已在本设备验证并保存（${result.masked}）。因令牌遵循最小权限仅授权 meta_family，请点击「下载 write-token.enc.json」并上传至 app_family_suite 仓库根目录，其他家庭成员即可自动免配共享。`,
       );
     } catch (err) {
       const wrapped = new Error(err?.message || '保存家庭回写令牌失败');
@@ -472,48 +474,44 @@ el('download-write-token')?.addEventListener('click', () => {
   downloadJson('write-token.enc.json', pendingWriteTokenBox);
 });
 
-el('export-sqlite-btn')?.addEventListener('click', () => {
+async function runExport(format) {
   if (!session || isChildMember(session.member)) return;
   const scope = el('export-scope')?.value || 'all';
+  const includeRawVaultIds = Boolean(el('export-raw-vault')?.checked);
+  const label = format === 'sqlite' ? 'SQLite' : 'Markdown';
   run(async (started) => {
-    setExportStatus('正在准备导出 SQLite…');
+    setExportStatus(`正在准备导出 ${label}…`);
     const store = new FamilyGitHubStore(activeWriteToken, session.member);
-    const result = await exportFamilySqlite(store, scope, {
-      onProgress: (msg) => {
-        if (started === generation) setExportStatus(msg);
-      },
-    });
+    const vaultFieldKey = (scope === 'all' || scope === 'vault')
+      ? await deriveVaultFieldKey(session.rawKey)
+      : null;
     if (started !== generation) return;
-    downloadBlob(result.filename, result.blob);
-    const srcNote = result.summary.source === 'remote'
-      ? 'meta_family 最新数据'
-      : (result.summary.source === 'cache' ? '本机同步缓存' : '远端与缓存混合');
-    setExportStatus(`✓ 已导出 ${result.filename}（来源：${srcNote}）`);
-    await refreshCacheStats();
-  }, '导出 SQLite 失败，请检查网络或本机缓存状态。');
-});
-
-el('export-md-btn')?.addEventListener('click', () => {
-  if (!session || isChildMember(session.member)) return;
-  const scope = el('export-scope')?.value || 'all';
-  run(async (started) => {
-    setExportStatus('正在准备导出 Markdown…');
-    const store = new FamilyGitHubStore(activeWriteToken, session.member);
-    const result = await exportFamilyMarkdown(store, scope, {
+    const opts = {
       contents: session.contents,
+      includeRawVaultIds,
+      vaultFieldKey,
       onProgress: (msg) => {
         if (started === generation) setExportStatus(msg);
       },
-    });
+    };
+    const result = format === 'sqlite'
+      ? await exportFamilySqlite(store, scope, opts)
+      : await exportFamilyMarkdown(store, scope, opts);
     if (started !== generation) return;
     downloadBlob(result.filename, result.blob);
     const srcNote = result.summary.source === 'remote'
-      ? 'meta_family 最新数据'
-      : (result.summary.source === 'cache' ? '本机同步缓存' : '远端与缓存混合');
-    setExportStatus(`✓ 已导出 ${result.filename}（来源：${srcNote}）`);
+      ? '云端最新数据'
+      : (result.summary.source === 'cache' ? '本机同步缓存' : '云端与缓存混合');
+    const maskNote = (scope === 'all' || scope === 'vault')
+      ? (includeRawVaultIds ? ' · 含明文证照号' : ' · 证照号已脱敏')
+      : '';
+    setExportStatus(`✓ 已导出 ${result.filename}（来源：${srcNote}${maskNote}）`);
     await refreshCacheStats();
-  }, '导出 Markdown 失败，请检查网络或本机缓存状态。');
-});
+  }, `导出 ${label} 失败，请检查网络或本机缓存状态。`);
+}
+
+el('export-sqlite-btn')?.addEventListener('click', () => runExport('sqlite'));
+el('export-md-btn')?.addEventListener('click', () => runExport('md'));
 
 el('clear-cache-btn')?.addEventListener('click', () => {
   if (!session || busy || isChildMember(session.member)) return;
@@ -568,7 +566,10 @@ partnerForm?.addEventListener('submit', (event) => {
       const updated = await updateMemberCredentials(vault, session.rawKey, target, username, pw);
       if (started !== generation) return;
       vault = updated;
-      session = await unlockWithContentKey(vault, session.rawKey.slice(), session.member);
+      const prevRawKey = session.rawKey;
+      const nextSession = await unlockWithContentKey(vault, prevRawKey.slice(), session.member);
+      prevRawKey.fill(0);
+      session = nextSession;
       saveLocal();
       render();
       status(`已更新成员 ${username} 的用户名与密码。请下载并上传新版 vault.json 以同步。`);

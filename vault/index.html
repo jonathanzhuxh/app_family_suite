@@ -6,43 +6,73 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>Vault · Family Space</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Vault · Family Suite</title>
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/family-icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=2">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=4">
-  <script type="module" src="./site/app.js?v=4"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=10">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=10">
+  <script type="module" src="./site/app.js?v=10"></script>
 </head>
 <body class="family-project fam-body">
-  <header id="suite-header"></header>
-  <main class="fam-container">
+  <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
+  <header id="suite-header" hidden></header>
+  <main id="suite-main" class="fam-container" hidden>
+    <div id="encrypt-banner" class="fam-alert-banner hidden">
+      <span id="encrypt-banner-text"></span>
+      <button id="encrypt-legacy-btn" class="fam-btn fam-btn-sm fam-btn-primary" type="button">一键加密落盘</button>
+    </div>
     <div id="kpis" class="fam-kpi-grid"></div>
     <div class="fam-toolbar">
-      <div class="fam-subnav" id="cat-tabs">
-        <button class="fam-tab active" data-cat="all" type="button">全部</button>
-        <button class="fam-tab" data-cat="证件" type="button">证件</button>
-        <button class="fam-tab" data-cat="银行卡" type="button">银行卡</button>
+      <div class="fam-subnav" id="cat-tabs" role="tablist" aria-label="证照分类">
+        <button class="fam-tab active" data-cat="all" role="tab" aria-selected="true" type="button">全部</button>
+        <button class="fam-tab" data-cat="id_doc" role="tab" aria-selected="false" type="button">证件</button>
+        <button class="fam-tab" data-cat="bank_card" role="tab" aria-selected="false" type="button">银行卡</button>
       </div>
       <div class="fam-toolbar-actions">
+        <label class="fam-muted" for="member-filter">成员</label>
         <select id="member-filter" class="fam-select fam-select-compact"></select>
       </div>
     </div>
     <div id="vault-list" class="fam-list"></div>
   </main>
-  <button id="add-btn" class="fam-fab" type="button" aria-label="新增证件/银行卡" title="新增证件/银行卡">+</button>
+  <button id="add-btn" class="fam-fab" type="button" aria-label="新增证件或银行卡" title="新增证件或银行卡" hidden>+</button>
   <dialog id="vault-dialog" class="fam-dialog">
     <form id="vault-form" method="dialog" class="fam-dialog-form">
-      <h2 id="dlg-title" class="fam-section-title">新增证件/银行卡</h2>
+      <h2 id="dlg-title" class="fam-section-title">新增证件 / 银行卡</h2>
       <div class="fam-form-grid">
-        <div class="fam-field"><label>分类</label><select id="f-cat" class="fam-select"><option>证件</option><option>银行卡</option></select></div>
-        <div class="fam-field"><label>成员</label><select id="f-member" class="fam-select"></select></div>
-        <div class="fam-field fam-field-full"><label>名称</label><input id="f-title" class="fam-input" placeholder="例如：DBS Altitude 卡 / 护照" required></div>
-        <div class="fam-field fam-field-full"><label>号码（证件号 / 银行卡号）</label><input id="f-identifier" class="fam-input" autocomplete="off"></div>
-        <div class="fam-field fam-field-full"><label>到期日</label><input id="f-expiry" class="fam-input" type="date"></div>
-        <div class="fam-field fam-field-full"><label>备注</label><textarea id="f-note" class="fam-textarea"></textarea></div>
+        <div class="fam-field">
+          <label for="f-cat">分类</label>
+          <select id="f-cat" class="fam-select">
+            <option value="id_doc">证件</option>
+            <option value="bank_card">银行卡</option>
+          </select>
+        </div>
+        <div class="fam-field">
+          <label for="f-member">成员</label>
+          <select id="f-member" class="fam-select"></select>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-title">名称</label>
+          <input id="f-title" class="fam-input" placeholder="例如：DBS Altitude 卡 / 护照" required>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-identifier">号码（加密存储）</label>
+          <input id="f-identifier" class="fam-input" autocomplete="off" spellcheck="false">
+          <p class="fam-field-hint">仅填证件号或卡号，严禁填写 CVV、PIN 或密码；保存时将由客户端加密存储。</p>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-expiry">到期日</label>
+          <input id="f-expiry" class="fam-input" type="date">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-note">备注</label>
+          <textarea id="f-note" class="fam-textarea"></textarea>
+        </div>
       </div>
       <div class="fam-dialog-footer">
         <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
@@ -53,6 +83,7 @@
       </div>
     </form>
   </dialog>
+  <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>
   <div id="toast" class="fam-toast hidden" role="status"></div>
 </body>
 </html>

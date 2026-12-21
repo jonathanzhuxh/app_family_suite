@@ -1,10 +1,11 @@
-// Session manager for /family/ with two modes:
+// Session manager for Family Suite with two modes:
 // 1. Standard sessionStorage (8h expiry, cleared on browser/tab close)
 // 2. Trusted-device localStorage (30-day rolling expiry for daily mobile PWA use)
 // Completely isolated from /private/session.js.
 
-import { decode, encode, MEMBERS, random, unlockWithContentKey } from './vault.js?v=1';
-import { readLocalVault, readPublishedVault } from './vault-store.js?v=1';
+import { decode, encode, MEMBERS, random, unlockWithContentKey } from './vault.js?v=10';
+import { readLocalVault, readPublishedVault } from './vault-store.js?v=10';
+import { closeCacheDb } from './family-db.js?v=10';
 
 const STORAGE_KEY = 'jz-family-session-v1';
 const IDB_NAME = 'jonathan-family-session';
@@ -48,7 +49,9 @@ export function clearSession({ clearCache = true } = {}) {
   try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
   try { localStorage.removeItem(STORAGE_KEY); } catch {}
   if (clearCache) {
+    closeCacheDb();
     try { indexedDB.deleteDatabase('jz-family-meta-cache-v1'); } catch {}
+    try { indexedDB.deleteDatabase('jz-family-meta-cache-v2'); } catch {}
   }
 }
 

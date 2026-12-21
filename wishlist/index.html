@@ -6,45 +6,67 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>Wishlist · Family Space</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Wishlist · Family Suite</title>
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/family-icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=2">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=3">
-  <script type="module" src="./site/app.js?v=2"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=10">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=10">
+  <script type="module" src="./site/app.js?v=10"></script>
 </head>
 <body class="family-project fam-body">
-  <header id="suite-header"></header>
-  <main class="fam-container">
+  <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
+  <header id="suite-header" hidden></header>
+  <main id="suite-main" class="fam-container" hidden>
     <div id="kpis" class="fam-kpi-grid"></div>
     <div class="fam-toolbar">
-      <div class="fam-subnav" id="cat-tabs">
-        <button class="fam-tab active" data-cat="all" type="button">全部</button>
-        <button class="fam-tab" data-cat="想吃" type="button">想吃</button>
-        <button class="fam-tab" data-cat="想玩" type="button">想玩</button>
-        <button class="fam-tab" data-cat="想买" type="button">想买</button>
-        <button class="fam-tab" data-cat="孩子心愿" type="button">孩子心愿</button>
+      <div class="fam-subnav" id="cat-tabs" role="tablist" aria-label="心愿分类">
+        <button class="fam-tab active" data-cat="all" role="tab" aria-selected="true" type="button">全部</button>
+        <button class="fam-tab" data-cat="eat" role="tab" aria-selected="false" type="button">想吃</button>
+        <button class="fam-tab" data-cat="play" role="tab" aria-selected="false" type="button">想玩</button>
+        <button class="fam-tab" data-cat="buy" role="tab" aria-selected="false" type="button">想买</button>
+        <button class="fam-tab" data-cat="visit" role="tab" aria-selected="false" type="button">想去</button>
       </div>
       <div class="fam-toolbar-actions">
-        <button id="toggle-done" class="fam-btn fam-btn-sm" type="button">看已拔草</button>
+        <button id="toggle-done" class="fam-btn fam-btn-sm" type="button">查看已拔草</button>
       </div>
     </div>
     <div id="wish-list" class="fam-list"></div>
   </main>
-  <button id="add-btn" class="fam-fab" type="button" aria-label="记心愿" title="记心愿">+</button>
+  <button id="add-btn" class="fam-fab" type="button" aria-label="记心愿" title="记心愿" hidden>+</button>
   <dialog id="wish-dialog" class="fam-dialog">
     <form id="wish-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">记一个心愿</h2>
       <div class="fam-form-grid">
-        <div class="fam-field fam-field-full"><label>心愿内容</label><input id="f-title" class="fam-input" placeholder="例如：去东海岸骑车 / 吃某家拉面" required></div>
-        <div class="fam-field"><label>分类</label><select id="f-cat" class="fam-select"><option>想吃</option><option>想玩</option><option>想买</option><option>孩子心愿</option></select></div>
-        <div class="fam-field"><label>提出人</label><select id="f-member" class="fam-select"></select></div>
-        <div class="fam-field hidden" id="wrap-stars"><label>兑换晴天星（可选）</label><input id="f-stars" class="fam-input" type="number" min="1" placeholder="仅孩子心愿可选填"></div>
-        <div class="fam-field"><label>地点/链接（可选）</label><input id="f-url" class="fam-input" placeholder="https://... 或地址"></div>
-        <div class="fam-field fam-field-full"><label>备注（可选）</label><textarea id="f-note" class="fam-textarea"></textarea></div>
+        <div class="fam-field fam-field-full">
+          <label for="f-title">心愿内容</label>
+          <input id="f-title" class="fam-input" placeholder="例如：去东海岸骑车 / 吃某家拉面" required>
+        </div>
+        <div class="fam-field">
+          <label for="f-cat">分类</label>
+          <select id="f-cat" class="fam-select">
+            <option value="eat">想吃</option>
+            <option value="play">想玩</option>
+            <option value="buy">想买</option>
+            <option value="visit">想去</option>
+          </select>
+        </div>
+        <div class="fam-field">
+          <label for="f-member">提出人</label>
+          <select id="f-member" class="fam-select"></select>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-url">地点 / 链接（可选）</label>
+          <input id="f-url" class="fam-input" placeholder="https://... 或地点说明">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-note">备注（可选）</label>
+          <textarea id="f-note" class="fam-textarea"></textarea>
+        </div>
       </div>
       <div class="fam-dialog-footer">
         <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
@@ -55,6 +77,7 @@
       </div>
     </form>
   </dialog>
+  <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>
   <div id="toast" class="fam-toast hidden" role="status"></div>
 </body>
 </html>

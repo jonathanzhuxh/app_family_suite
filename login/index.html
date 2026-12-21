@@ -6,32 +6,33 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#b45309">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>登录 · Family Space</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>登录 · Family Suite</title>
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/family-icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/home.css?v=4">
-  <link rel="stylesheet" href="/shared/style.css?v=6">
-  <link rel="stylesheet" href="/shared/family-access.css?v=1">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=3">
-  <script type="module" src="/shared/access.js?v=3"></script>
+  <link rel="stylesheet" href="/assets/home.css?v=10">
+  <link rel="stylesheet" href="/shared/style.css?v=10">
+  <link rel="stylesheet" href="/shared/family-shell.css?v=10">
+  <script type="module" src="/shared/access.js?v=10"></script>
 </head>
 <body class="access-page family-project family-theme">
   <main class="access-shell">
     <p id="login-loading" class="family-loading project-shell-loading" role="status">加载中</p>
-    <noscript>请启用 JavaScript，以便在此浏览器解锁 Family Space。</noscript>
+    <noscript>请启用 JavaScript，以便在此浏览器解锁 Family Suite。</noscript>
     <header id="login-header" class="access-title" hidden>
-      <h1 class="identity-name">Family <em>Space</em></h1>
+      <h1 class="identity-name">Family <em>Suite</em></h1>
       <p class="identity-title">安全登录</p>
     </header>
     <section id="login-panel" class="auth-panel" hidden>
       <p id="access-status" class="feedback" role="status" hidden></p>
       <form id="credentials" method="post" autocomplete="on" hidden>
-        <label>用户名 <input id="username" name="username" type="text" autocomplete="username" required minlength="1" maxlength="48"></label>
-        <label>密码 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
-        <label class="check-row">
+        <label for="username">用户名 <input id="username" name="username" type="text" autocomplete="username" required minlength="1" maxlength="48"></label>
+        <label for="password">密码 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <label class="check-row" for="remember-device">
           <input id="remember-device" type="checkbox">
           <span>记住本机 30 天（仅限个人手机推荐）</span>
         </label>

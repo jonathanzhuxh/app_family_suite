@@ -1,7 +1,7 @@
 // Shared family GitHub PAT manager strictly scoped to jonathanzhuxh/meta_family.
-// Encrypted under an HKDF key derived from the Family Space vault rawKey (completely isolated from /private/).
+// Encrypted under an HKDF key derived from the Family Suite vault rawKey (completely isolated from /private/).
 
-import { decode, encode } from './vault.js?v=1';
+import { decode, encode } from './vault.js?v=10';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -29,7 +29,7 @@ function removeStore() {
   try { localStorage.removeItem(LOCAL_STORE_KEY); } catch {}
 }
 
-function toBase64Utf8(str) {
+export function toBase64Utf8(str) {
   const bytes = encoder.encode(str);
   let bin = '';
   const chunk = 0x8000;

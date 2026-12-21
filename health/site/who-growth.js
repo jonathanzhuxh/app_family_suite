@@ -1,5 +1,6 @@
 // WHO Child Growth Standards (0-60m) & WHO 2007 Reference (61-72m) for Boys.
-// Pure zero-dependency inline SVG chart & percentile estimator.
+// Pure zero-dependency inline SVG chart (DESIGN.md minimalist grid + tap-friendly readout).
+import { escapeHtml } from '/shared/family-ui.js?v=10';
 
 export const WHO_BOYS_HEIGHT = [
   { m: 0, p15: 47.9, p50: 49.9, p85: 51.8 },
@@ -43,7 +44,8 @@ export function ageInMonths(birthdayIso, targetIso) {
   const t = new Date(`${targetIso}T00:00:00`);
   if (Number.isNaN(b.getTime()) || Number.isNaN(t.getTime())) return null;
   const diffDays = (t.getTime() - b.getTime()) / 86400000;
-  return Math.max(0, Math.round((diffDays / 30.4375) * 10) / 10);
+  if (diffDays < 0) return null;
+  return Math.round((diffDays / 30.4375) * 10) / 10;
 }
 
 export function interpolateWho(table, months) {
@@ -77,20 +79,12 @@ export function describePercentile(metric, months, value) {
   return `低于 WHO P15（${ref.p15.toFixed(1)}）`;
 }
 
-function escapeXml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 export function renderGrowthChartSvg({ metric = 'height', birthday = '', measurements = [] }) {
   const isWeight = metric === 'weight';
   const table = isWeight ? WHO_BOYS_WEIGHT : WHO_BOYS_HEIGHT;
   const unit = isWeight ? 'kg' : 'cm';
 
-  const points = measurements
+  const allPoints = measurements
     .map((row) => {
       const recordDate = row.record_date || row.date;
       const m = ageInMonths(birthday, recordDate);
@@ -104,24 +98,25 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
     .filter(Boolean)
     .sort((a, b) => a.m - b.m);
 
-  const minMonth = 0;
-  const maxMonth = 72;
-  const minVal = isWeight ? 2 : 45;
-  const maxVal = isWeight ? 26 : 126;
+  // Exclude points outside WHO 0–72m domain rather than silently clamping them to the border.
+  const points = allPoints.filter((p) => p.m >= 0 && p.m <= 72);
+  const dataMaxV = points.reduce((mx, p) => Math.max(mx, p.v), 0);
+  const dataMinV = points.reduce((mn, p) => Math.min(mn, p.v), Infinity);
+  const minVal = Math.min(isWeight ? 2 : 45, Number.isFinite(dataMinV) ? Math.floor(dataMinV - 1) : Infinity);
+  const maxVal = Math.max(isWeight ? 26 : 126, Math.ceil(dataMaxV + 2));
 
   const width = 720;
-  const height = 300;
-  const pad = { top: 24, right: 28, bottom: 38, left: 48 };
+  const height = 290;
+  const pad = { top: 28, right: 32, bottom: 38, left: 48 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
-  const sx = (m) => pad.left + (Math.min(maxMonth, Math.max(minMonth, m)) - minMonth) / (maxMonth - minMonth) * plotW;
-  const sy = (v) => pad.top + (1 - (Math.min(maxVal, Math.max(minVal, v)) - minVal) / (maxVal - minVal)) * plotH;
+  const sx = (m) => pad.left + (m / 72) * plotW;
+  const sy = (v) => pad.top + (1 - (v - minVal) / (maxVal - minVal)) * plotH;
 
   const toPath = (arr, fnX, fnY) =>
     arr.map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${fnX(pt).toFixed(1)},${fnY(pt).toFixed(1)}`).join(' ');
 
-  // P15 - P85 shaded reference band
   const upperCoords = table.map((r) => `${sx(r.m).toFixed(1)},${sy(r.p85).toFixed(1)}`);
   const lowerCoords = [...table].reverse().map((r) => `${sx(r.m).toFixed(1)},${sy(r.p15).toFixed(1)}`);
   const bandPath = `M${upperCoords.join(' L')} L${lowerCoords.join(' L')} Z`;
@@ -129,8 +124,8 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
   const p50Path = toPath(table, (r) => sx(r.m), (r) => sy(r.p50));
   const p15Path = toPath(table, (r) => sx(r.m), (r) => sy(r.p15));
 
-  // Y grid ticks
-  const yTicks = isWeight ? [4, 8, 12, 16, 20, 24] : [50, 65, 80, 95, 110, 125];
+  // Minimal horizontal hairlines only (3 lines, zero vertical gridlines per DESIGN.md)
+  const yTicks = isWeight ? [6, 14, 22] : [55, 85, 115];
   const xTicks = [0, 12, 24, 36, 48, 60, 72];
 
   const gridSvg = [
@@ -141,13 +136,11 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
     }),
     ...xTicks.map((m) => {
       const x = sx(m).toFixed(1);
-      const label = m === 0 ? '出生' : `${m / 12}岁`;
-      return `<line x1="${x}" y1="${pad.top}" x2="${x}" y2="${height - pad.bottom}" class="chart-grid chart-grid-v" />
-        <text x="${x}" y="${height - pad.bottom + 18}" text-anchor="middle" class="chart-axis-text">${label}</text>`;
+      const label = m === 0 ? '出生' : `${m / 12} 岁`;
+      return `<text x="${x}" y="${height - pad.bottom + 20}" text-anchor="middle" class="chart-axis-text">${label}</text>`;
     }),
   ].join('');
 
-  // Actual child line and markers
   const childPath = points.length >= 2 ? `<path d="${toPath(points, (p) => sx(p.m), (p) => sy(p.v))}" class="chart-child-line" />` : '';
   const childDots = points
     .map((p, idx) => {
@@ -156,12 +149,10 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
       const isLast = idx === points.length - 1;
       const labelY = (Number(cy) < pad.top + 22 ? Number(cy) + 18 : Number(cy) - 10).toFixed(1);
       const labelAnchor = Number(cx) > width - 90 ? 'end' : (Number(cx) < pad.left + 32 ? 'start' : 'middle');
-      const labelText = isLast ? `${p.v}${unit}` : '';
+      const tip = `${p.date}（${Math.round(p.m)} 月龄）：${p.v} ${unit}${p.note ? ` · ${p.note}` : ''}`;
       return `<g class="chart-point">
-        <circle cx="${cx}" cy="${cy}" r="${isLast ? 5.5 : 4.2}" class="chart-dot${isLast ? ' is-latest' : ''}">
-          <title>${escapeXml(`${p.date}（${Math.round(p.m)}月龄）：${p.v} ${unit}${p.note ? ` · ${p.note}` : ''}`)}</title>
-        </circle>
-        ${labelText ? `<text x="${cx}" y="${labelY}" text-anchor="${labelAnchor}" class="chart-point-label">${escapeXml(labelText)}</text>` : ''}
+        <circle cx="${cx}" cy="${cy}" r="${isLast ? 6 : 4.5}" class="chart-dot${isLast ? ' is-latest' : ''}" data-tip="${escapeHtml(tip)}" tabindex="0" role="button" aria-label="${escapeHtml(tip)}" />
+        ${isLast ? `<text x="${cx}" y="${labelY}" text-anchor="${labelAnchor}" class="chart-point-label">${escapeHtml(`${p.v} ${unit}`)}</text>` : ''}
       </g>`;
     })
     .join('');
@@ -170,7 +161,7 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
   const refLabels = `
     <text x="${(sx(lastRef.m) - 4).toFixed(1)}" y="${(sy(lastRef.p85) - 5).toFixed(1)}" text-anchor="end" class="chart-ref-tag">P85</text>
     <text x="${(sx(lastRef.m) - 4).toFixed(1)}" y="${(sy(lastRef.p50) - 5).toFixed(1)}" text-anchor="end" class="chart-ref-tag is-p50">P50</text>
-    <text x="${(sx(lastRef.m) - 4).toFixed(1)}" y="${(sy(lastRef.p15) + 12).toFixed(1)}" text-anchor="end" class="chart-ref-tag">P15</text>
+    <text x="${(sx(lastRef.m) - 4).toFixed(1)}" y="${(sy(lastRef.p15) + 14).toFixed(1)}" text-anchor="end" class="chart-ref-tag">P15</text>
   `;
 
   return `<svg viewBox="0 0 ${width} ${height}" class="growth-svg" role="img" aria-label="WHO 男童 0 至 6 岁${isWeight ? '体重' : '身高'}生长曲线">
@@ -182,6 +173,6 @@ export function renderGrowthChartSvg({ metric = 'height', birthday = '', measure
     ${refLabels}
     ${childPath}
     ${childDots}
-    <text x="${pad.left}" y="13" class="chart-unit-label">单位：${unit}（阴影带为 WHO 男童 P15–P85）</text>
+    <text x="${pad.left}" y="14" class="chart-unit-label">单位：${unit}（阴影带为 WHO 男童 P15–P85）</text>
   </svg>`;
 }

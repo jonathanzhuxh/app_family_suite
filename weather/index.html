@@ -6,24 +6,33 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>Weather · Family Space</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Weather · Family Suite</title>
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/family-icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=2">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=3">
-  <script type="module" src="./site/app.js?v=2"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=10">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=10">
+  <script type="module" src="./site/app.js?v=10"></script>
 </head>
 <body class="family-project fam-body">
-  <header id="suite-header"></header>
-  <main class="fam-container">
+  <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
+  <header id="suite-header" hidden></header>
+  <main id="suite-main" class="fam-container" hidden>
     <div id="kpis" class="fam-kpi-grid"></div>
     <div class="fam-toolbar">
-      <div class="fam-subnav" id="member-tabs"></div>
+      <div class="fam-subnav" id="member-tabs" role="tablist" aria-label="成员筛选"></div>
       <div class="fam-toolbar-actions">
-        <select id="period-select" class="fam-select fam-select-compact">
+        <select id="kind-filter" class="fam-select fam-select-compact" aria-label="类型筛选">
+          <option value="all">全部类型</option>
+          <option value="sunny">仅晴天</option>
+          <option value="rainy">仅小雨</option>
+          <option value="rainy_open">待销案小雨</option>
+        </select>
+        <select id="period-select" class="fam-select fam-select-compact" aria-label="统计周期">
           <option value="week">本周</option>
           <option value="month">本月</option>
           <option value="all">全部</option>
@@ -32,35 +41,65 @@
     </div>
     <div id="weather-list" class="fam-list"></div>
   </main>
-  <button id="add-btn" class="fam-fab" type="button" aria-label="记晴雨" title="记晴雨">+</button>
+  <button id="add-btn" class="fam-fab" type="button" aria-label="记晴雨" title="记晴雨" hidden>+</button>
   <dialog id="weather-dialog" class="fam-dialog">
     <form id="weather-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">记一条晴雨</h2>
       <div class="fam-form-grid">
-        <div class="fam-field"><label>类型</label><select id="f-kind" class="fam-select"><option value="sunny">☀️ 晴天（好事/赞美）</option><option value="rainy">🌧️ 小雨（踩雷/犯错）</option></select></div>
-        <div class="fam-field"><label>成员</label><select id="f-member" class="fam-select"></select></div>
-        <div class="fam-field"><label>日期</label><input id="f-date" class="fam-input" type="date" required></div>
-        <div class="fam-field"><label>星星数</label><input id="f-points" class="fam-input" type="number" min="1" max="10" value="1"></div>
-        <div class="fam-field fam-field-full"><label>发生了什么</label><input id="f-title" class="fam-input" placeholder="例如：主动收拾玩具 / 忘记关灯" required></div>
-        <div class="fam-field fam-field-full"><label>备注（可选）</label><textarea id="f-note" class="fam-textarea"></textarea></div>
+        <div class="fam-field">
+          <label for="f-kind">类型</label>
+          <select id="f-kind" class="fam-select">
+            <option value="sunny">晴天（好评 / 夸奖）</option>
+            <option value="rainy">小雨（踩雷 / 提醒）</option>
+          </select>
+        </div>
+        <div class="fam-field">
+          <label for="f-member">成员</label>
+          <select id="f-member" class="fam-select"></select>
+        </div>
+        <div class="fam-field">
+          <label for="f-date">日期</label>
+          <input id="f-date" class="fam-input" type="date" required>
+        </div>
+        <div class="fam-field" id="points-wrap">
+          <label for="f-points">星星数（1–10）</label>
+          <input id="f-points" class="fam-input" type="number" min="1" max="10" step="1" value="1">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-title">发生了什么</label>
+          <input id="f-title" class="fam-input" placeholder="例如：主动收拾玩具 / 忘记关灯" required>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-note">备注（可选）</label>
+          <textarea id="f-note" class="fam-textarea"></textarea>
+        </div>
       </div>
-      <div class="fam-dialog-footer"><div class="fam-dialog-actions">
-        <button id="cancel-btn" class="fam-btn" type="button">取消</button>
-        <button class="fam-btn fam-btn-primary" type="submit">保存</button>
-      </div></div>
+      <div class="fam-dialog-footer">
+        <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
+        <div class="fam-dialog-actions">
+          <button id="cancel-btn" class="fam-btn" type="button">取消</button>
+          <button class="fam-btn fam-btn-primary" type="submit">保存</button>
+        </div>
+      </div>
     </form>
   </dialog>
   <dialog id="resolve-dialog" class="fam-dialog">
     <form id="resolve-form" method="dialog" class="fam-dialog-form">
-      <h2 class="fam-section-title">🌈 雨过天晴（销案改过）</h2>
+      <h2 class="fam-section-title">雨过天晴（销案改过）</h2>
       <p id="resolve-target" class="fam-muted fam-mb-sm"></p>
-      <div class="fam-field"><label>改过 / 补偿动作</label><input id="f-resolve-note" class="fam-input" placeholder="例如：承包洗碗 / 按摩 10 分钟 / 连续 3 天按时刷牙" required></div>
-      <div class="fam-dialog-footer"><div class="fam-dialog-actions">
-        <button id="resolve-cancel" class="fam-btn" type="button">取消</button>
-        <button class="fam-btn fam-btn-primary" type="submit">确认销案</button>
-      </div></div>
+      <div class="fam-field">
+        <label for="f-resolve-note">改过 / 补偿动作</label>
+        <input id="f-resolve-note" class="fam-input" placeholder="例如：主动收拾客厅 / 连续 3 天按时刷牙" required>
+      </div>
+      <div class="fam-dialog-footer">
+        <div class="fam-dialog-actions">
+          <button id="resolve-cancel" class="fam-btn" type="button">取消</button>
+          <button class="fam-btn fam-btn-primary" type="submit">确认销案</button>
+        </div>
+      </div>
     </form>
   </dialog>
+  <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>
   <div id="toast" class="fam-toast hidden" role="status"></div>
 </body>
 </html>
