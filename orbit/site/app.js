@@ -1,7 +1,7 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
-import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog } from '/family/family-ui.js?v=3';
+} from '/shared/suite-bootstrap.js?v=3';
+import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog } from '/shared/family-ui.js?v=3';
 import { buildDecisionLights, buildDualCityTimeline, computeEducationMilestones } from './education-plan.js?v=1';
 
 const toast = createToastController('toast');

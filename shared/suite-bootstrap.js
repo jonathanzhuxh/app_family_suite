@@ -3,13 +3,13 @@
  * Handles session verification, role guard, FamilyGitHubStore initialization,
  * header rendering, sync badge updates, LWW shard replay, and lock/pagehide cleanup.
  */
-import { clearSession, readSession } from '/family/session.js?v=3';
-import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from '/family/vault.js?v=1';
-import { accessPath } from '/family/routes.js?v=2';
-import { readLocalVault, readPublishedVault } from '/family/vault-store.js?v=1';
-import { FamilyGitHubStore, parseJsonl, sortEvents } from '/family/family-db.js?v=4';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
-import { createToastController, renderSuiteShellHeader, updateShellSyncButton } from '/family/family-ui.js?v=3';
+import { clearSession, readSession } from './session.js?v=3';
+import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=1';
+import { accessPath } from './routes.js?v=5';
+import { readLocalVault, readPublishedVault } from './vault-store.js?v=2';
+import { FamilyGitHubStore, parseJsonl, sortEvents } from './family-db.js?v=5';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=2';
+import { createToastController, renderSuiteShellHeader, updateShellSyncButton } from './family-ui.js?v=4';
 
 export { createToastController, parseJsonl, sortEvents };
 
@@ -117,7 +117,7 @@ export async function bootstrapSuiteModule({
   const child = isChildMember(session.member);
   if (parentOnly && child) {
     session.rawKey.fill(0);
-    location.replace('/family/');
+    location.replace('/');
     return null;
   }
 
@@ -151,7 +151,7 @@ export async function bootstrapSuiteModule({
   renderSuiteShellHeader(headerEl, {
     title,
     displayName,
-    homeHref: '/family/',
+    homeHref: '/',
     onSync,
   });
 

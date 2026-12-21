@@ -1,15 +1,15 @@
-import { clearSession, readSession } from '/family/session.js?v=3';
-import { isChildMember } from '/family/vault.js?v=1';
-import { accessPath } from '/family/routes.js?v=2';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
-import { nowTimeHm, updateShellSyncButton } from '/family/family-ui.js?v=3';
+import { clearSession, readSession } from '/shared/session.js?v=3';
+import { isChildMember } from '/shared/vault.js?v=1';
+import { accessPath } from '/shared/routes.js?v=2';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/shared/write-token.js?v=1';
+import { nowTimeHm, updateShellSyncButton } from '/shared/family-ui.js?v=3';
 import {
   FamilyGitHubStore,
   hydrateStorageDb,
   loadSqlJs,
   parseJsonl,
   queryRows,
-} from '/family/family-db.js?v=4';
+} from '/shared/family-db.js?v=4';
 
 const archiveBase = new URL('../', import.meta.url);
 const authGate = document.getElementById('authGate');
@@ -910,7 +910,7 @@ async function startStandalone() {
     if (concealed) return;
     if (session && isChildMember(session.member)) {
       session.rawKey.fill(0);
-      location.replace('/family/');
+      location.replace('/');
       return;
     }
     if (!session || session.expires <= Date.now()) {

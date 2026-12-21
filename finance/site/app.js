@@ -1,14 +1,14 @@
-import { clearSession, readSession } from '/family/session.js?v=3';
-import { isChildMember } from '/family/vault.js?v=1';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
-import { updateShellSyncButton } from '/family/family-ui.js?v=3';
+import { clearSession, readSession } from '/shared/session.js?v=3';
+import { isChildMember } from '/shared/vault.js?v=1';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/shared/write-token.js?v=1';
+import { updateShellSyncButton } from '/shared/family-ui.js?v=3';
 import {
   FamilyGitHubStore,
   hydrateFinanceDb,
   loadSqlJs,
   parseJsonl,
   queryRows,
-} from '/family/family-db.js?v=4';
+} from '/shared/family-db.js?v=4';
 import {
   ACCOUNT_TYPE_MAP,
   ACCOUNT_TYPES,
@@ -3527,7 +3527,7 @@ async function init() {
   const sqlPromise = loadSqlJs();
   const session = await readSession();
   if (!session) {
-    location.replace('/family/login/?next=finance');
+    location.replace('/login/?next=finance');
     return;
   }
   if (isChildMember(session.member)) {
@@ -3541,7 +3541,7 @@ async function init() {
     clearTimeout(expiryTimer);
     clearSession();
     el('financeApp')?.classList.add('hidden');
-    location.replace('/family/login/?next=finance');
+    location.replace('/login/?next=finance');
   };
   if (Number.isFinite(session.expires)) {
     const remaining = Math.max(0, session.expires - Date.now());

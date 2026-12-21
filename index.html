@@ -2,11 +2,62 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=/family/">
-  <link rel="canonical" href="/family/">
-  <title>Family Suite</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#b45309">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Family Space</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/family-icon.svg">
+  <link rel="apple-touch-icon" href="./assets/family-icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/home.css?v=4">
+  <link rel="stylesheet" href="./shared/style.css?v=6">
+  <link rel="stylesheet" href="./shared/family-shell.css?v=3">
+  <script type="module" src="./shared/app.js?v=8"></script>
 </head>
-<body>
-  <p>正在前往 <a href="/family/">Family Space</a>…</p>
+<body class="family-project family-theme">
+  <main class="outer">
+    <p id="space-loading" class="family-loading project-shell-loading" role="status">加载中</p>
+    <noscript>请启用 JavaScript，再前往<a href="/login/">登录</a>。</noscript>
+
+    <header id="space-header" class="profile-header no-divider" hidden>
+      <div class="family-avatar" aria-hidden="true">
+        <svg viewBox="0 0 192 192" fill="none">
+          <path d="M44 96L96 52L148 96" stroke="#b45309" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M62 88V138H130V88" stroke="#b45309" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="82" cy="112" r="9" fill="#b45309"/>
+          <circle cx="110" cy="112" r="9" fill="#d97706"/>
+        </svg>
+      </div>
+      <div class="profile-meta">
+        <h1 class="identity-name">Family <em>Space</em></h1>
+        <div class="identity-title"><span id="member-badge" class="member-badge">当前成员</span></div>
+      </div>
+      <nav id="family-nav" class="family-nav family-header-nav" aria-label="Family Space" hidden>
+        <button id="lock" class="text-button" type="button">锁定</button>
+      </nav>
+    </header>
+
+    <div id="dashboard" hidden>
+      <section class="section-group">
+        <div class="group-header">
+          <h2 class="group-label">全部功能</h2>
+        </div>
+        <div id="module-grid" class="grid family-card-grid"></div>
+      </section>
+
+      <section class="section-group">
+        <div class="group-header">
+          <h2 class="group-label">系统管理</h2>
+        </div>
+        <div id="system-grid" class="grid family-card-grid"></div>
+        <p id="pending-changes" class="muted vault-notice" hidden>有未上传的家庭档案更改。<a href="/settings/?tab=security">前往安全设置下载上传</a></p>
+      </section>
+    </div>
+  </main>
 </body>
 </html>

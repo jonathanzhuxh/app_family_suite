@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
-import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/app_family_suite/health/site/vaccine-schedule.js?v=2';
+} from '/shared/suite-bootstrap.js?v=3';
+import { closeDialog, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/shared/family-ui.js?v=3';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=2';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -64,7 +64,7 @@ function buildLinkedReminders() {
           badgeText,
           badgeClass,
           meta: [`到期日 ${v.expiry_date}`],
-          href: '/app_family_suite/vault/',
+          href: '/vault/',
         });
       }
     }
@@ -85,7 +85,7 @@ function buildLinkedReminders() {
       badgeText: isSg ? '新加坡待补' : '上海待补',
       badgeClass: isSg ? 'fam-badge-danger' : 'fam-badge-warn',
       meta: [v.progress, v.nextHint].filter(Boolean),
-      href: '/app_family_suite/health/',
+      href: '/health/',
     });
   });
 
@@ -106,7 +106,7 @@ function buildLinkedReminders() {
       badgeText: isEmpty ? '已用完' : '待补货',
       badgeClass: isEmpty ? 'fam-badge-danger' : 'fam-badge-warn',
       meta: [it.category || '日用', `库存 ${stock} + 拆封 ${opened}${unit}（阈值 ${minQty}）`],
-      href: '/app_family_suite/storage/',
+      href: '/storage/',
     });
   }
 

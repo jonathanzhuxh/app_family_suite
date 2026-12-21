@@ -1,6 +1,6 @@
 # Family Suite
 
-面向家庭日常协作与成长管理的纯静态 Web 应用套件，统一挂载于 `/family/` 单 PWA 体系下。
+面向家庭日常协作与成长管理的纯静态 Web 应用套件，独立托管于 `family.jonathanzhuxh.com` 单 PWA 体系下。
 
 ## 核心模块（9 个平权模块）
 
@@ -17,9 +17,9 @@
 ## 架构与安全
 
 - 纯静态原生 HTML / CSS / ES Modules 实现，零构建工具与零第三方服务器依赖。
-- 统一复用主站 `/family/` 鉴权底座、多账号角色权限隔离与单 PWA 安装入口（`scope: "/"`）。
+- 统一集成独立家庭鉴权底座、多账号角色权限隔离与单 PWA 安装入口（`scope: "/"`）。
 - 所有家庭数据按成员分片存储在独立私有仓库，由浏览器本地按需读写。
 
 ## 访问入口
 
-- 统一入口：<https://jonathanzhuxh.github.io/family/>（需通过家庭成员账号解锁）
+- 统一入口：<https://family.jonathanzhuxh.com/>（需通过家庭成员账号解锁）

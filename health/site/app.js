@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
-import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
+} from '/shared/suite-bootstrap.js?v=3';
+import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/shared/family-ui.js?v=3';
 import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=2';
 import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=2';
 

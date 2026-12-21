@@ -11,17 +11,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Family Finance">
   <title>Finance · Family Space</title>
-  <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
-  <link rel="apple-touch-icon" href="/family/assets/family-icon.svg">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=1">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=1">
-  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=1">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png?v=1">
+  <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" href="/assets/family-icon.svg">
   <link rel="stylesheet" href="./site/app.css?v=11">
-  <link rel="stylesheet" href="/family/family-shell.css?v=2">
+  <link rel="stylesheet" href="/shared/family-shell.css?v=2">
   <script type="module" src="./site/app.js?v=18"></script>
-  <link rel="preload" href="/family/vendor/sql-wasm.wasm" as="fetch" crossorigin>
+  <link rel="preload" href="/vendor/sql-wasm.wasm" as="fetch" crossorigin>
 </head>
 <body class="family-project">
   <section id="authGate" aria-label="Family Finance 身份验证">
@@ -31,8 +26,8 @@
         <h2 class="auth-title">Family Finance</h2>
         <p class="auth-desc" id="appErrorText" role="alert"></p>
         <div class="auth-actions">
-          <a class="btn-primary" id="appErrorPrimaryLink" href="/family/login/?next=finance">前往家庭登录</a>
-          <a class="btn-secondary hidden" id="appErrorSettingsLink" href="/family/settings/">前往家庭设置</a>
+          <a class="btn-primary" id="appErrorPrimaryLink" href="/login/?next=finance">前往家庭登录</a>
+          <a class="btn-secondary hidden" id="appErrorSettingsLink" href="/settings/">前往家庭设置</a>
         </div>
       </div>
     </div>
@@ -41,7 +36,7 @@
         <div class="auth-card">
           <h2 class="auth-title">Family Finance</h2>
           <p class="auth-desc">请启用 JavaScript 使用 Family Finance。</p>
-          <a class="btn-primary" href="/family/login/?next=finance">前往家庭登录</a>
+          <a class="btn-primary" href="/login/?next=finance">前往家庭登录</a>
         </div>
       </div>
     </noscript>
@@ -50,7 +45,7 @@
   <div id="financeApp" class="hidden">
     <header class="project-shell-bar">
       <div class="project-shell-identity">
-        <a class="project-shell-action project-shell-home" href="/family/" aria-label="返回家庭空间" title="返回家庭空间">
+        <a class="project-shell-action project-shell-home" href="/" aria-label="返回家庭空间" title="返回家庭空间">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
             <path d="M9 21v-7h6v7"/>

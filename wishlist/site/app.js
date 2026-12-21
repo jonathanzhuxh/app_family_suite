@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/app_family_suite/shared/suite-bootstrap.js?v=2';
-import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/family/family-ui.js?v=3';
+} from '/shared/suite-bootstrap.js?v=3';
+import { closeDialog, el, escapeHtml, nowTimeHm, openDialog, todayIso } from '/shared/family-ui.js?v=3';
 
 const toast = createToastController('toast');
 const state = { ctx: null, items: [], weatherStars: 0, cat: 'all', showDone: false, editingId: null };

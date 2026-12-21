@@ -1,0 +1,20 @@
+{
+  "name": "Family Space",
+  "short_name": "Family Space",
+  "description": "家庭空间统一入口（账本、库存、晴雨表、心愿单、任务雷达、日志、健康、证照与决策看板）",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#b45309",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/assets/family-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "orientation": "any"
+}

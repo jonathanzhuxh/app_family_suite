@@ -2,16 +2,16 @@
  * Scoped piggy-bank view for Jerry (role: child) inside Family Finance.
  * Strictly loads and displays only `owner === 'J'` accounts and their transactions.
  */
-import { FamilyGitHubStore, sortEvents } from '/family/family-db.js?v=4';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/family/write-token.js?v=1';
+import { FamilyGitHubStore, sortEvents } from '/shared/family-db.js?v=4';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from '/shared/write-token.js?v=1';
 import {
   escapeHtml, formatMoney, nowTimeHm, renderSuiteShellHeader, updateShellSyncButton,
-} from '/family/family-ui.js?v=3';
+} from '/shared/family-ui.js?v=3';
 
 export async function renderChildPiggyStandalone(session) {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = '/family/family-ui.css?v=3';
+  link.href = '/shared/family-ui.css?v=3';
   document.head.append(link);
 
   document.body.className = 'family-project fam-body';
@@ -75,7 +75,7 @@ export async function renderChildPiggyStandalone(session) {
   renderSuiteShellHeader(document.getElementById('suite-header'), {
     title: '存钱罐',
     displayName: session.username || 'Jerry',
-    homeHref: '/family/',
+    homeHref: '/',
     onSync: () => loadAndRender(),
   });
 
