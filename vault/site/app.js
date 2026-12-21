@@ -27,7 +27,7 @@ function render() {
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">档案总数</div><div class="fam-kpi-value">${state.items.length}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">银行卡</div><div class="fam-kpi-value">${cardCount}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">临期提醒</div><div class="fam-kpi-value" style="color:${soonCount ? 'var(--fam-danger)' : 'var(--fam-success)'};">${soonCount}</div><div class="fam-kpi-sub">证照 180 天 / 年费 60 天</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">临期提醒</div><div class="fam-kpi-value ${soonCount ? 'fam-text-danger' : 'fam-text-success'}">${soonCount}</div><div class="fam-kpi-sub">证照 180 天 / 年费 60 天</div></div>
   `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));
@@ -47,7 +47,7 @@ function render() {
       <div class="fam-row-main">
         <div class="fam-row-title">${escapeHtml(it.title)} <span class="fam-badge fam-badge-accent">${escapeHtml(it.category)}</span> <span class="fam-badge">${escapeHtml(displayMemberName(it.member, state.ctx.contents))}</span></div>
         <div class="fam-row-meta">
-          ${it.identifier ? `<span style="font-family:var(--fam-font-mono);">${escapeHtml(it.identifier)}</span>` : ''}
+          ${it.identifier ? `<span class="fam-mono">${escapeHtml(it.identifier)}</span>` : ''}
           ${it.issuer ? `<span>${escapeHtml(it.issuer)}</span>` : ''}
           ${expiryBadge(it.expiry_date, '到期')}
           ${expiryBadge(it.annual_fee_date, '年费/续保')}

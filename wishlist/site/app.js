@@ -13,8 +13,8 @@ function render() {
 
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">待实现心愿</div><div class="fam-kpi-value">${openItems.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">已拔草</div><div class="fam-kpi-value" style="color:var(--fam-success);">${doneItems.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">Jerry 晴天星星</div><div class="fam-kpi-value" style="color:var(--fam-accent);">${state.weatherStars}</div><div class="fam-kpi-sub">仅孩子心愿可选挂钩</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">已拔草</div><div class="fam-kpi-value fam-text-success">${doneItems.length}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">Jerry 晴天星星</div><div class="fam-kpi-value fam-text-accent">${state.weatherStars}</div><div class="fam-kpi-sub">仅孩子心愿可选挂钩</div></div>
   `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === state.cat));

@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=1">
+  <link rel="stylesheet" href="/family/family-ui.css?v=2">
   <script type="module" src="./site/app.js?v=1"></script>
 </head>
-<body class="family-project" style="margin:0;background:#f8fafc;font-family:var(--fam-font-ui);">
+<body class="family-project fam-body">
   <header id="suite-header"></header>
   <main class="fam-container">
     <div id="kpis" class="fam-kpi-grid"></div>
@@ -28,7 +28,7 @@
         <button class="fam-tab" data-cat="想买" type="button">想买</button>
         <button class="fam-tab" data-cat="孩子心愿" type="button">孩子心愿</button>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div class="fam-toolbar-actions">
         <button id="toggle-done" class="fam-btn fam-btn-sm" type="button">看已拔草</button>
         <button id="add-btn" class="fam-btn fam-btn-primary fam-btn-sm" type="button">+ 记心愿</button>
       </div>
@@ -36,19 +36,19 @@
     <div id="wish-list" class="fam-list"></div>
   </main>
   <dialog id="wish-dialog" class="fam-dialog">
-    <form id="wish-form" method="dialog" style="padding:20px;">
+    <form id="wish-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">记一个心愿</h2>
       <div class="fam-form-grid">
-        <div class="fam-field" style="grid-column:1/-1;"><label>心愿内容</label><input id="f-title" class="fam-input" placeholder="例如：去东海岸骑车 / 吃某家拉面" required></div>
+        <div class="fam-field fam-field-full"><label>心愿内容</label><input id="f-title" class="fam-input" placeholder="例如：去东海岸骑车 / 吃某家拉面" required></div>
         <div class="fam-field"><label>分类</label><select id="f-cat" class="fam-select"><option>想吃</option><option>想玩</option><option>想买</option><option>孩子心愿</option></select></div>
         <div class="fam-field"><label>提出人</label><select id="f-member" class="fam-select"></select></div>
         <div class="fam-field hidden" id="wrap-stars"><label>兑换晴天星（可选）</label><input id="f-stars" class="fam-input" type="number" min="1" placeholder="仅孩子心愿可选填"></div>
         <div class="fam-field"><label>地点/链接（可选）</label><input id="f-url" class="fam-input" placeholder="https://... 或地址"></div>
-        <div class="fam-field" style="grid-column:1/-1;"><label>备注（可选）</label><textarea id="f-note" class="fam-textarea"></textarea></div>
+        <div class="fam-field fam-field-full"><label>备注（可选）</label><textarea id="f-note" class="fam-textarea"></textarea></div>
       </div>
-      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px;">
+      <div class="fam-dialog-footer">
         <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
-        <div style="display:flex;gap:8px;margin-left:auto;">
+        <div class="fam-dialog-actions">
           <button id="cancel-btn" class="fam-btn" type="button">取消</button>
           <button class="fam-btn fam-btn-primary" type="submit">保存</button>
         </div>

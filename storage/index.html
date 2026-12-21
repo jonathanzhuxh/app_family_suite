@@ -13,17 +13,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=1">
+  <link rel="stylesheet" href="/family/family-ui.css?v=2">
   <script type="module" src="./site/app.js?v=1"></script>
 </head>
-<body class="family-project" style="margin:0;background:#f8fafc;font-family:var(--fam-font-ui);">
+<body class="family-project fam-body">
   <header id="suite-header"></header>
   <main class="fam-container">
     <div id="kpis" class="fam-kpi-grid"></div>
     <div class="fam-toolbar">
       <div class="fam-subnav" id="cat-tabs"></div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input id="search-input" class="fam-input" type="search" placeholder="搜索物品…" style="width:180px;">
+      <div class="fam-toolbar-actions">
+        <input id="search-input" class="fam-input fam-search-input" type="search" placeholder="搜索物品…">
         <button id="toggle-low" class="fam-btn fam-btn-sm" type="button">仅看低库存</button>
         <button id="add-btn" class="fam-btn fam-btn-primary fam-btn-sm" type="button">+ 新增</button>
       </div>
@@ -31,7 +31,7 @@
     <div id="item-list" class="fam-list"></div>
   </main>
   <dialog id="item-dialog" class="fam-dialog">
-    <form id="item-form" method="dialog" style="padding:20px;">
+    <form id="item-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">新增物品</h2>
       <div class="fam-form-grid">
         <div class="fam-field"><label>名称</label><input id="f-name" class="fam-input" required></div>
@@ -41,10 +41,10 @@
         <div class="fam-field"><label>单位</label><input id="f-unit" class="fam-input" placeholder="瓶 / 包 / 盒"></div>
         <div class="fam-field"><label>低库存阈值</label><input id="f-low" class="fam-input" type="number" step="0.5" value="1"></div>
       </div>
-      <div class="fam-field" style="margin-top:12px;"><label>备注</label><textarea id="f-note" class="fam-textarea"></textarea></div>
-      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px;">
+      <div class="fam-field fam-mt-sm"><label>备注</label><textarea id="f-note" class="fam-textarea"></textarea></div>
+      <div class="fam-dialog-footer">
         <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
-        <div style="display:flex;gap:8px;margin-left:auto;">
+        <div class="fam-dialog-actions">
           <button id="cancel-btn" class="fam-btn" type="button">取消</button>
           <button class="fam-btn fam-btn-primary" type="submit">保存</button>
         </div>

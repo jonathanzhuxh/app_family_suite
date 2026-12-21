@@ -36,9 +36,9 @@ function render() {
   const rainyCleared = scoped.filter((e) => e.kind === 'rainy' && e.resolved);
 
   el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">☀️ 晴天星星</div><div class="fam-kpi-value" style="color:var(--fam-accent);">${sunnyStars}</div><div class="fam-kpi-sub">${sunny.length} 条好事</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">☀️ 晴天星星</div><div class="fam-kpi-value fam-text-accent">${sunnyStars}</div><div class="fam-kpi-sub">${sunny.length} 条好事</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">🌧️ 待销案小雨</div><div class="fam-kpi-value">${rainyOpen.length}</div><div class="fam-kpi-sub">改过后即可雨过天晴</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">🌈 雨过天晴</div><div class="fam-kpi-value" style="color:var(--fam-success);">${rainyCleared.length}</div><div class="fam-kpi-sub">已完成销案</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">🌈 雨过天晴</div><div class="fam-kpi-value fam-text-success">${rainyCleared.length}</div><div class="fam-kpi-sub">已完成销案</div></div>
   `;
 
   const tabs = state.ctx.isChild

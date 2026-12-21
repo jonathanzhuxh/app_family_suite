@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=1">
+  <link rel="stylesheet" href="/family/family-ui.css?v=2">
   <script type="module" src="./site/app.js?v=1"></script>
 </head>
-<body class="family-project" style="margin:0;background:#f8fafc;font-family:var(--fam-font-ui);">
+<body class="family-project fam-body">
   <header id="suite-header"></header>
   <main class="fam-container">
     <div id="kpis" class="fam-kpi-grid"></div>
@@ -32,7 +32,7 @@
     <div id="content"></div>
   </main>
   <dialog id="tx-dialog" class="fam-dialog">
-    <form id="tx-form" method="dialog" style="padding:20px;">
+    <form id="tx-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">记一笔</h2>
       <div class="fam-form-grid">
         <div class="fam-field"><label>类型</label><select id="f-kind" class="fam-select"><option value="expense">支出</option><option value="income">收入</option><option value="transfer">转账</option></select></div>
@@ -41,11 +41,11 @@
         <div class="fam-field"><label>账户</label><select id="f-account" class="fam-select" required></select></div>
         <div class="fam-field" id="wrap-cat"><label>分类</label><select id="f-category" class="fam-select"></select></div>
         <div class="fam-field hidden" id="wrap-to"><label>转入账户</label><select id="f-to-account" class="fam-select"></select></div>
-        <div class="fam-field" style="grid-column:1/-1;"><label>备注</label><input id="f-note" class="fam-input" placeholder="可选备注"></div>
+        <div class="fam-field fam-field-full"><label>备注</label><input id="f-note" class="fam-input" placeholder="可选备注"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px;">
+      <div class="fam-dialog-footer">
         <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
-        <div style="display:flex;gap:8px;margin-left:auto;">
+        <div class="fam-dialog-actions">
           <button id="cancel-btn" class="fam-btn" type="button">取消</button>
           <button class="fam-btn fam-btn-primary" type="submit">保存</button>
         </div>

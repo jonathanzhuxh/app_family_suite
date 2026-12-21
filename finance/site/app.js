@@ -64,8 +64,8 @@ function render() {
 
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">家庭净资产（SGD）</div><div class="fam-kpi-value">${escapeHtml(formatMoney(netWorth, 'SGD'))}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">本月收入</div><div class="fam-kpi-value" style="color:var(--fam-success);">${escapeHtml(formatMoney(mRow.income_sgd, 'SGD'))}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">本月支出</div><div class="fam-kpi-value" style="color:var(--fam-danger);">${escapeHtml(formatMoney(mRow.expense_sgd, 'SGD'))}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">本月收入</div><div class="fam-kpi-value fam-text-success">${escapeHtml(formatMoney(mRow.income_sgd, 'SGD'))}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">本月支出</div><div class="fam-kpi-value fam-text-danger">${escapeHtml(formatMoney(mRow.expense_sgd, 'SGD'))}</div></div>
   `;
 
   document.querySelectorAll('#fin-tabs .fam-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
@@ -101,8 +101,8 @@ function render() {
           <div class="fam-row-title">${escapeHtml(a.name)} <span class="fam-badge">${escapeHtml(displayMemberName(a.owner, state.ctx.contents))}</span></div>
           <div class="fam-row-meta"><span>${escapeHtml(a.account_type)}</span><span>${escapeHtml(a.currency)}</span></div>
         </div>
-        <div style="text-align:right;">
-          <div style="font-weight:700;">${escapeHtml(formatMoney(a.balance, a.currency))}</div>
+        <div class="fam-amount-col">
+          <div class="fam-amount-main">${escapeHtml(formatMoney(a.balance, a.currency))}</div>
           ${a.currency !== 'SGD' ? `<div class="fam-muted">≈ ${escapeHtml(formatMoney(a.balance_sgd, 'SGD'))}</div>` : ''}
         </div>
       </div>`).join('')}</div>`;
@@ -110,7 +110,7 @@ function render() {
     el('content').innerHTML = summary.length ? `<div class="fam-list">${summary.map((r) => `
       <div class="fam-row-card">
         <div class="fam-row-main"><div class="fam-row-title">${escapeHtml(r.year_month)}</div><div class="fam-row-meta">${r.tx_count} 笔收支</div></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div class="fam-badge-row">
           <span class="fam-badge fam-badge-success">收入 ${escapeHtml(formatMoney(r.income_sgd, 'SGD'))}</span>
           <span class="fam-badge fam-badge-danger">支出 ${escapeHtml(formatMoney(r.expense_sgd, 'SGD'))}</span>
           <span class="fam-badge fam-badge-accent">结余 ${escapeHtml(formatMoney(r.net_sgd, 'SGD'))}</span>

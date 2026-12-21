@@ -90,13 +90,13 @@ function openModal(entity, row = null) {
       <div class="fam-field"><label>日期</label><input id="f-date" class="fam-input" type="date" value="${escapeHtml(row?.record_date || todayIso())}" required></div>
       <div class="fam-field"><label>身高 (cm)</label><input id="f-h" class="fam-input" type="number" step="0.1" value="${escapeHtml(row?.height_cm ?? '')}"></div>
       <div class="fam-field"><label>体重 (kg)</label><input id="f-w" class="fam-input" type="number" step="0.01" value="${escapeHtml(row?.weight_kg ?? '')}"></div>
-      <div class="fam-field" style="grid-column:1/-1;"><label>备注</label><input id="f-note" class="fam-input" value="${escapeHtml(row?.note || '')}"></div>
+      <div class="fam-field fam-field-full"><label>备注</label><input id="f-note" class="fam-input" value="${escapeHtml(row?.note || '')}"></div>
     `;
   } else {
     el('form-fields').innerHTML = `
       <div class="fam-field"><label>日期</label><input id="f-date" class="fam-input" type="date" value="${escapeHtml(row?.record_date || todayIso())}" required></div>
       <div class="fam-field"><label>类型</label><select id="f-type" class="fam-select">${['疫苗', '就医', '体检', '牙科', '用药'].map((t) => `<option ${row?.record_type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-      <div class="fam-field" style="grid-column:1/-1;"><label>项目名称</label><input id="f-item" class="fam-input" value="${escapeHtml(row?.item || '')}" required></div>
+      <div class="fam-field fam-field-full"><label>项目名称</label><input id="f-item" class="fam-input" value="${escapeHtml(row?.item || '')}" required></div>
       <div class="fam-field"><label>诊所/医院</label><input id="f-clinic" class="fam-input" value="${escapeHtml(row?.clinic || '')}"></div>
       <div class="fam-field"><label>备注</label><input id="f-note" class="fam-input" value="${escapeHtml(row?.note || '')}"></div>
     `;

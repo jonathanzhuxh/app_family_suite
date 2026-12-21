@@ -31,11 +31,11 @@ function render() {
     return;
   }
   el('journal-list').innerHTML = rows.map((r) => `
-    <div class="fam-row-card" style="align-items:flex-start;">
+    <div class="fam-row-card fam-row-card-top">
       <div class="fam-row-main">
         <div class="fam-row-title">${escapeHtml(r.title)} <span class="fam-badge fam-badge-accent">${escapeHtml(r.entry_type || '日志')}</span> <span class="fam-badge">${escapeHtml(displayMemberName(r.member || 'family', state.ctx.contents))}</span></div>
         <div class="fam-row-meta"><span>${escapeHtml(r.record_date)}</span></div>
-        ${r.content ? `<p style="margin:8px 0 0;font-size:14px;color:var(--fam-text);white-space:pre-wrap;line-height:1.6;">${escapeHtml(r.content)}</p>` : ''}
+        ${r.content ? `<p class="fam-journal-body">${escapeHtml(r.content)}</p>` : ''}
       </div>
       <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(r.id)}" type="button">编辑</button>
     </div>`).join('');

@@ -13,17 +13,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=1">
+  <link rel="stylesheet" href="/family/family-ui.css?v=2">
   <script type="module" src="./site/app.js?v=1"></script>
 </head>
-<body class="family-project" style="margin:0;background:#f8fafc;font-family:var(--fam-font-ui);">
+<body class="family-project fam-body">
   <header id="suite-header"></header>
   <main class="fam-container">
     <div id="kpis" class="fam-kpi-grid"></div>
     <div class="fam-toolbar">
       <div class="fam-subnav" id="member-tabs"></div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <select id="period-select" class="fam-select" style="width:110px;min-height:36px;padding:4px 8px;">
+      <div class="fam-toolbar-actions">
+        <select id="period-select" class="fam-select fam-select-compact">
           <option value="week">本周</option>
           <option value="month">本月</option>
           <option value="all">全部</option>
@@ -35,31 +35,31 @@
     <div id="weather-list" class="fam-list"></div>
   </main>
   <dialog id="weather-dialog" class="fam-dialog">
-    <form id="weather-form" method="dialog" style="padding:20px;">
+    <form id="weather-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">记一条晴雨</h2>
       <div class="fam-form-grid">
         <div class="fam-field"><label>类型</label><select id="f-kind" class="fam-select"><option value="sunny">☀️ 晴天（好事/赞美）</option><option value="rainy">🌧️ 小雨（踩雷/犯错）</option></select></div>
         <div class="fam-field"><label>成员</label><select id="f-member" class="fam-select"></select></div>
         <div class="fam-field"><label>日期</label><input id="f-date" class="fam-input" type="date" required></div>
         <div class="fam-field"><label>星星数</label><input id="f-points" class="fam-input" type="number" min="1" max="10" value="1"></div>
-        <div class="fam-field" style="grid-column:1/-1;"><label>发生了什么</label><input id="f-title" class="fam-input" placeholder="例如：主动收拾玩具 / 忘记关灯" required></div>
-        <div class="fam-field" style="grid-column:1/-1;"><label>备注（可选）</label><textarea id="f-note" class="fam-textarea"></textarea></div>
+        <div class="fam-field fam-field-full"><label>发生了什么</label><input id="f-title" class="fam-input" placeholder="例如：主动收拾玩具 / 忘记关灯" required></div>
+        <div class="fam-field fam-field-full"><label>备注（可选）</label><textarea id="f-note" class="fam-textarea"></textarea></div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+      <div class="fam-dialog-footer"><div class="fam-dialog-actions">
         <button id="cancel-btn" class="fam-btn" type="button">取消</button>
         <button class="fam-btn fam-btn-primary" type="submit">保存</button>
-      </div>
+      </div></div>
     </form>
   </dialog>
   <dialog id="resolve-dialog" class="fam-dialog">
-    <form id="resolve-form" method="dialog" style="padding:20px;">
+    <form id="resolve-form" method="dialog" class="fam-dialog-form">
       <h2 class="fam-section-title">🌈 雨过天晴（销案改过）</h2>
-      <p id="resolve-target" class="fam-muted" style="margin:0 0 12px;"></p>
+      <p id="resolve-target" class="fam-muted fam-mb-sm"></p>
       <div class="fam-field"><label>改过 / 补偿动作</label><input id="f-resolve-note" class="fam-input" placeholder="例如：承包洗碗 / 按摩 10 分钟 / 连续 3 天按时刷牙" required></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+      <div class="fam-dialog-footer"><div class="fam-dialog-actions">
         <button id="resolve-cancel" class="fam-btn" type="button">取消</button>
         <button class="fam-btn fam-btn-primary" type="submit">确认销案</button>
-      </div>
+      </div></div>
     </form>
   </dialog>
   <div id="toast" class="fam-toast hidden" role="status"></div>

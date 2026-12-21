@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/family/family-shell.css?v=1">
-  <link rel="stylesheet" href="/family/family-ui.css?v=1">
+  <link rel="stylesheet" href="/family/family-ui.css?v=2">
   <script type="module" src="./site/app.js?v=1"></script>
 </head>
-<body class="family-project" style="margin:0;background:#f8fafc;font-family:var(--fam-font-ui);">
+<body class="family-project fam-body">
   <header id="suite-header"></header>
   <main class="fam-container">
-    <p class="fam-muted" style="margin:0 0 12px;">当前视图：<strong>Jerry</strong>（底层数据已预留全家成员字段，Jonathan / ShinyRyo 视图暂不显现）</p>
+    <p class="fam-lead">当前视图：<strong>Jerry</strong>（底层数据已预留全家成员字段，Jonathan / ShinyRyo 视图暂不显现）</p>
     <div id="kpis" class="fam-kpi-grid"></div>
     <div class="fam-toolbar">
       <div class="fam-subnav" id="health-tabs">
@@ -32,12 +32,12 @@
     <div id="content"></div>
   </main>
   <dialog id="health-dialog" class="fam-dialog">
-    <form id="health-form" method="dialog" style="padding:20px;">
+    <form id="health-form" method="dialog" class="fam-dialog-form">
       <h2 id="dlg-title" class="fam-section-title">新增记录</h2>
       <div id="form-fields" class="fam-form-grid"></div>
-      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px;">
+      <div class="fam-dialog-footer">
         <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
-        <div style="display:flex;gap:8px;margin-left:auto;">
+        <div class="fam-dialog-actions">
           <button id="cancel-btn" class="fam-btn" type="button">取消</button>
           <button class="fam-btn fam-btn-primary" type="submit">保存</button>
         </div>

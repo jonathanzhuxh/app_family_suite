@@ -18,7 +18,7 @@ function render() {
   const lowCount = state.items.filter((it) => Number(it.stock || 0) <= Number(it.low_threshold ?? 1)).length;
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">物品总数</div><div class="fam-kpi-value">${state.items.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">低库存提醒</div><div class="fam-kpi-value" style="color:${lowCount ? 'var(--fam-danger)' : 'var(--fam-success)'};">${lowCount}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">低库存提醒</div><div class="fam-kpi-value ${lowCount ? 'fam-text-danger' : 'fam-text-success'}">${lowCount}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">分类数</div><div class="fam-kpi-value">${state.categories.length}</div></div>
   `;
 

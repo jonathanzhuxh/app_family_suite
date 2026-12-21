@@ -21,7 +21,7 @@ export function computePiggySummary(balances, events) {
 export function renderPiggyBankView(kpiEl, contentEl, balances, events) {
   const { childAccounts, totalSgd, txs } = computePiggySummary(balances, events);
   kpiEl.innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">小小存钱罐总余额</div><div class="fam-kpi-value" style="color:var(--fam-accent);">${escapeHtml(formatMoney(totalSgd, 'SGD'))}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">小小存钱罐总余额</div><div class="fam-kpi-value fam-text-accent">${escapeHtml(formatMoney(totalSgd, 'SGD'))}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">专属账户数</div><div class="fam-kpi-value">${childAccounts.length}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">收支记录</div><div class="fam-kpi-value">${txs.length}</div></div>
   `;
@@ -31,7 +31,7 @@ export function renderPiggyBankView(kpiEl, contentEl, balances, events) {
     return;
   }
 
-  const accHtml = `<div class="fam-list" style="margin-bottom:16px;">${childAccounts.map((a) => `
+  const accHtml = `<div class="fam-list fam-mb-sm">${childAccounts.map((a) => `
     <div class="fam-row-card">
       <div class="fam-row-main"><div class="fam-row-title">${escapeHtml(a.name)}</div><div class="fam-row-meta">${escapeHtml(a.currency)}</div></div>
       <strong>${escapeHtml(formatMoney(a.balance, a.currency))}</strong>
