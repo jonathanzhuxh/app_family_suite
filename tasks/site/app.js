@@ -12,7 +12,6 @@ const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
 const TASKS_CONFIG_PATH = 'tasks/config.json';
 const TASK_DOCS_PREFIX = 'tasks/docs/';
-const VIEWER_SRC = '/tasks/viewer.html';
 
 function cloneDefaultCategories() {
   return TASK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }));
@@ -31,17 +30,6 @@ const state = {
   tab: 'todo',
   editingId: null,
 };
-
-let docRequestSeq = 0;
-let viewerReady = false;
-let viewerDirty = false;
-let viewerWaiters = [];
-
-function resolveViewerWaiters() {
-  viewerReady = true;
-  const pending = viewerWaiters.splice(0, viewerWaiters.length);
-  for (const resolve of pending) resolve();
-}
 
 function normalizeCategories(rawList) {
   if (!Array.isArray(rawList)) return cloneDefaultCategories();
@@ -333,88 +321,63 @@ function openModal(row = null) {
   openDialog(el('task-dialog'));
 }
 
-function setDocStatus(text, isError = false) {
-  const statusEl = el('doc-status');
-  const frameEl = el('doc-frame');
-  if (statusEl) {
-    statusEl.textContent = text;
-    statusEl.classList.toggle('is-error', isError);
-    statusEl.hidden = false;
+function showTabMessage(win, title, message, isError = false) {
+  if (!win || win.closed) return;
+  const color = isError ? '#b91c1c' : '#57534e';
+  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fafaf9;color:${color};padding:24px;text-align:center}p{max-width:520px;line-height:1.6;margin:0;font-size:15px}</style></head><body><p>${escapeHtml(message)}</p></body></html>`;
+  try {
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  } catch {
+    // Ignore cross-origin / closed tab write errors.
   }
-  if (frameEl) frameEl.hidden = true;
-}
-
-function resetDocFrame() {
-  const frameEl = el('doc-frame');
-  viewerReady = false;
-  viewerDirty = false;
-  viewerWaiters = [];
-  if (frameEl) {
-    frameEl.hidden = true;
-    if (frameEl.getAttribute('src') !== 'about:blank') {
-      frameEl.src = 'about:blank';
-    }
-  }
-}
-
-function ensureViewerReady() {
-  const frameEl = el('doc-frame');
-  if (!frameEl) return Promise.reject(new Error('预览容器不可用'));
-  if (viewerReady && !viewerDirty && frameEl.getAttribute('src') === VIEWER_SRC) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    viewerWaiters.push(resolve);
-    if (viewerDirty || frameEl.getAttribute('src') !== VIEWER_SRC) {
-      viewerReady = false;
-      viewerDirty = false;
-      frameEl.src = VIEWER_SRC;
-    }
-  });
 }
 
 async function openDocPreview(task) {
   const docPath = sanitizeDocPath(task?.doc_path, { allowEmpty: false, notify: true });
   if (!docPath) return;
 
-  docRequestSeq += 1;
-  const seq = docRequestSeq;
   const fullPath = `${TASK_DOCS_PREFIX}${docPath}`;
-
-  el('doc-dialog-title').textContent = task.title || '关联材料预览';
-  el('doc-dialog-meta').textContent = fullPath;
-  setDocStatus('正在读取材料…');
-  openDialog(el('doc-dialog'));
+  // Open the tab synchronously during the click gesture to avoid popup blockers.
+  const win = window.open('about:blank', '_blank');
+  if (win) {
+    try { win.opener = null; } catch { /* ignore */ }
+    showTabMessage(win, task.title || docPath, `正在读取材料 ${fullPath}…`);
+  }
 
   try {
-    const loadFile = async () => {
-      if (state.ctx.hasToken) {
-        return state.ctx.store.readFile(fullPath);
-      }
-      const cached = await state.ctx.store.readCachedFile(fullPath);
-      if (!cached) {
+    let file = null;
+    if (state.ctx.hasToken) {
+      file = await state.ctx.store.readFile(fullPath);
+    } else {
+      file = await state.ctx.store.readCachedFile(fullPath);
+      if (!file) {
         throw new Error('尚未配置同步令牌且本地无缓存，请前往「数据同步」配置后重试');
       }
-      return cached;
-    };
-
-    const [, file] = await Promise.all([ensureViewerReady(), loadFile()]);
-    if (seq !== docRequestSeq) return;
+    }
 
     if (!file || typeof file.text !== 'string') {
-      setDocStatus(`未找到材料文件：${fullPath}（请确认已上传至 meta_family）`, true);
+      const msg = `未找到材料文件：${fullPath}（请确认已上传至 meta_family）`;
+      showTabMessage(win, '未找到材料', msg, true);
+      toast(msg, true);
       return;
     }
 
-    const frameEl = el('doc-frame');
-    const statusEl = el('doc-status');
-    if (statusEl) statusEl.hidden = true;
-    frameEl.hidden = false;
-    viewerDirty = true;
-    frameEl.contentWindow?.postMessage({ type: 'render-doc', html: file.text }, '*');
+    const blob = new Blob([file.text], { type: 'text/html;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+
+    if (win && !win.closed) {
+      win.location.replace(blobUrl);
+    } else {
+      const opened = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      if (!opened) toast('浏览器拦截了新标签页，请允许弹出窗口后重试', true);
+    }
   } catch (err) {
-    if (seq !== docRequestSeq) return;
-    setDocStatus(err?.message || '读取材料失败，请稍后重试', true);
+    const msg = err?.message || '读取材料失败，请稍后重试';
+    showTabMessage(win, '加载失败', msg, true);
+    toast(msg, true);
   }
 }
 
@@ -609,18 +572,6 @@ async function init() {
   el('add-btn').hidden = false;
   renderCategorySelect();
 
-  window.addEventListener('message', (event) => {
-    const frameEl = el('doc-frame');
-    if (frameEl && event.source === frameEl.contentWindow && event.data?.type === 'viewer-ready') {
-      resolveViewerWaiters();
-    }
-  });
-  el('doc-frame').addEventListener('load', () => {
-    if (el('doc-frame').getAttribute('src') === VIEWER_SRC && !viewerDirty) {
-      resolveViewerWaiters();
-    }
-  });
-
   document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => {
     b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); });
   });
@@ -645,11 +596,6 @@ async function init() {
   el('tags-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     await saveTags();
-  });
-  el('doc-close-btn').addEventListener('click', () => closeDialog(el('doc-dialog')));
-  el('doc-dialog').addEventListener('close', () => {
-    docRequestSeq += 1;
-    resetDocFrame();
   });
 
   el('del-btn').addEventListener('click', async () => {

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Tasks · Family Suite</title>
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
@@ -16,8 +16,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/family-shell.css?v=10">
   <link rel="stylesheet" href="/shared/family-ui.css?v=10">
-  <link rel="stylesheet" href="./site/tasks.css?v=11">
-  <script type="module" src="./site/app.js?v=11"></script>
+  <link rel="stylesheet" href="./site/tasks.css?v=12">
+  <script type="module" src="./site/app.js?v=12"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -101,19 +101,6 @@
         </div>
       </div>
     </form>
-  </dialog>
-  <dialog id="doc-dialog" class="fam-dialog doc-dialog" aria-labelledby="doc-dialog-title">
-    <div class="doc-dialog-head">
-      <div class="doc-dialog-title-wrap">
-        <h2 id="doc-dialog-title" class="fam-section-title">关联材料预览</h2>
-        <span id="doc-dialog-meta" class="doc-dialog-meta"></span>
-      </div>
-      <button id="doc-close-btn" class="fam-btn fam-btn-sm" type="button">关闭</button>
-    </div>
-    <div class="doc-dialog-body">
-      <p id="doc-status" class="doc-status">正在加载材料…</p>
-      <iframe id="doc-frame" class="doc-frame" src="/tasks/viewer.html" sandbox="allow-scripts" title="关联材料预览" hidden></iframe>
-    </div>
   </dialog>
   <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>
   <div id="toast" class="fam-toast hidden" role="status"></div>
