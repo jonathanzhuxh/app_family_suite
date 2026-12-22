@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=10');
 
 self.initShellServiceWorker({
-  cacheName: 'family-hub-shell-v19',
+  cacheName: 'family-hub-shell-v20',
   cachePrefix: 'family-hub-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -14,6 +14,9 @@ self.initShellServiceWorker({
     './index.html',
     './manifest.webmanifest',
     './assets/family-icon.svg',
+    './assets/apple-touch-icon.png',
+    './assets/icon-192.png',
+    './assets/icon-512.png',
     './assets/home.css?v=10',
     './shared/style.css?v=11',
     './shared/family-shell.css?v=10',
