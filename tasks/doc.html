@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:; img-src 'self' https: data: blob:; connect-src https: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>正在加载材料…</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #fafaf9;
+      color: #57534e;
+      padding: 24px;
+      text-align: center;
+    }
+    p {
+      margin: 0;
+      max-width: 520px;
+      line-height: 1.6;
+      font-size: 15px;
+    }
+    .is-error {
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+  <p id="status">正在加载材料…</p>
+  <script>
+    (function () {
+      var statusEl = document.getElementById('status');
+      var rendered = false;
+
+      window.addEventListener('message', function (event) {
+        if (event.origin !== window.location.origin) return;
+        var data = event.data;
+        if (!data || typeof data !== 'object') return;
+
+        if (data.type === 'doc-error') {
+          statusEl.textContent = String(data.message || '加载材料失败');
+          statusEl.className = 'is-error';
+          document.title = '加载失败';
+          return;
+        }
+
+        if (data.type === 'render-doc' && typeof data.html === 'string' && !rendered) {
+          rendered = true;
+          try { window.opener = null; } catch (_) {}
+          document.open();
+          document.write(data.html);
+          document.close();
+        }
+      });
+
+      if (window.opener) {
+        window.opener.postMessage({ type: 'doc-ready' }, window.location.origin);
+      } else {
+        statusEl.textContent = '请从 Family Tasks 页面点击「查看材料」打开此页。';
+        statusEl.className = 'is-error';
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -321,17 +321,14 @@ function openModal(row = null) {
   openDialog(el('task-dialog'));
 }
 
-function showTabMessage(win, title, message, isError = false) {
-  if (!win || win.closed) return;
-  const color = isError ? '#b91c1c' : '#57534e';
-  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fafaf9;color:${color};padding:24px;text-align:center}p{max-width:520px;line-height:1.6;margin:0;font-size:15px}</style></head><body><p>${escapeHtml(message)}</p></body></html>`;
-  try {
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
-  } catch {
-    // Ignore cross-origin / closed tab write errors.
-  }
+const pendingDocTabs = new Map();
+
+function flushDocTab(win) {
+  const entry = pendingDocTabs.get(win);
+  if (!entry || !entry.ready || !entry.payload) return;
+  pendingDocTabs.delete(win);
+  if (win.closed) return;
+  win.postMessage(entry.payload, window.location.origin);
 }
 
 async function openDocPreview(task) {
@@ -339,12 +336,14 @@ async function openDocPreview(task) {
   if (!docPath) return;
 
   const fullPath = `${TASK_DOCS_PREFIX}${docPath}`;
-  // Open the tab synchronously during the click gesture to avoid popup blockers.
-  const win = window.open('about:blank', '_blank');
-  if (win) {
-    try { win.opener = null; } catch { /* ignore */ }
-    showTabMessage(win, task.title || docPath, `正在读取材料 ${fullPath}…`);
+  // Open /tasks/doc.html synchronously during click so it has its own CSP and avoids popup blockers.
+  const win = window.open('/tasks/doc.html', '_blank');
+  if (!win) {
+    toast('浏览器拦截了新标签页，请允许弹出窗口后重试', true);
+    return;
   }
+
+  pendingDocTabs.set(win, { ready: false, payload: null });
 
   try {
     let file = null;
@@ -359,24 +358,27 @@ async function openDocPreview(task) {
 
     if (!file || typeof file.text !== 'string') {
       const msg = `未找到材料文件：${fullPath}（请确认已上传至 meta_family）`;
-      showTabMessage(win, '未找到材料', msg, true);
+      const entry = pendingDocTabs.get(win);
+      if (entry) {
+        entry.payload = { type: 'doc-error', message: msg };
+        flushDocTab(win);
+      }
       toast(msg, true);
       return;
     }
 
-    const blob = new Blob([file.text], { type: 'text/html;charset=utf-8' });
-    const blobUrl = URL.createObjectURL(blob);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
-
-    if (win && !win.closed) {
-      win.location.replace(blobUrl);
-    } else {
-      const opened = window.open(blobUrl, '_blank', 'noopener,noreferrer');
-      if (!opened) toast('浏览器拦截了新标签页，请允许弹出窗口后重试', true);
+    const entry = pendingDocTabs.get(win);
+    if (entry) {
+      entry.payload = { type: 'render-doc', html: file.text };
+      flushDocTab(win);
     }
   } catch (err) {
     const msg = err?.message || '读取材料失败，请稍后重试';
-    showTabMessage(win, '加载失败', msg, true);
+    const entry = pendingDocTabs.get(win);
+    if (entry) {
+      entry.payload = { type: 'doc-error', message: msg };
+      flushDocTab(win);
+    }
     toast(msg, true);
   }
 }
@@ -571,6 +573,15 @@ async function init() {
 
   el('add-btn').hidden = false;
   renderCategorySelect();
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin || event.data?.type !== 'doc-ready') return;
+    const win = event.source;
+    const entry = pendingDocTabs.get(win);
+    if (!entry) return;
+    entry.ready = true;
+    flushDocTab(win);
+  });
 
   document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => {
     b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); });
