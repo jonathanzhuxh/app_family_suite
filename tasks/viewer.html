@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: https:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>关联材料预览</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #64748b;
+      font: 400 14px/1.6 system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      var rendered = false;
+      window.addEventListener('message', function (event) {
+        if (rendered) return;
+        if (event.source !== window.parent) return;
+        var data = event.data;
+        if (!data || data.type !== 'render-doc' || typeof data.html !== 'string') return;
+        rendered = true;
+        document.open();
+        document.write(data.html);
+        document.close();
+      });
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'viewer-ready' }, '*');
+      }
+    }());
+  </script>
+</body>
+</html>

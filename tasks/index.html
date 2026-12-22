@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Tasks · Family Suite</title>
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
@@ -16,7 +16,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/family-shell.css?v=10">
   <link rel="stylesheet" href="/shared/family-ui.css?v=10">
-  <script type="module" src="./site/app.js?v=10"></script>
+  <link rel="stylesheet" href="./site/tasks.css?v=11">
+  <script type="module" src="./site/app.js?v=11"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -30,6 +31,9 @@
       <div class="fam-subnav" id="task-tabs" role="tablist" aria-label="任务状态">
         <button class="fam-tab active" data-tab="todo" role="tab" aria-selected="true" type="button">待办任务</button>
         <button class="fam-tab" data-tab="done" role="tab" aria-selected="false" type="button">已完成</button>
+      </div>
+      <div class="fam-toolbar-actions">
+        <button id="manage-tags-btn" class="fam-btn fam-btn-sm" type="button">管理标签</button>
       </div>
     </div>
     <div id="task-list" class="fam-list"></div>
@@ -59,6 +63,11 @@
           <input id="f-date" class="fam-input" type="date">
         </div>
         <div class="fam-field fam-field-full">
+          <label for="f-doc-path">关联材料文件名（选填）</label>
+          <input id="f-doc-path" class="fam-input" placeholder="例如 ac-cleaning.html" maxlength="120" autocomplete="off">
+          <p class="fam-field-hint">将自包含单文件 HTML 放到 <code>meta_family/tasks/docs/</code>，此处填写文件名即可直接预览。</p>
+        </div>
+        <div class="fam-field fam-field-full">
           <label for="f-note">备注</label>
           <textarea id="f-note" class="fam-textarea"></textarea>
         </div>
@@ -71,6 +80,40 @@
         </div>
       </div>
     </form>
+  </dialog>
+  <dialog id="tags-dialog" class="fam-dialog" aria-labelledby="tags-dlg-title">
+    <form id="tags-form" method="dialog" class="fam-dialog-form">
+      <div class="tasks-modal-head">
+        <h2 id="tags-dlg-title" class="fam-section-title">管理任务标签</h2>
+        <button id="tags-close-btn" class="fam-btn fam-btn-sm" type="button">关闭</button>
+      </div>
+      <p class="tasks-tags-intro">支持修改名称、调整顺序、删除与新增标签；至少保留 1 个标签，英文编码留空时自动生成。</p>
+      <div class="tags-add-row">
+        <input id="new-tag-label" class="fam-input" placeholder="新标签名称（如：旅行出行）" maxlength="24" aria-label="新标签名称">
+        <input id="new-tag-value" class="fam-input" placeholder="英文编码（选填）" maxlength="32" aria-label="新标签英文编码">
+        <button id="add-tag-btn" class="fam-btn fam-btn-sm" type="button">添加</button>
+      </div>
+      <ul id="tags-list" class="tags-list" aria-label="任务标签列表"></ul>
+      <div class="fam-dialog-footer">
+        <div class="fam-dialog-actions">
+          <button id="tags-cancel-btn" class="fam-btn" type="button">取消</button>
+          <button id="tags-save-btn" class="fam-btn fam-btn-primary" type="submit">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="doc-dialog" class="fam-dialog doc-dialog" aria-labelledby="doc-dialog-title">
+    <div class="doc-dialog-head">
+      <div class="doc-dialog-title-wrap">
+        <h2 id="doc-dialog-title" class="fam-section-title">关联材料预览</h2>
+        <span id="doc-dialog-meta" class="doc-dialog-meta"></span>
+      </div>
+      <button id="doc-close-btn" class="fam-btn fam-btn-sm" type="button">关闭</button>
+    </div>
+    <div class="doc-dialog-body">
+      <p id="doc-status" class="doc-status">正在加载材料…</p>
+      <iframe id="doc-frame" class="doc-frame" src="/tasks/viewer.html" sandbox="allow-scripts" title="关联材料预览" hidden></iframe>
+    </div>
   </dialog>
   <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>
   <div id="toast" class="fam-toast hidden" role="status"></div>

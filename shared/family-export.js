@@ -444,8 +444,8 @@ function insertSimpleDomains(db, domains, bundleData, vaultRows) {
       stats.journal_entries = rows.length;
     } else if (domain === 'tasks') {
       const rows = [...(replayEntityBuckets(bundleData.tasks.events, new Set(['task'])).task?.values() || [])];
-      runBatch(db, `INSERT OR REPLACE INTO family_tasks (id, title, category, target_date, status, completed_date, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        rows.map((r) => [r.id, r.title || '', r.category || 'household', r.target_date || '', r.status || 'todo', r.completed_date || '', r.note || '', r.updated_at, r.updated_by || 'Z']));
+      runBatch(db, `INSERT OR REPLACE INTO family_tasks (id, title, category, target_date, status, completed_date, doc_path, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        rows.map((r) => [r.id, r.title || '', r.category || 'household', r.target_date || '', r.status || 'todo', r.completed_date || '', r.doc_path || '', r.note || '', r.updated_at, r.updated_by || 'Z']));
       stats.family_tasks = rows.length;
     } else if (domain === 'vault') {
       runBatch(db, `INSERT OR REPLACE INTO vault_items (id, member, category, title, identifier, expiry_date, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,

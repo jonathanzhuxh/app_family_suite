@@ -280,10 +280,11 @@ CREATE INDEX IF NOT EXISTS idx_journal_date ON journal_entries(record_date DESC)
 CREATE TABLE IF NOT EXISTS family_tasks (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
-  category TEXT NOT NULL CHECK (category IN ('household', 'documents', 'health', 'education', 'shopping', 'relocation')),
+  category TEXT NOT NULL CHECK (length(trim(category)) > 0),
   target_date TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'done')),
   completed_date TEXT NOT NULL DEFAULT '',
+  doc_path TEXT NOT NULL DEFAULT '',
   note TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL,
   updated_by TEXT NOT NULL DEFAULT 'Z' CHECK (updated_by IN ('Z', 'S', 'J'))
