@@ -20,9 +20,15 @@
 
 .tags-add-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 8px;
   margin-bottom: 14px;
+}
+
+.tags-add-row .fam-input,
+.tags-add-row .fam-btn {
+  height: var(--touch-min);
 }
 
 .tags-list {
@@ -37,62 +43,53 @@
 }
 
 .tag-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg);
 }
 
 .tag-row .tag-label-input {
-  flex: 1 1 140px;
+  width: 100%;
   min-width: 0;
-  min-height: 38px;
-  padding: 6px 10px;
-}
-
-.tag-slug-badge {
-  flex: 0 0 auto;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-inner);
-  background: var(--surface);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  white-space: nowrap;
+  height: var(--touch-min);
+  padding: 0 12px;
 }
 
 .tag-row-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .tag-move-btn {
-  min-height: 38px;
-  min-width: 38px;
-  padding: 0 8px;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0;
 }
 
 .tag-row-actions .fam-btn-danger {
-  min-height: 38px;
-  padding: 0 10px;
+  height: var(--touch-min);
+  padding: 0 12px;
 }
 
 @media (max-width: 540px) {
-  .tags-add-row {
-    grid-template-columns: 1fr;
-  }
-
-  .tag-row {
-    flex-wrap: wrap;
-  }
-
   .tag-row-actions {
-    margin-left: auto;
+    gap: 4px;
+  }
+
+  .tag-move-btn {
+    width: 38px;
+    min-width: 38px;
+  }
+
+  .tag-row-actions .fam-btn-danger {
+    padding: 0 10px;
   }
 }

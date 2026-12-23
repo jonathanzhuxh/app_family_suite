@@ -16,8 +16,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/family-shell.css?v=10">
   <link rel="stylesheet" href="/shared/family-ui.css?v=10">
-  <link rel="stylesheet" href="./site/tasks.css?v=12">
-  <script type="module" src="./site/app.js?v=13"></script>
+  <link rel="stylesheet" href="./site/tasks.css?v=13">
+  <script type="module" src="./site/app.js?v=14"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -87,10 +87,9 @@
         <h2 id="tags-dlg-title" class="fam-section-title">管理任务标签</h2>
         <button id="tags-close-btn" class="fam-btn fam-btn-sm" type="button">关闭</button>
       </div>
-      <p class="tasks-tags-intro">支持修改名称、调整顺序、删除与新增标签；至少保留 1 个标签，英文编码留空时自动生成。</p>
+      <p class="tasks-tags-intro">支持修改名称、调整顺序、删除与新增标签；至少保留 1 个标签。</p>
       <div class="tags-add-row">
         <input id="new-tag-label" class="fam-input" placeholder="新标签名称（如：旅行出行）" maxlength="24" aria-label="新标签名称">
-        <input id="new-tag-value" class="fam-input" placeholder="英文编码（选填）" maxlength="32" aria-label="新标签英文编码">
         <button id="add-tag-btn" class="fam-btn fam-btn-sm" type="button">添加</button>
       </div>
       <ul id="tags-list" class="tags-list" aria-label="任务标签列表"></ul>

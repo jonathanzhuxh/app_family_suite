@@ -403,8 +403,7 @@ function renderTagsList() {
   const total = state.draftCategories.length;
   listEl.innerHTML = state.draftCategories.map((cat, idx) => `
     <li class="tag-row">
-      <input class="fam-input tag-label-input" data-tag-label="${idx}" value="${escapeHtml(cat.label)}" maxlength="24" aria-label="标签名称 ${escapeHtml(cat.value)}">
-      <span class="tag-slug-badge" title="标签编码">${escapeHtml(cat.value)}</span>
+      <input class="fam-input tag-label-input" data-tag-label="${idx}" value="${escapeHtml(cat.label)}" maxlength="24" aria-label="标签名称 ${escapeHtml(cat.label)}">
       <div class="tag-row-actions">
         <button class="fam-btn fam-btn-sm tag-move-btn" data-tag-up="${idx}" type="button" aria-label="上移 ${escapeHtml(cat.label)}"${idx === 0 ? ' disabled' : ''}>↑</button>
         <button class="fam-btn fam-btn-sm tag-move-btn" data-tag-down="${idx}" type="button" aria-label="下移 ${escapeHtml(cat.label)}"${idx === total - 1 ? ' disabled' : ''}>↓</button>
@@ -451,7 +450,7 @@ function renderTagsList() {
         return;
       }
       const usedCount = state.tasks.filter((t) => t.category === target.value).length;
-      if (usedCount > 0 && !confirm(`标签「${target.label}」正在被 ${usedCount} 个任务使用。删除后这些任务仍会保留原编码显示，确认删除？`)) {
+      if (usedCount > 0 && !confirm(`标签「${target.label}」正在被 ${usedCount} 个任务使用。删除后这些任务仍会保留原标识显示，确认删除？`)) {
         return;
       }
       state.draftCategories.splice(idx, 1);
@@ -463,41 +462,25 @@ function renderTagsList() {
 function openTagsDialog() {
   state.draftCategories = state.categories.map((c) => ({ value: c.value, label: c.label }));
   el('new-tag-label').value = '';
-  el('new-tag-value').value = '';
   renderTagsList();
   openDialog(el('tags-dialog'));
 }
 
 function addDraftTag() {
   const label = el('new-tag-label').value.trim();
-  const rawSlug = el('new-tag-value').value.trim();
   if (!label) {
     toast('请输入新标签名称', true);
     return;
   }
   const existingValues = new Set(state.draftCategories.map((c) => c.value));
   const existingLabels = new Set(state.draftCategories.map((c) => c.label.trim()));
-  let value = '';
-  if (rawSlug) {
-    value = rawSlug.toLowerCase().replace(/[\s-]+/g, '_');
-    if (!/^[a-z0-9_]+$/.test(value)) {
-      toast('英文编码仅支持小写字母、数字和下划线', true);
-      return;
-    }
-  } else {
-    value = generateTagSlug(label, existingValues);
-  }
-  if (existingValues.has(value)) {
-    toast(`标签编码「${value}」已存在`, true);
-    return;
-  }
   if (existingLabels.has(label)) {
     toast(`标签「${label}」已存在`, true);
     return;
   }
+  const value = generateTagSlug(label, existingValues);
   state.draftCategories.push({ value, label });
   el('new-tag-label').value = '';
-  el('new-tag-value').value = '';
   renderTagsList();
 }
 
@@ -517,7 +500,7 @@ async function saveTags() {
     const value = String(item.value || '').trim();
     const label = String(item.label || '').trim();
     if (!value || !label) {
-      toast('标签名称和编码均不能为空', true);
+      toast('标签名称不能为空', true);
       return;
     }
     if (seenValues.has(value)) {
@@ -593,12 +576,6 @@ async function init() {
   el('tags-cancel-btn').addEventListener('click', () => closeDialog(el('tags-dialog')));
   el('add-tag-btn').addEventListener('click', addDraftTag);
   el('new-tag-label').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addDraftTag();
-    }
-  });
-  el('new-tag-value').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       addDraftTag();
