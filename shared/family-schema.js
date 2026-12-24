@@ -295,7 +295,7 @@ CREATE INDEX IF NOT EXISTS idx_tasks_status_date ON family_tasks(status, target_
 CREATE TABLE IF NOT EXISTS vault_items (
   id TEXT PRIMARY KEY,
   member TEXT NOT NULL DEFAULT 'family' CHECK (member IN ('family', 'Z', 'S', 'J')),
-  category TEXT NOT NULL CHECK (category IN ('id_doc', 'bank_card')),
+  category TEXT NOT NULL CHECK (category IN ('id_doc', 'bank_card', 'contact')),
   title TEXT NOT NULL,
   identifier TEXT NOT NULL DEFAULT '',
   expiry_date TEXT NOT NULL DEFAULT '',
