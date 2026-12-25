@@ -91,13 +91,6 @@ function render() {
   }
 
   const memberScoped = allVisible.filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter);
-  const idCount = memberScoped.filter((it) => it.category === 'id_doc').length;
-  const cardCount = memberScoped.filter((it) => it.category === 'bank_card').length;
-
-  el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">证件</div><div class="fam-kpi-value">${idCount}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">银行卡</div><div class="fam-kpi-value">${cardCount}</div></div>
-  `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
     const active = b.dataset.cat === state.cat;

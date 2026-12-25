@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/shared/family-shell.css?v=10">
   <link rel="stylesheet" href="/shared/family-ui.css?v=10">
   <link rel="stylesheet" href="./site/app.css?v=10">
-  <script type="module" src="./site/app.js?v=10"></script>
+  <script type="module" src="./site/app.js?v=11"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -31,7 +31,7 @@
       <div class="fam-subnav" role="tablist" aria-label="库存视图">
         <button type="button" class="fam-tab active" data-tab="inventory" role="tab" aria-selected="true">库存清单</button>
         <button type="button" class="fam-tab" data-tab="restock" role="tab" aria-selected="false">待补货 <span class="tab-badge hidden" id="restockBadge">0</span></button>
-        <button type="button" class="fam-tab" data-tab="no-restock" role="tab" aria-selected="false">不补货 <span class="tab-badge tab-badge-muted hidden" id="noRestockBadge">0</span></button>
+        <button type="button" class="fam-tab" data-tab="no-restock" role="tab" aria-selected="false">不补货</button>
       </div>
       <label class="nav-search-box" for="searchInput">
         <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -44,6 +44,7 @@
   </nav>
 
   <main id="suite-main" class="fam-container storage-main" hidden>
+    <div id="storage-kpis" class="fam-kpi-grid"></div>
     <!-- 视图 1：库存清单 -->
     <section class="view-section" id="view-inventory" aria-label="库存清单">
       <header class="storage-section-head">

@@ -392,11 +392,23 @@ function renderCategoryManageList() {
   });
 }
 
+function renderStorageKpis() {
+  const kpisEl = el('storage-kpis');
+  if (!kpisEl) return;
+  const lowCount = getLowStockItems().length;
+  const noRestockCount = getNoRestockItems().length;
+  kpisEl.innerHTML = `
+    <div class="fam-kpi-card"><div class="fam-kpi-label">待补货</div><div class="fam-kpi-value${lowCount ? ' fam-text-danger' : ''}">${lowCount}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">不补货</div><div class="fam-kpi-value">${noRestockCount}</div></div>
+  `;
+}
+
 function updateStatsLine() {
   const statsEl = el('inventoryStats');
   if (statsEl) {
     statsEl.textContent = `共 ${state.items.length} 种日用品 · ${state.categories.length} 个分类 · ${getLowStockItems().length} 项低库存待补货`;
   }
+  renderStorageKpis();
 }
 
 function updateItemCardDom(item) {
@@ -545,15 +557,11 @@ function renderInventory() {
 
 function renderNoRestock() {
   const noRestockItems = getNoRestockItems();
-  const badgeEl = el('noRestockBadge');
-  if (badgeEl) {
-    badgeEl.textContent = String(noRestockItems.length);
-    badgeEl.classList.toggle('hidden', noRestockItems.length === 0);
-  }
   const statsEl = el('noRestockStats');
   if (statsEl) {
     statsEl.textContent = `共 ${noRestockItems.length} 项低库存阈值为 0（后续不再补货）的物品。`;
   }
+  renderStorageKpis();
   const q = state.searchQuery.trim().toLowerCase();
   const filtered = noRestockItems.filter((it) => matchesSearch(it, q));
   renderItemGrid(
