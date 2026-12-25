@@ -16,8 +16,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/family-shell.css?v=10">
   <link rel="stylesheet" href="/shared/family-ui.css?v=10">
-  <link rel="stylesheet" href="./site/app.css?v=1">
-  <script type="module" src="./site/app.js?v=12"></script>
+  <link rel="stylesheet" href="./site/app.css?v=2">
+  <script type="module" src="./site/app.js?v=13"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -33,7 +33,6 @@
         <button class="fam-tab active" data-cat="all" role="tab" aria-selected="true" type="button">全部</button>
         <button class="fam-tab" data-cat="id_doc" role="tab" aria-selected="false" type="button">证件</button>
         <button class="fam-tab" data-cat="bank_card" role="tab" aria-selected="false" type="button">银行卡</button>
-        <button class="fam-tab" data-cat="contact" role="tab" aria-selected="false" type="button">联系信息</button>
       </div>
       <div class="fam-toolbar-actions">
         <label class="fam-muted" for="member-filter">成员</label>
@@ -52,7 +51,6 @@
           <select id="f-cat" class="fam-select">
             <option value="id_doc">证件</option>
             <option value="bank_card">银行卡</option>
-            <option value="contact">联系信息</option>
           </select>
         </div>
         <div class="fam-field">
@@ -67,33 +65,6 @@
           <label id="identifier-label" for="f-identifier">号码（加密存储）</label>
           <input id="f-identifier" class="fam-input" autocomplete="off" spellcheck="false">
           <p id="identifier-hint" class="fam-field-hint">仅填证件号或卡号，严禁填写 CVV、PIN 或密码；保存时将由客户端加密存储。</p>
-        </div>
-        <div id="contact-fields" class="fam-form-grid fam-field-full hidden">
-          <div class="fam-field">
-            <label for="f-c-name">English Name</label>
-            <input id="f-c-name" class="fam-input" autocomplete="name">
-          </div>
-          <div class="fam-field">
-            <label for="f-c-fin">FIN</label>
-            <input id="f-c-fin" class="fam-input" autocomplete="off" spellcheck="false">
-          </div>
-          <div class="fam-field">
-            <label for="f-c-email">Email</label>
-            <input id="f-c-email" class="fam-input" type="email" autocomplete="email">
-          </div>
-          <div class="fam-field">
-            <label for="f-c-phone">Phone</label>
-            <input id="f-c-phone" class="fam-input" type="tel" autocomplete="tel">
-          </div>
-          <div class="fam-field fam-field-full">
-            <label for="f-c-address">Address</label>
-            <input id="f-c-address" class="fam-input" autocomplete="street-address">
-          </div>
-          <div class="fam-field">
-            <label for="f-c-postal">Postal Code</label>
-            <input id="f-c-postal" class="fam-input" inputmode="numeric" autocomplete="postal-code">
-          </div>
-          <p class="fam-field-hint fam-field-full">保存时将由客户端整体加密存储，解锁后默认直接显示便于登记。</p>
         </div>
         <div id="expiry-field" class="fam-field fam-field-full">
           <label for="f-expiry">到期日</label>

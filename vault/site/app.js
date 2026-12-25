@@ -1,7 +1,7 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=10';
+} from '/shared/suite-bootstrap.js?v=11';
 import { createDomainController } from '/shared/suite-domain.js?v=10';
 import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=10';
 import {
@@ -12,7 +12,7 @@ import {
 } from '/shared/family-ui.js?v=10';
 
 const toast = createToastController('toast');
-const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card', 'contact']);
+const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card']);
 const state = {
   ctx: null,
   items: [],
@@ -40,7 +40,7 @@ async function refreshDecryptedCache() {
   const map = new Map();
   const key = state.ctx?.vaultFieldKey || null;
   for (const it of state.items) {
-    if (!it.identifier) {
+    if (!ALLOWED_CATEGORIES.has(it.category) || !it.identifier) {
       map.set(it.id, { plaintext: '', encrypted: false });
       continue;
     }
@@ -78,64 +78,6 @@ function expiryBadge(dateStr, labelPrefix) {
   return `<span class="fam-badge">${labelPrefix} ${escapeHtml(dateStr)}</span>`;
 }
 
-const CONTACT_FIELDS = [
-  { key: 'name', label: 'English Name', inputId: 'f-c-name', mono: false, full: false },
-  { key: 'fin', label: 'FIN', inputId: 'f-c-fin', mono: true, full: false },
-  { key: 'email', label: 'Email', inputId: 'f-c-email', mono: false, full: false },
-  { key: 'phone', label: 'Phone', inputId: 'f-c-phone', mono: true, full: false },
-  { key: 'address', label: 'Address', inputId: 'f-c-address', mono: false, full: true },
-  { key: 'postal_code', label: 'Postal Code', inputId: 'f-c-postal', mono: true, full: false },
-];
-
-function parseContactPayload(plaintext) {
-  const empty = { name: '', fin: '', email: '', phone: '', address: '', postal_code: '' };
-  if (!plaintext) return empty;
-  try {
-    const parsed = JSON.parse(plaintext);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return {
-        name: String(parsed.name || ''),
-        fin: String(parsed.fin || ''),
-        email: String(parsed.email || ''),
-        phone: String(parsed.phone || ''),
-        address: String(parsed.address || ''),
-        postal_code: String(parsed.postal_code || ''),
-      };
-    }
-  } catch {
-    // Fallback for plain text legacy contact string
-  }
-  return { ...empty, address: String(plaintext) };
-}
-
-function renderContactCard(it, dec) {
-  const profile = dec.error ? null : parseContactPayload(dec.plaintext);
-  const rows = profile
-    ? CONTACT_FIELDS.filter((f) => profile[f.key]).map((f) => `
-      <div class="vault-contact-item${f.full ? ' vault-contact-item-full' : ''}">
-        <div class="vault-contact-text">
-          <span class="vault-contact-label">${f.label}</span>
-          <span class="vault-contact-value${f.mono ? ' fam-mono' : ''}">${escapeHtml(profile[f.key])}</span>
-        </div>
-        <button class="fam-btn fam-btn-sm vault-contact-copy" data-copy-val="${escapeHtml(profile[f.key])}" data-copy-label="${f.label}" type="button">复制</button>
-      </div>`).join('')
-    : '<div class="fam-muted">无法解密</div>';
-  return `
-    <div class="vault-contact-card">
-      <div class="vault-contact-head">
-        <div class="fam-row-title">
-          ${escapeHtml(it.title)}
-          <span class="fam-badge fam-badge-accent">${escapeHtml(labelFor(VAULT_CATEGORY_LABELS, it.category))}</span>
-          <span class="fam-badge">${escapeHtml(displayMemberName(it.member, state.ctx.contents))}</span>
-          ${it.identifier && !dec.encrypted ? '<span class="fam-badge fam-badge-warn">待加密</span>' : ''}
-        </div>
-        <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(it.id)}" type="button">编辑</button>
-      </div>
-      <div class="vault-contact-grid">${rows || '<div class="fam-muted">尚未填写字段</div>'}</div>
-      ${it.note ? `<div class="fam-row-meta"><span>${escapeHtml(it.note)}</span></div>` : ''}
-    </div>`;
-}
-
 function render() {
   const allVisible = state.items.filter((it) => ALLOWED_CATEGORIES.has(it.category));
   const legacyItems = allVisible.filter((it) => it.identifier && !isEncryptedField(it.identifier));
@@ -151,9 +93,7 @@ function render() {
   const memberScoped = allVisible.filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter);
   const idCount = memberScoped.filter((it) => it.category === 'id_doc').length;
   const cardCount = memberScoped.filter((it) => it.category === 'bank_card').length;
-  const contactCount = memberScoped.filter((it) => it.category === 'contact').length;
   const soonCount = memberScoped.filter((it) => {
-    if (it.category === 'contact') return false;
     const d = daysUntil(it.expiry_date);
     return d !== null && d <= 180;
   }).length;
@@ -161,7 +101,6 @@ function render() {
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">证件</div><div class="fam-kpi-value">${idCount}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">银行卡</div><div class="fam-kpi-value">${cardCount}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">联系信息</div><div class="fam-kpi-value">${contactCount}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">临期提醒</div><div class="fam-kpi-value ${soonCount ? 'fam-text-danger' : 'fam-text-success'}">${soonCount}</div><div class="fam-kpi-sub">到期 180 天内</div></div>
   `;
 
@@ -176,16 +115,12 @@ function render() {
     .sort((a, b) => (a.expiry_date || '9999-12-31').localeCompare(b.expiry_date || '9999-12-31'));
 
   if (!list.length) {
-    const emptyText = state.cat === 'contact'
-      ? '暂无联系信息记录，点击右下角 + 登记 English Name / FIN / Email / Phone / Address / Postal Code'
-      : '暂无记录';
-    el('vault-list').innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
+    el('vault-list').innerHTML = '<div class="fam-card fam-empty">暂无记录</div>';
     return;
   }
 
   el('vault-list').innerHTML = list.map((it) => {
     const dec = state.decryptedMap.get(it.id) || { plaintext: '', encrypted: false };
-    if (it.category === 'contact') return renderContactCard(it, dec);
     const hasId = Boolean(it.identifier);
     const revealed = state.revealedIds.has(it.id);
     const shownId = dec.error
@@ -230,25 +165,9 @@ function render() {
       toast(ok ? '已复制号码' : '复制失败，请手动查看复制', !ok);
     });
   });
-  el('vault-list').querySelectorAll('[data-copy-val]').forEach((b) => {
-    b.addEventListener('click', async () => {
-      const ok = await copyText(b.dataset.copyVal);
-      toast(ok ? `已复制 ${b.dataset.copyLabel}` : '复制失败，请手动查看复制', !ok);
-    });
-  });
   el('vault-list').querySelectorAll('[data-edit]').forEach((b) => {
     b.addEventListener('click', () => openModal(state.items.find((x) => x.id === b.dataset.edit)));
   });
-}
-
-function syncModalCategoryUI(cat) {
-  const isContact = cat === 'contact';
-  el('f-title').placeholder = isContact
-    ? '例如：常用登记信息'
-    : '例如：DBS Altitude 卡 / 护照';
-  el('identifier-field').classList.toggle('hidden', isContact);
-  el('contact-fields').classList.toggle('hidden', !isContact);
-  el('expiry-field').classList.toggle('hidden', isContact);
 }
 
 function openModal(row = null) {
@@ -261,17 +180,9 @@ function openModal(row = null) {
   const defaultCat = ALLOWED_CATEGORIES.has(state.cat) ? state.cat : 'id_doc';
   const cat = ALLOWED_CATEGORIES.has(row?.category) ? row.category : defaultCat;
   el('f-cat').value = cat;
-  syncModalCategoryUI(cat);
-  el('f-title').value = row?.title || (cat === 'contact' ? '联系信息' : '');
+  el('f-title').value = row?.title || '';
   const dec = row ? (state.decryptedMap.get(row.id) || { plaintext: '' }) : { plaintext: '' };
-  if (cat === 'contact') {
-    const profile = parseContactPayload(dec.plaintext);
-    CONTACT_FIELDS.forEach((f) => { el(f.inputId).value = profile[f.key] || ''; });
-    el('f-identifier').value = '';
-  } else {
-    el('f-identifier').value = dec.plaintext || '';
-    CONTACT_FIELDS.forEach((f) => { el(f.inputId).value = ''; });
-  }
+  el('f-identifier').value = dec.plaintext || '';
   el('f-expiry').value = row?.expiry_date || '';
   el('f-note').value = row?.note || '';
   el('del-btn').classList.toggle('hidden', !row);
@@ -327,13 +238,6 @@ async function init() {
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
     b.addEventListener('click', () => { state.cat = b.dataset.cat; render(); });
   });
-  el('f-cat').addEventListener('change', (e) => {
-    const nextCat = e.target.value;
-    syncModalCategoryUI(nextCat);
-    if (nextCat === 'contact' && !el('f-title').value.trim()) {
-      el('f-title').value = '联系信息';
-    }
-  });
   el('encrypt-legacy-btn').addEventListener('click', encryptLegacyItems);
   el('add-btn').addEventListener('click', () => openModal(null));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('vault-dialog')));
@@ -347,20 +251,8 @@ async function init() {
     const title = el('f-title').value.trim();
     if (!title) { toast('名称不能为空', true); return; }
     const cat = el('f-cat').value;
-    let rawId = '';
-    if (cat === 'contact') {
-      const profile = {};
-      let hasAny = false;
-      CONTACT_FIELDS.forEach((f) => {
-        const val = el(f.inputId).value.trim();
-        profile[f.key] = val;
-        if (val) hasAny = true;
-      });
-      if (!hasAny) { toast('请至少填写一项联系信息', true); return; }
-      rawId = JSON.stringify(profile);
-    } else {
-      rawId = el('f-identifier').value.trim();
-    }
+    if (!ALLOWED_CATEGORIES.has(cat)) { toast('无效分类', true); return; }
+    const rawId = el('f-identifier').value.trim();
     let storedId = '';
     if (rawId) {
       if (!state.ctx.vaultFieldKey) { toast('加密密钥未就绪，请重新登录', true); return; }
@@ -376,7 +268,7 @@ async function init() {
       member: el('f-member').value,
       title,
       identifier: storedId,
-      expiry_date: cat === 'contact' ? '' : el('f-expiry').value,
+      expiry_date: el('f-expiry').value,
       note: el('f-note').value.trim(),
     }, { busyTarget: el('vault-form') });
     if (ok) closeDialog(el('vault-dialog'));

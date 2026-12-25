@@ -9,7 +9,7 @@ export const FAMILY_MODULES = Object.freeze([
   { slug: 'wishlist', title: 'Wishlist', subtitle: '想买想玩的都先记下', path: '/wishlist/', childAllowed: true },
   { slug: 'journal', title: 'Journal', subtitle: '把家里的日常留下来', path: '/journal/', childAllowed: true },
   { slug: 'health', title: 'Health', subtitle: '长高打针都要好好记', path: '/health/', childAllowed: false },
-  { slug: 'orbit', title: 'Orbit', subtitle: '升学规划早早心里有数', path: '/orbit/', childAllowed: false },
+  { slug: 'contact', title: 'Contact', subtitle: '家庭联系信息随时查', path: '/contact/', childAllowed: false },
 ]);
 
 export const FAMILY_SYSTEM_CARDS = Object.freeze([
@@ -23,7 +23,8 @@ export const FAMILY_APPS = new Map(FAMILY_MODULES.map((m) => [m.slug, m.path]));
 // Legacy route aliases for backward compatibility
 FAMILY_APPS.set('family-finance', '/finance/');
 FAMILY_APPS.set('family-storage', '/storage/');
-FAMILY_APPS.set('little-orbit', '/orbit/');
+FAMILY_APPS.set('orbit', '/tasks/');
+FAMILY_APPS.set('little-orbit', '/tasks/');
 
 export const { safeRoute, accessPath, continueTo } = createRouter({
   apps: FAMILY_APPS,

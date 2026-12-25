@@ -3,7 +3,7 @@ import {
   memberDisplayName, MEMBERS, random, removeMemberPasskey,
   unlockWithContentKey, updateMemberCredentials,
 } from './vault.js?v=10';
-import { accessPath } from './routes.js?v=10';
+import { accessPath } from './routes.js?v=14';
 import { clearSession, readSession } from './session.js?v=10';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=10';
 import {
