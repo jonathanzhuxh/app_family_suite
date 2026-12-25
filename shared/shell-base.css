@@ -1,4 +1,8 @@
 /* Shared chrome presentation for Family Suite app chrome. */
+html {
+  scrollbar-gutter: stable;
+}
+
 :is(.private-project, .family-project) {
   --project-font-ui: 'Inter', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
   --project-font-title: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
@@ -67,7 +71,7 @@
   box-sizing: border-box;
   min-inline-size: var(--project-touch);
   min-block-size: var(--project-touch);
-  font: 600 14px/1.4 var(--project-font-ui);
+  font: 600 14px/1.3 var(--project-font-ui);
 }
 :is(.private-project, .family-project) .project-shell-bar .project-shell-home {
   inline-size: var(--project-touch);

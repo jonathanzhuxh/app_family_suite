@@ -22,7 +22,7 @@
   --font-sans:     'Inter', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-html { scroll-behavior: smooth; color-scheme: light; }
+html { scroll-behavior: smooth; color-scheme: light; scrollbar-gutter: stable; }
 
 body {
   background: var(--bg);
@@ -107,7 +107,7 @@ body {
   font-weight: 700;
   color: var(--heading);
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 .identity-name em { font-style: normal; color: var(--accent); }
 .identity-title { font-size: 14px; color: var(--muted); line-height: 1.5; }

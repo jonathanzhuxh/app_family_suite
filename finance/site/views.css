@@ -216,7 +216,7 @@
   border-color: var(--accent-border);
   background: var(--accent-soft);
 }
-.kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .kpi-value {
   font: 700 22px/1.2 var(--font-display);
   color: var(--heading);
@@ -612,9 +612,9 @@
 .manage-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 10px 4px 12px;
+  gap: 2px;
+  min-height: var(--touch-min, 44px);
+  padding: 0 2px 0 14px;
   border-radius: 9999px;
   border: 1px solid var(--border);
   background: var(--bg);
@@ -625,8 +625,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  min-height: 28px;
+  min-width: var(--touch-min, 44px);
+  min-height: var(--touch-min, 44px);
   border: 0;
   border-radius: 9999px;
   background: transparent;
@@ -691,5 +691,5 @@
   #filterResetBtn { grid-column: 1 / -1; }
   .day-head,
   .tx-row { padding-left: 14px; padding-right: 14px; }
-  .kpi-value { font-size: 19px; }
+  .kpi-value { font-size: 19px; font-variant-numeric: tabular-nums; }
 }

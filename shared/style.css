@@ -176,6 +176,9 @@ select {
 
 .file { margin-top: 1.25rem; }
 .family-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: .5rem .85rem;
   border: 1px solid var(--border-strong);

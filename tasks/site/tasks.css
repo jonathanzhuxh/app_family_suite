@@ -85,8 +85,8 @@
   }
 
   .tag-move-btn {
-    width: 38px;
-    min-width: 38px;
+    width: var(--touch-min, 44px);
+    min-width: var(--touch-min, 44px);
   }
 
   .tag-row-actions .fam-btn-danger {
