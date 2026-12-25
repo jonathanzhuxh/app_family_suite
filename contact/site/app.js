@@ -157,16 +157,6 @@ function render() {
     banner.classList.add('hidden');
   }
 
-  const coveredMembers = new Set(
-    state.items.map((it) => it.member).filter((m) => m === 'Z' || m === 'S' || m === 'J'),
-  ).size;
-  const encCount = state.items.filter((it) => !it.identifier || isEncryptedField(it.identifier)).length;
-  el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">联系档案</div><div class="fam-kpi-value">${state.items.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">已覆盖成员</div><div class="fam-kpi-value">${coveredMembers} / 3</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">加密保护</div><div class="fam-kpi-value ${legacyItems.length ? 'fam-text-danger' : 'fam-text-success'}">${encCount} / ${state.items.length}</div><div class="fam-kpi-sub">AES-GCM-256</div></div>
-  `;
-
   renderMemberTabs();
 
   const list = state.items
