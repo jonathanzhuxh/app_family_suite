@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=10');
 
 self.initShellServiceWorker({
-  cacheName: 'family-hub-shell-v29',
+  cacheName: 'family-hub-shell-v30',
   cachePrefix: 'family-hub-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -30,7 +30,7 @@ self.initShellServiceWorker({
     './shared/app.js?v=14',
     './shared/access.js?v=11',
     './shared/settings.js?v=11',
-    './shared/routes.js?v=15',
+    './shared/routes.js?v=16',
     './shared/routes-core.js?v=10',
     './shared/vault.js?v=10',
     './shared/session.js?v=10',

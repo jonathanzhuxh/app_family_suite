@@ -5,7 +5,7 @@
  */
 import { clearSession, readSession } from './session.js?v=10';
 import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=10';
-import { accessPath } from './routes.js?v=15';
+import { accessPath } from './routes.js?v=16';
 import { readLocalVault, readPublishedVault } from './vault-store.js?v=10';
 import { FamilyGitHubStore, parseJsonl, sortEvents } from './family-db.js?v=10';
 import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=10';
