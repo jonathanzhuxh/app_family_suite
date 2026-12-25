@@ -1,4 +1,4 @@
-import { accessPath, continueTo, safeRoute } from './routes.js?v=14';
+import { accessPath, continueTo, safeRoute } from './routes.js?v=15';
 import { readSession, saveSession } from './session.js?v=10';
 import {
   createFamilyVault, decode, listAllPasskeys, MAX_VAULT_LENGTH,

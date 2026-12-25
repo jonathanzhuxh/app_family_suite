@@ -93,15 +93,10 @@ function render() {
   const memberScoped = allVisible.filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter);
   const idCount = memberScoped.filter((it) => it.category === 'id_doc').length;
   const cardCount = memberScoped.filter((it) => it.category === 'bank_card').length;
-  const soonCount = memberScoped.filter((it) => {
-    const d = daysUntil(it.expiry_date);
-    return d !== null && d <= 180;
-  }).length;
 
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">证件</div><div class="fam-kpi-value">${idCount}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">银行卡</div><div class="fam-kpi-value">${cardCount}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">临期提醒</div><div class="fam-kpi-value ${soonCount ? 'fam-text-danger' : 'fam-text-success'}">${soonCount}</div><div class="fam-kpi-sub">到期 180 天内</div></div>
   `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
