@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=21';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=21';
-import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=21';
+} from '/shared/suite-bootstrap.js?v=22';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=22';
+import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=22';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=21';
-import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=21';
-import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=21';
+} from '/shared/family-ui.js?v=22';
+import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=22';
+import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=22';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';

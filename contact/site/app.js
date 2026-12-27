@@ -1,7 +1,7 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=21';
-import { createVaultDomain } from '/shared/suite-domain.js?v=21';
-import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=21';
-import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=21';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=22';
+import { createVaultDomain } from '/shared/suite-domain.js?v=22';
+import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=22';
+import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=22';
 
 const toast = createToastController('toast');
 const MEMBER_ORDER = new Map([['Z', 0], ['S', 1], ['J', 2], ['family', 3]]);

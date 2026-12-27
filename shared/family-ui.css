@@ -603,8 +603,14 @@ body.fam-body {
 .fam-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (min-width: 430px) {
-  .fam-kpi-grid:not(.fam-kpi-grid-2),
-  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fam-kpi-grid:not(.fam-kpi-grid-2) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* 金额 KPI：卡宽须容纳「币种代码+7位整数+小数点+2位小数」(如 SGD 1234567.89)，放不下则自动减列，最多 3 列 */
+.kpi-grid { grid-template-columns: repeat(auto-fit, minmax(max(172px, calc((100% - 24px) / 3)), 1fr)); }
+.kpi-value { white-space: nowrap; }
+@media (min-width: 541px) {
+  .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(max(230px, calc((100% - 24px) / 3)), 1fr)); }
 }
 
 @media (min-width: 1080px) {
