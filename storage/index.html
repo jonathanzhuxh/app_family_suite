@@ -14,10 +14,10 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=24">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=24">
-  <link rel="stylesheet" href="./site/app.css?v=24">
-  <script type="module" src="./site/app.js?v=24"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=25">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=25">
+  <link rel="stylesheet" href="./site/app.css?v=25">
+  <script type="module" src="./site/app.js?v=25"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -29,7 +29,7 @@
         <button type="button" class="fam-tab active" data-tab="inventory" role="tab" aria-selected="true">库存清单</button>
         <button type="button" class="fam-tab" data-tab="restock" role="tab" aria-selected="false">待补货 <span class="tab-badge hidden" id="restockBadge">0</span></button>
         <button type="button" class="fam-tab" data-tab="no-restock" role="tab" aria-selected="false">不补货</button>
-        <button type="button" class="fam-tab" data-tab="settings" role="tab" aria-selected="false">设置</button>
+        <button type="button" class="fam-tab" data-tab="settings" role="tab" aria-selected="false">分类管理</button>
       </div>
     </div>
   </nav>
@@ -86,13 +86,10 @@
       <div class="item-grid" id="noRestockList"></div>
     </section>
 
-    <!-- 视图 4：分类设置 -->
-    <section class="view-section hidden" id="view-settings" aria-label="分类设置">
+    <!-- 视图 4：分类管理 -->
+    <section class="view-section hidden" id="view-settings" aria-label="分类管理">
       <header class="storage-section-head">
-        <div>
-          <h2 class="fam-section-title">分类管理</h2>
-          <p class="storage-subtitle">支持新增、重命名、调整顺序与删除分类；仍有物品的分类需先移走或删除物品后才能删除。</p>
-        </div>
+        <h2 class="fam-section-title">分类管理</h2>
       </header>
       <div class="fam-panel">
         <form id="addCategoryForm" class="inline-row">

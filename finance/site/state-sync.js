@@ -1,12 +1,12 @@
 // Shared mutable state, SQLite hydration, safe shard sync, config updater,
 // and cascading dropdown helpers for Finance v2.
-import { createToastController, displayMemberName } from '/shared/suite-bootstrap.js?v=24';
+import { createToastController, displayMemberName } from '/shared/suite-bootstrap.js?v=25';
 import {
   FINANCE_CONFIG_SHARDS, assembleFinanceConfig, hydrateFinanceDb,
   loadCachedFinanceDocs, parseJsonlCacheFiles, queryRows,
-} from '/shared/family-db.js?v=24';
-import { nowTimeHm } from '/shared/family-ui.js?v=24';
-import { buildFxMap, buildFxScaleMap, getCurrentYm } from './finance-model.js?v=24';
+} from '/shared/family-db.js?v=25';
+import { nowTimeHm } from '/shared/family-ui.js?v=25';
+import { buildFxMap, buildFxScaleMap, getCurrentYm } from './finance-model.js?v=25';
 
 export const UNGROUPED_TEMPLATE_KEY = '__ungrouped__';
 export const PREFERRED_CURRENCY_ORDER = ['SGD', 'CNY', 'USD', 'MYR', 'JPY'];

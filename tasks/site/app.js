@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=24';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=24';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=24';
+} from '/shared/suite-bootstrap.js?v=25';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=25';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=25';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=24';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=24';
+} from '/shared/family-ui.js?v=25';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=25';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -109,7 +109,7 @@ function getHealthBirthday() {
 function buildLinkedReminders() {
   const items = [];
   for (const v of state.vaultItems) {
-    if ((v.category === 'id_doc' || v.category === 'bank_card') && v.expiry_date) {
+    if ((v.category === 'id_doc' || v.category === 'bank_card' || v.category === 'contract') && v.expiry_date) {
       const d = daysUntil(v.expiry_date);
       if (d !== null && d <= 180) {
         const isUrgent = d <= 30;
@@ -117,7 +117,7 @@ function buildLinkedReminders() {
           severity: isUrgent ? 0 : 1,
           sourceOrder: 0,
           sortKey: d,
-          source: v.category === 'id_doc' ? '证件到期' : '银行卡到期',
+          source: v.category === 'id_doc' ? '证件到期' : (v.category === 'bank_card' ? '银行卡到期' : '合同到期'),
           title: v.title,
           badgeText: d < 0 ? `已过期 ${-d} 天` : (d === 0 ? '今日到期' : `${d} 天后到期`),
           badgeClass: isUrgent ? 'fam-badge-danger' : 'fam-badge-warn',

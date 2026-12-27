@@ -150,6 +150,7 @@ export const TASK_STATUS_LABELS = Object.freeze({
 export const VAULT_CATEGORIES = Object.freeze([
   { value: 'id_doc', label: '证件' },
   { value: 'bank_card', label: '银行卡' },
+  { value: 'contract', label: '合同' },
   { value: 'contact', label: '联系信息' },
 ]);
 

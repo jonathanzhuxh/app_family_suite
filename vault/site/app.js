@@ -1,12 +1,12 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=24';
-import { createVaultDomain } from '/shared/suite-domain.js?v=24';
-import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=24';
-import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=24';
-import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=24';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=25';
+import { createVaultDomain } from '/shared/suite-domain.js?v=25';
+import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=25';
+import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=25';
+import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=25';
 
 const toast = createToastController('toast');
-const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card']);
-const state = { ctx: null, revealedIds: new Set(), cat: 'all', memberFilter: 'all', editingId: null };
+const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card', 'contract']);
+const state = { ctx: null, revealedIds: new Set(), cat: 'all', memberFilter: 'all', statusFilter: 'all', editingId: null };
 
 const vaultDomain = createVaultDomain({
   getCtx: () => state.ctx,
@@ -24,6 +24,11 @@ const vaultDomain = createVaultDomain({
     note: it.note || '',
   }),
 });
+
+function isExpiringStatus(dateStr) {
+  const d = daysUntil(dateStr);
+  return d !== null && d <= 180;
+}
 
 function expiryBadge(dateStr, labelPrefix) {
   const d = daysUntil(dateStr);
@@ -57,30 +62,14 @@ function render() {
     }
   });
 
-  const catScoped = items.filter((it) => state.cat === 'all' || it.category === state.cat);
-  const members = memberOptions(state.ctx.contents, { includeFamily: false });
-  const memberCounts = new Map(members.map((m) => [m.value, 0]));
-  for (const it of catScoped) {
-    if (memberCounts.has(it.member)) memberCounts.set(it.member, memberCounts.get(it.member) + 1);
-  }
-  const kpiEl = el('member-kpis');
-  if (kpiEl) {
-    kpiEl.innerHTML = members.map((m) => {
-      const active = state.memberFilter === m.value;
-      const count = memberCounts.get(m.value) || 0;
-      return `<button class="fam-kpi-card fam-kpi-card-btn${active ? ' is-selected' : ''}" data-member-kpi="${escapeHtml(m.value)}" type="button" aria-pressed="${String(active)}"><span class="fam-kpi-label">${escapeHtml(m.label)}</span><strong class="fam-kpi-value">${count}</strong></button>`;
-    }).join('');
-    kpiEl.querySelectorAll('[data-member-kpi]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const val = btn.dataset.memberKpi;
-        state.memberFilter = state.memberFilter === val ? 'all' : val;
-        render();
-      });
-    });
-  }
-
-  const list = catScoped
+  const list = items
+    .filter((it) => state.cat === 'all' || it.category === state.cat)
     .filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter)
+    .filter((it) => {
+      if (state.statusFilter === 'expiring') return isExpiringStatus(it.expiry_date);
+      if (state.statusFilter === 'normal') return !isExpiringStatus(it.expiry_date);
+      return true;
+    })
     .sort((a, b) => (a.expiry_date || '9999-12-31').localeCompare(b.expiry_date || '9999-12-31'));
 
   const listEl = el('vault-list');
@@ -159,6 +148,18 @@ async function init() {
 
   el('vaultSubnav').hidden = false;
   el('add-btn').hidden = false;
+  const filterOpts = [{ value: 'all', label: '全部成员' }, ...memberOptions(state.ctx.contents, { includeFamily: false })];
+  const memberFilterEl = el('member-filter');
+  if (memberFilterEl) {
+    memberFilterEl.innerHTML = filterOpts.map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+    memberFilterEl.value = state.memberFilter;
+    memberFilterEl.addEventListener('change', (e) => { state.memberFilter = e.target.value; render(); });
+  }
+  const statusFilterEl = el('status-filter');
+  if (statusFilterEl) {
+    statusFilterEl.value = state.statusFilter;
+    statusFilterEl.addEventListener('change', (e) => { state.statusFilter = e.target.value; render(); });
+  }
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.addEventListener('click', () => { state.cat = b.dataset.cat; render(); }));
   el('encrypt-legacy-btn').addEventListener('click', () => vaultDomain.encryptLegacyItems(el('encrypt-legacy-btn')));
   el('add-btn').addEventListener('click', () => openModal(null));
