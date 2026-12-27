@@ -3,9 +3,9 @@
 // 2. Trusted-device localStorage (30-day rolling expiry for daily mobile PWA use)
 // Completely isolated from /private/session.js.
 
-import { decode, encode, MEMBERS, random, unlockWithContentKey } from './vault.js?v=22';
-import { readLocalVault, readPublishedVault } from './vault-store.js?v=22';
-import { closeCacheDb } from './family-db.js?v=22';
+import { decode, encode, MEMBERS, random, unlockWithContentKey } from './vault.js?v=23';
+import { readLocalVault, readPublishedVault } from './vault-store.js?v=23';
+import { closeCacheDb } from './family-db.js?v=23';
 
 const STORAGE_KEY = 'jz-family-session-v1';
 const IDB_NAME = 'jonathan-family-session';

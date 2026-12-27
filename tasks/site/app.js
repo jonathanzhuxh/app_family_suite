@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=22';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=22';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=22';
+} from '/shared/suite-bootstrap.js?v=23';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=23';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=23';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=22';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=22';
+} from '/shared/family-ui.js?v=23';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=23';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -191,7 +191,7 @@ function render() {
 
   const reminders = buildLinkedReminders();
   el('radar-list').innerHTML = reminders.length ? reminders.map((it) => `
-    <div class="fam-row-card">
+    <div class="fam-row-card task-card-linked">
       <div class="fam-row-main">
         <div class="fam-row-title">${escapeHtml(it.title)} <span class="fam-badge ${it.badgeClass}">${escapeHtml(it.badgeText)}</span></div>
         <div class="fam-row-meta"><span class="fam-badge">${escapeHtml(it.source)}</span>${it.meta.map((m) => `<span>${escapeHtml(m)}</span>`).join('')}</div>

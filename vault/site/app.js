@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=22';
-import { createVaultDomain } from '/shared/suite-domain.js?v=22';
-import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=22';
-import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=22';
-import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=22';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=23';
+import { createVaultDomain } from '/shared/suite-domain.js?v=23';
+import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=23';
+import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=23';
+import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=23';
 
 const toast = createToastController('toast');
 const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card']);
@@ -57,8 +57,30 @@ function render() {
     }
   });
 
-  const list = items
-    .filter((it) => (state.memberFilter === 'all' || it.member === state.memberFilter) && (state.cat === 'all' || it.category === state.cat))
+  const catScoped = items.filter((it) => state.cat === 'all' || it.category === state.cat);
+  const members = memberOptions(state.ctx.contents, { includeFamily: false });
+  const memberCounts = new Map(members.map((m) => [m.value, 0]));
+  for (const it of catScoped) {
+    if (memberCounts.has(it.member)) memberCounts.set(it.member, memberCounts.get(it.member) + 1);
+  }
+  const kpiEl = el('member-kpis');
+  if (kpiEl) {
+    kpiEl.innerHTML = members.map((m) => {
+      const active = state.memberFilter === m.value;
+      const count = memberCounts.get(m.value) || 0;
+      return `<button class="fam-kpi-card fam-kpi-card-btn${active ? ' is-selected' : ''}" data-member-kpi="${escapeHtml(m.value)}" type="button" aria-pressed="${String(active)}"><span class="fam-kpi-label">${escapeHtml(m.label)}</span><strong class="fam-kpi-value">${count}</strong></button>`;
+    }).join('');
+    kpiEl.querySelectorAll('[data-member-kpi]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.memberKpi;
+        state.memberFilter = state.memberFilter === val ? 'all' : val;
+        render();
+      });
+    });
+  }
+
+  const list = catScoped
+    .filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter)
     .sort((a, b) => (a.expiry_date || '9999-12-31').localeCompare(b.expiry_date || '9999-12-31'));
 
   const listEl = el('vault-list');
@@ -112,7 +134,7 @@ function openModal(row = null) {
   el('dlg-title').textContent = row ? '编辑记录' : '新增记录';
   const opts = memberOptions(state.ctx.contents, { includeFamily: false });
   if (row?.member === 'family') opts.unshift({ value: 'family', label: '全家' });
-  const selectedMember = row?.member || state.ctx.member;
+  const selectedMember = row?.member || (state.memberFilter !== 'all' ? state.memberFilter : state.ctx.member);
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${selectedMember === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   el('f-cat').value = ALLOWED_CATEGORIES.has(row?.category) ? row.category : (ALLOWED_CATEGORIES.has(state.cat) ? state.cat : 'id_doc');
   el('f-title').value = row?.title || '';
@@ -137,9 +159,6 @@ async function init() {
 
   el('vaultSubnav').hidden = false;
   el('add-btn').hidden = false;
-  const filterOpts = [{ value: 'all', label: '全部成员' }, ...memberOptions(state.ctx.contents, { includeFamily: false })];
-  el('member-filter').innerHTML = filterOpts.map((o) => `<option value="${o.value}">${escapeHtml(o.label)}</option>`).join('');
-  el('member-filter').addEventListener('change', (e) => { state.memberFilter = e.target.value; render(); });
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.addEventListener('click', () => { state.cat = b.dataset.cat; render(); }));
   el('encrypt-legacy-btn').addEventListener('click', () => vaultDomain.encryptLegacyItems(el('encrypt-legacy-btn')));
   el('add-btn').addEventListener('click', () => openModal(null));

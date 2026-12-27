@@ -1,10 +1,10 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=22';
-import { createVaultDomain } from '/shared/suite-domain.js?v=22';
-import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=22';
-import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=22';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=23';
+import { createVaultDomain } from '/shared/suite-domain.js?v=23';
+import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=23';
+import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=23';
 
 const toast = createToastController('toast');
-const MEMBER_ORDER = new Map([['Z', 0], ['S', 1], ['J', 2], ['family', 3]]);
+const MEMBER_TABS = ['Z', 'S', 'J'];
 const CONTACT_FIELDS = [
   { key: 'name', label: 'English Name', inputId: 'f-c-name', mono: false, full: false },
   { key: 'fin', label: 'FIN', inputId: 'f-c-fin', mono: true, full: false },
@@ -13,7 +13,7 @@ const CONTACT_FIELDS = [
   { key: 'address', label: 'Address', inputId: 'f-c-address', mono: false, full: true },
   { key: 'postal_code', label: 'Postal Code', inputId: 'f-c-postal', mono: true, full: false },
 ];
-const state = { ctx: null, memberFilter: 'all', editingId: null };
+const state = { ctx: null, memberFilter: MEMBER_TABS[0], editingId: null };
 
 const vaultDomain = createVaultDomain({
   getCtx: () => state.ctx,
@@ -48,12 +48,8 @@ function parseContactPayload(plaintext) {
 
 function renderMemberTabs() {
   const contents = state.ctx?.contents;
-  const tabs = [
-    { value: 'all', label: '全部' },
-    { value: 'Z', label: displayMemberName('Z', contents) },
-    { value: 'S', label: displayMemberName('S', contents) },
-    { value: 'J', label: displayMemberName('J', contents) },
-  ];
+  if (!MEMBER_TABS.includes(state.memberFilter)) state.memberFilter = MEMBER_TABS[0];
+  const tabs = MEMBER_TABS.map((value) => ({ value, label: displayMemberName(value, contents) }));
   const container = el('member-tabs');
   container.innerHTML = tabs.map((t) => {
     const active = t.value === state.memberFilter;
@@ -109,11 +105,9 @@ function render() {
   renderMemberTabs();
 
   const list = items
-    .filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter)
+    .filter((it) => it.member === state.memberFilter)
     .sort((a, b) => (
-      (MEMBER_ORDER.has(a.member) ? MEMBER_ORDER.get(a.member) : 99)
-      - (MEMBER_ORDER.has(b.member) ? MEMBER_ORDER.get(b.member) : 99)
-      || (a.title || '').localeCompare(b.title || '', 'zh-Hans-CN')
+      (a.title || '').localeCompare(b.title || '', 'zh-Hans-CN')
       || (a.id || '').localeCompare(b.id || '')
     ));
 
@@ -136,7 +130,7 @@ function openModal(row = null) {
   el('dlg-title').textContent = row ? '编辑联系信息' : '新增联系信息';
   const opts = memberOptions(state.ctx.contents, { includeFamily: false });
   if (row?.member === 'family') opts.unshift({ value: 'family', label: '全家' });
-  const selectedMember = row?.member || (state.memberFilter !== 'all' ? state.memberFilter : state.ctx.member);
+  const selectedMember = row?.member || state.memberFilter || state.ctx.member;
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${selectedMember === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   el('f-title').value = row?.title || '联系信息';
   const dec = row ? (vaultDomain.vaultState.decryptedMap.get(row.id) || { plaintext: '' }) : { plaintext: '' };
