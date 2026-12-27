@@ -1,11 +1,11 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=23';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=23';
+} from '/shared/suite-bootstrap.js?v=24';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=24';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=23';
+} from '/shared/family-ui.js?v=24';
 
 const toast = createToastController('toast');
 const state = {
@@ -66,9 +66,9 @@ function render() {
   const rainyCleared = memberScoped.filter((e) => e.kind === 'rainy' && e.resolved);
 
   el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">晴天星星</div><div class="fam-kpi-value fam-text-accent">${sunnyStars}</div><div class="fam-kpi-sub">${sunny.length} 条好评</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">待销案小雨</div><div class="fam-kpi-value">${rainyOpen.length}</div><div class="fam-kpi-sub">改过后即可雨过天晴</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">雨过天晴</div><div class="fam-kpi-value fam-text-success">${rainyCleared.length}</div><div class="fam-kpi-sub">已完成销案</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">晴天星星</div><div class="fam-kpi-value fam-text-accent">${sunnyStars}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">滴答小雨</div><div class="fam-kpi-value">${rainyOpen.length}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">雨过天晴</div><div class="fam-kpi-value fam-text-success">${rainyCleared.length}</div></div>
   `;
 
   const subnavEl = el('weatherSubnav');

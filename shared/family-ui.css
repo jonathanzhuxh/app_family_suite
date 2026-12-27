@@ -80,15 +80,18 @@ body.fam-body {
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 12px;
   margin-bottom: 20px;
 }
 .kpi-grid { margin-bottom: 0; }
 .fam-kpi-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fam-kpi-grid-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .fam-kpi-card,
 .kpi-card {
   min-width: 0;
+  height: 100%;
   padding: 16px 18px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -100,6 +103,10 @@ body.fam-body {
 }
 .fam-kpi-card-btn {
   width: 100%;
+  height: 100%;
+  margin: 0;
+  align-items: stretch;
+  justify-content: flex-start;
   text-align: left;
   font: inherit;
   color: inherit;
@@ -638,9 +645,6 @@ body.fam-body {
 }
 
 @media (max-width: 767px) {
-  :is(.fam-kpi-grid, .kpi-grid):not(.fam-kpi-grid-2, .fam-kpi-grid-4, .kpi-grid-4) > :nth-child(3):last-child {
-    grid-column: 1 / -1;
-  }
   .fam-filter-group {
     width: 100%;
     display: grid;
@@ -675,11 +679,13 @@ body.fam-body {
   .kpi-grid { gap: 8px; }
   .fam-kpi-card,
   .kpi-card { padding: 12px 10px; }
+  .fam-kpi-grid-compact .fam-kpi-card { padding: 10px 8px; gap: 4px; }
   .fam-kpi-label,
   .kpi-label { font-size: 12px; }
   .fam-kpi-value,
   .kpi-value { font-size: 18px; }
   .kpi-value { font-size: clamp(15px, 4.2vw, 18px); }
+  .fam-kpi-grid-compact .fam-kpi-value { font-size: 18px; }
   .fam-panel { padding: 16px; gap: 12px; }
   .fam-row-card { padding: 14px; }
   .fam-row-actions,

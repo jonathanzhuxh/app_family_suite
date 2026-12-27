@@ -1,7 +1,7 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=23';
-import { createVaultDomain } from '/shared/suite-domain.js?v=23';
-import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=23';
-import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=23';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=24';
+import { createVaultDomain } from '/shared/suite-domain.js?v=24';
+import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=24';
+import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=24';
 
 const toast = createToastController('toast');
 const MEMBER_TABS = ['Z', 'S', 'J'];
