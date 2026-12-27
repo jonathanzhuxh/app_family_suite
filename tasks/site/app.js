@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=25';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=25';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=25';
+} from '/shared/suite-bootstrap.js?v=26';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=26';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=26';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=25';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=25';
+} from '/shared/family-ui.js?v=26';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=26';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';

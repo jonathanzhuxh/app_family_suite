@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=25';
-import { createVaultDomain } from '/shared/suite-domain.js?v=25';
-import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=25';
-import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=25';
-import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=25';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=26';
+import { createVaultDomain } from '/shared/suite-domain.js?v=26';
+import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=26';
+import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=26';
+import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=26';
 
 const toast = createToastController('toast');
 const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card', 'contract']);

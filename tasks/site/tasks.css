@@ -8,7 +8,6 @@
 .fam-row-card.task-card-linked:hover { border-color: var(--accent); }
 
 #tasks-settings-view .fam-dialog-form { padding: 0; }
-.tasks-tags-intro { margin: 0; font-size: 13px; color: var(--muted); }
 .tags-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .tags-add-row .fam-input,
 .tags-add-row .fam-btn { height: var(--touch-min); }
