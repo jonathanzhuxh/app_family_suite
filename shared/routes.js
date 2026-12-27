@@ -1,4 +1,4 @@
-import { createRouter } from '/shared/routes-core.js?v=10';
+import { createRouter } from '/shared/routes-core.js?v=20';
 
 export const FAMILY_MODULES = Object.freeze([
   { slug: 'finance', title: 'Finance', subtitle: '我要省下每一分钱！', path: '/finance/', childAllowed: false },
@@ -23,8 +23,6 @@ export const FAMILY_APPS = new Map(FAMILY_MODULES.map((m) => [m.slug, m.path]));
 // Legacy route aliases for backward compatibility
 FAMILY_APPS.set('family-finance', '/finance/');
 FAMILY_APPS.set('family-storage', '/storage/');
-FAMILY_APPS.set('orbit', '/tasks/');
-FAMILY_APPS.set('little-orbit', '/tasks/');
 
 export const { safeRoute, accessPath, continueTo } = createRouter({
   apps: FAMILY_APPS,

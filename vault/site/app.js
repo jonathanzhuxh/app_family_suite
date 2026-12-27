@@ -1,71 +1,28 @@
-import {
-  bootstrapSuiteModule, displayMemberName, memberOptions,
-  readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=11';
-import { createDomainController } from '/shared/suite-domain.js?v=10';
-import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=10';
-import {
-  decryptVaultField, encryptVaultField, isEncryptedField, maskSensitiveIdentifier,
-} from '/shared/vault-crypto.js?v=10';
-import {
-  closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog,
-} from '/shared/family-ui.js?v=10';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=20';
+import { createVaultDomain } from '/shared/suite-domain.js?v=20';
+import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=20';
+import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=20';
+import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=20';
 
 const toast = createToastController('toast');
 const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card']);
-const state = {
-  ctx: null,
-  items: [],
-  decryptedMap: new Map(),
-  revealedIds: new Set(),
-  cat: 'all',
-  memberFilter: 'all',
-  editingId: null,
-};
+const state = { ctx: null, revealedIds: new Set(), cat: 'all', memberFilter: 'all', editingId: null };
 
-function applyEventLocal(ev) {
-  if (ev.op === 'delete') {
-    state.items = state.items.filter((x) => x.id !== ev.id);
-    state.decryptedMap.delete(ev.id);
-    state.revealedIds.delete(ev.id);
-  } else {
-    const next = { ...ev.data, id: ev.id, updated_at: ev.updated_at, updated_by: ev.updated_by };
-    const idx = state.items.findIndex((x) => x.id === ev.id);
-    if (idx >= 0) state.items[idx] = next;
-    else state.items.push(next);
-  }
-}
-
-async function refreshDecryptedCache() {
-  const map = new Map();
-  const key = state.ctx?.vaultFieldKey || null;
-  for (const it of state.items) {
-    if (!ALLOWED_CATEGORIES.has(it.category) || !it.identifier) {
-      map.set(it.id, { plaintext: '', encrypted: false });
-      continue;
-    }
-    map.set(it.id, await decryptVaultField(key, it.identifier));
-  }
-  state.decryptedMap = map;
-}
-
-const domain = createDomainController({
+const vaultDomain = createVaultDomain({
   getCtx: () => state.ctx,
-  dirPrefix: 'vault/events',
-  shardPrefix: 'vault',
-  entity: 'vault_item',
+  itemFilter: (it) => ALLOWED_CATEGORIES.has(it.category),
   label: '保险箱记录',
   toast,
-  onSyncSuccess: async (evs) => {
-    state.items = replayEventsByEntity(evs, 'vault_item');
-    await refreshDecryptedCache();
-    render();
-  },
-  onWriteSuccess: async (ev) => {
-    applyEventLocal(ev);
-    await refreshDecryptedCache();
-    render();
-  },
+  onRender: render,
+  onDelete: (id) => state.revealedIds.delete(id),
+  buildLegacyData: (it, encryptedId, member) => ({
+    category: it.category,
+    member: it.member || member,
+    title: it.title || '',
+    identifier: encryptedId,
+    expiry_date: it.expiry_date || '',
+    note: it.note || '',
+  }),
 });
 
 function expiryBadge(dateStr, labelPrefix) {
@@ -79,8 +36,9 @@ function expiryBadge(dateStr, labelPrefix) {
 }
 
 function render() {
-  const allVisible = state.items.filter((it) => ALLOWED_CATEGORIES.has(it.category));
-  const legacyItems = allVisible.filter((it) => it.identifier && !isEncryptedField(it.identifier));
+  const items = vaultDomain.vaultState.items;
+  const decryptedMap = vaultDomain.vaultState.decryptedMap;
+  const legacyItems = items.filter((it) => it.identifier && !isEncryptedField(it.identifier));
 
   const banner = el('encrypt-banner');
   if (legacyItems.length > 0 && state.ctx?.vaultFieldKey) {
@@ -90,30 +48,24 @@ function render() {
     banner.classList.add('hidden');
   }
 
-  const memberScoped = allVisible.filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter);
-
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
     const active = b.dataset.cat === state.cat;
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', String(active));
   });
 
-  const list = memberScoped
-    .filter((it) => state.cat === 'all' || it.category === state.cat)
+  const list = items
+    .filter((it) => (state.memberFilter === 'all' || it.member === state.memberFilter) && (state.cat === 'all' || it.category === state.cat))
     .sort((a, b) => (a.expiry_date || '9999-12-31').localeCompare(b.expiry_date || '9999-12-31'));
 
-  if (!list.length) {
-    el('vault-list').innerHTML = '<div class="fam-card fam-empty">暂无记录</div>';
-    return;
-  }
+  const listEl = el('vault-list');
+  if (!list.length) { listEl.innerHTML = '<div class="fam-card fam-empty">暂无记录</div>'; return; }
 
-  el('vault-list').innerHTML = list.map((it) => {
-    const dec = state.decryptedMap.get(it.id) || { plaintext: '', encrypted: false };
+  listEl.innerHTML = list.map((it) => {
+    const dec = decryptedMap.get(it.id) || { plaintext: '', encrypted: false };
     const hasId = Boolean(it.identifier);
     const revealed = state.revealedIds.has(it.id);
-    const shownId = dec.error
-      ? '无法解密'
-      : (revealed ? dec.plaintext : maskSensitiveIdentifier(dec.plaintext));
+    const shownId = dec.error ? '无法解密' : (revealed ? dec.plaintext : maskSensitiveIdentifier(dec.plaintext));
     return `
       <div class="fam-row-card">
         <div class="fam-row-main">
@@ -137,25 +89,19 @@ function render() {
       </div>`;
   }).join('');
 
-  el('vault-list').querySelectorAll('[data-reveal]').forEach((b) => {
-    b.addEventListener('click', () => {
-      const id = b.dataset.reveal;
-      if (state.revealedIds.has(id)) state.revealedIds.delete(id);
-      else state.revealedIds.add(id);
-      render();
-    });
-  });
-  el('vault-list').querySelectorAll('[data-copy]').forEach((b) => {
-    b.addEventListener('click', async () => {
-      const dec = state.decryptedMap.get(b.dataset.copy);
-      if (!dec?.plaintext) { toast('无法复制号码', true); return; }
-      const ok = await copyText(dec.plaintext);
-      toast(ok ? '已复制号码' : '复制失败，请手动查看复制', !ok);
-    });
-  });
-  el('vault-list').querySelectorAll('[data-edit]').forEach((b) => {
-    b.addEventListener('click', () => openModal(state.items.find((x) => x.id === b.dataset.edit)));
-  });
+  listEl.querySelectorAll('[data-reveal]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.reveal;
+    if (state.revealedIds.has(id)) state.revealedIds.delete(id);
+    else state.revealedIds.add(id);
+    render();
+  }));
+  listEl.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    const dec = decryptedMap.get(b.dataset.copy);
+    if (!dec?.plaintext) { toast('无法复制号码', true); return; }
+    const ok = await copyText(dec.plaintext);
+    toast(ok ? '已复制号码' : '复制失败，请手动查看复制', !ok);
+  }));
+  listEl.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openModal(items.find((x) => x.id === b.dataset.edit))));
 }
 
 function openModal(row = null) {
@@ -165,43 +111,14 @@ function openModal(row = null) {
   if (row?.member === 'family') opts.unshift({ value: 'family', label: '全家' });
   const selectedMember = row?.member || state.ctx.member;
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${selectedMember === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
-  const defaultCat = ALLOWED_CATEGORIES.has(state.cat) ? state.cat : 'id_doc';
-  const cat = ALLOWED_CATEGORIES.has(row?.category) ? row.category : defaultCat;
-  el('f-cat').value = cat;
+  el('f-cat').value = ALLOWED_CATEGORIES.has(row?.category) ? row.category : (ALLOWED_CATEGORIES.has(state.cat) ? state.cat : 'id_doc');
   el('f-title').value = row?.title || '';
-  const dec = row ? (state.decryptedMap.get(row.id) || { plaintext: '' }) : { plaintext: '' };
+  const dec = row ? (vaultDomain.vaultState.decryptedMap.get(row.id) || { plaintext: '' }) : { plaintext: '' };
   el('f-identifier').value = dec.plaintext || '';
   el('f-expiry').value = row?.expiry_date || '';
   el('f-note').value = row?.note || '';
   el('del-btn').classList.toggle('hidden', !row);
   openDialog(el('vault-dialog'));
-}
-
-async function encryptLegacyItems() {
-  const key = state.ctx?.vaultFieldKey;
-  if (!key) { toast('加密密钥未就绪，请重新登录', true); return; }
-  const targets = state.items.filter((it) => ALLOWED_CATEGORIES.has(it.category) && it.identifier && !isEncryptedField(it.identifier));
-  if (!targets.length) return;
-  const batch = [];
-  for (const it of targets) {
-    const encryptedId = await encryptVaultField(key, it.identifier);
-    batch.push({
-      id: it.id,
-      data: {
-        category: it.category,
-        member: it.member || state.ctx.member,
-        title: it.title || '',
-        identifier: encryptedId,
-        expiry_date: it.expiry_date || '',
-        note: it.note || '',
-      },
-    });
-  }
-  await domain.saveBatch(batch, {
-    busyTarget: el('encrypt-legacy-btn'),
-    message: `chore(vault): encrypt ${batch.length} legacy identifier(s)`,
-    toastText: `已加密保护 ${batch.length} 条记录`,
-  });
 }
 
 async function init() {
@@ -210,11 +127,8 @@ async function init() {
     title: 'Vault',
     parentOnly: true,
     needVaultKey: true,
-    onSync: () => domain.syncRemote(false),
-    onBeforeHide: () => {
-      state.decryptedMap.clear();
-      state.revealedIds.clear();
-    },
+    onSync: () => vaultDomain.syncRemote(false),
+    onBeforeHide: () => { vaultDomain.clearSensitive(); state.revealedIds.clear(); },
   });
   if (!state.ctx) return;
 
@@ -222,17 +136,13 @@ async function init() {
   const filterOpts = [{ value: 'all', label: '全部成员' }, ...memberOptions(state.ctx.contents, { includeFamily: false })];
   el('member-filter').innerHTML = filterOpts.map((o) => `<option value="${o.value}">${escapeHtml(o.label)}</option>`).join('');
   el('member-filter').addEventListener('change', (e) => { state.memberFilter = e.target.value; render(); });
-
-  document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
-    b.addEventListener('click', () => { state.cat = b.dataset.cat; render(); });
-  });
-  el('encrypt-legacy-btn').addEventListener('click', encryptLegacyItems);
+  document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => b.addEventListener('click', () => { state.cat = b.dataset.cat; render(); }));
+  el('encrypt-legacy-btn').addEventListener('click', () => vaultDomain.encryptLegacyItems(el('encrypt-legacy-btn')));
   el('add-btn').addEventListener('click', () => openModal(null));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('vault-dialog')));
   el('del-btn').addEventListener('click', async () => {
     if (!state.editingId || !confirm('确认删除该记录？')) return;
-    const ok = await domain.saveEvent(state.editingId, {}, { op: 'delete', busyTarget: el('vault-form') });
-    if (ok) closeDialog(el('vault-dialog'));
+    if (await vaultDomain.saveEvent(state.editingId, {}, { op: 'delete', busyTarget: el('vault-form') })) closeDialog(el('vault-dialog'));
   });
   el('vault-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -244,29 +154,17 @@ async function init() {
     let storedId = '';
     if (rawId) {
       if (!state.ctx.vaultFieldKey) { toast('加密密钥未就绪，请重新登录', true); return; }
-      try {
-        storedId = await encryptVaultField(state.ctx.vaultFieldKey, rawId);
-      } catch (err) {
-        toast(err?.message || '加密失败', true);
-        return;
-      }
+      try { storedId = await encryptVaultField(state.ctx.vaultFieldKey, rawId); }
+      catch (err) { toast(err?.message || '加密失败', true); return; }
     }
-    const ok = await domain.saveEvent(state.editingId || uid('vault'), {
-      category: cat,
-      member: el('f-member').value,
-      title,
-      identifier: storedId,
-      expiry_date: el('f-expiry').value,
-      note: el('f-note').value.trim(),
+    const ok = await vaultDomain.saveEvent(state.editingId || uid('vault'), {
+      category: cat, member: el('f-member').value, title, identifier: storedId,
+      expiry_date: el('f-expiry').value, note: el('f-note').value.trim(),
     }, { busyTarget: el('vault-form') });
     if (ok) closeDialog(el('vault-dialog'));
   });
 
-  const cached = await readCachedDomainEvents(state.ctx.store, 'vault/events');
-  state.items = replayEventsByEntity(cached, 'vault_item');
-  await refreshDecryptedCache();
-  render();
-  await domain.syncRemote(cached.length > 0);
+  await vaultDomain.loadInitial();
 }
 
 init();

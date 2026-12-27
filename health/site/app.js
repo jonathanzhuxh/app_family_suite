@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=10';
-import { createDomainController } from '/shared/suite-domain.js?v=10';
-import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=10';
+} from '/shared/suite-bootstrap.js?v=20';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=20';
+import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=20';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=10';
-import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=10';
-import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=10';
+} from '/shared/family-ui.js?v=20';
+import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=20';
+import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=20';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -44,17 +44,10 @@ function hydrate(events) {
   state.medical = replayEventsByEntity(events, 'medical').filter((r) => (r.member || 'J') === ACTIVE_MEMBER);
 }
 
-function applyLocal(ev) {
-  const arrKey = ev.entity === 'measurement' ? 'measurements' : 'medical';
-  if (ev.op === 'delete') {
-    state[arrKey] = state[arrKey].filter((x) => x.id !== ev.id);
-  } else {
-    const next = { ...ev.data, id: ev.id, updated_at: ev.updated_at, updated_by: ev.updated_by };
-    const idx = state[arrKey].findIndex((x) => x.id === ev.id);
-    if (idx >= 0) state[arrKey][idx] = next;
-    else state[arrKey].push(next);
-  }
-}
+const applyLocal = (ev) => {
+  const key = ev.entity === 'measurement' ? 'measurements' : 'medical';
+  state[key] = applyEventToList(state[key], ev);
+};
 
 const measDomain = createDomainController({
   getCtx: () => state.ctx,

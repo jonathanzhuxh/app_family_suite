@@ -1,16 +1,17 @@
 // Categories management tree view + dialog with two-level drag reorder,
 // duplicate checks, kind-flip guards, and rename-merge protection.
-import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=10';
-import { makeId } from './finance-model.js?v=10';
-import { wireTwoLevelDrag } from './drag-reorder.js?v=10';
+import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=20';
+import { makeId } from './finance-model.js?v=20';
+import { wireTwoLevelDrag } from './drag-reorder.js?v=20';
 import {
   getAllTransactions,
   getCategoryMap,
   node,
+  setFormError,
   state,
   toast,
   updateFinanceConfig,
-} from './state-sync.js?v=10';
+} from './state-sync.js?v=20';
 
 function snapshotCategoryTree(catBox) {
   return [...catBox.querySelectorAll('.cat-tree-group')].map((grp) => {
@@ -194,9 +195,7 @@ export function syncCategoryGroupSuggestions(preferredGroup = '') {
 export function openCategoryDialog(cat = null, preset = {}) {
   state.editingCategoryId = cat ? cat.id : null;
   el('categoryDialogTitle').textContent = cat ? '编辑分类' : '新增子类';
-  const errEl = el('categoryFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(el('categoryFormError'));
   el('catKind').value = cat?.kind || preset.kind || state.settingsCatKind;
   el('catKind').disabled = false;
   syncCategoryGroupSuggestions(cat?.group_name || preset.group_name || '');
@@ -210,37 +209,26 @@ export function openCategoryDialog(cat = null, preset = {}) {
 export async function saveCategoryForm(e) {
   e.preventDefault();
   const errEl = el('categoryFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(errEl);
 
   const groupName = el('catGroupName').value.trim();
   const name = el('catName').value.trim();
   const kind = el('catKind').value;
-  if (!groupName || !name) {
-    errEl.textContent = '请填写所属大类和二级分类名称。';
-    errEl.classList.remove('hidden');
-    return;
-  }
+  if (!groupName || !name) return setFormError(errEl, '请填写所属大类和二级分类名称。');
 
   const existingCat = state.editingCategoryId ? getCategoryMap().get(state.editingCategoryId) : null;
   if (existingCat && existingCat.kind !== kind) {
     const usedTx = getAllTransactions().filter((t) => t.category_id === existingCat.id).length;
     const usedRec = (state.config.recurring || []).filter((r) => r.category_id === existingCat.id).length;
     if (usedTx > 0 || usedRec > 0) {
-      errEl.textContent = `该分类已关联 ${usedTx} 笔流水、${usedRec} 个模板，不能切换收支方向。`;
-      errEl.classList.remove('hidden');
-      return;
+      return setFormError(errEl, `该分类已关联 ${usedTx} 笔流水、${usedRec} 个模板，不能切换收支方向。`);
     }
   }
 
   const dup = (state.config.categories || []).find(
     (c) => c.id !== state.editingCategoryId && c.kind === kind && c.group_name === groupName && c.name === name,
   );
-  if (dup) {
-    errEl.textContent = `「${groupName} / ${name}」已存在，请勿重复创建。`;
-    errEl.classList.remove('hidden');
-    return;
-  }
+  if (dup) return setFormError(errEl, `「${groupName} / ${name}」已存在，请勿重复创建。`);
 
   const sameKindCats = (state.config.categories || []).filter((c) => c.kind === kind);
   const sameGroupCats = sameKindCats.filter((c) => c.group_name === groupName);
@@ -278,20 +266,15 @@ export async function deleteCategory() {
   const id = state.editingCategoryId;
   const cat = getCategoryMap().get(id);
   const errEl = el('categoryFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(errEl);
 
   const txCount = getAllTransactions().filter((t) => t.category_id === id).length;
   if (txCount > 0) {
-    errEl.textContent = `该分类已有 ${txCount} 笔历史流水，为保护账本完整无法直接删除；请勾选上方「归档该分类」。`;
-    errEl.classList.remove('hidden');
-    return;
+    return setFormError(errEl, `该分类已有 ${txCount} 笔历史流水，为保护账本完整无法直接删除；请勾选上方「归档该分类」。`);
   }
   const recCount = (state.config.recurring || []).filter((r) => r.category_id === id).length;
   if (recCount > 0) {
-    errEl.textContent = `该分类仍被 ${recCount} 个记账模板引用，请先修改或删除相关模板。`;
-    errEl.classList.remove('hidden');
-    return;
+    return setFormError(errEl, `该分类仍被 ${recCount} 个记账模板引用，请先修改或删除相关模板。`);
   }
 
   if (!confirm(`确认永久删除分类「${cat ? `${cat.group_name} / ${cat.name}` : id}」？`)) return;

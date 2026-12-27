@@ -1,7 +1,7 @@
-// Shared family GitHub PAT manager strictly scoped to jonathanzhuxh/meta_family.
+// Shared family GitHub PAT manager strictly scoped to the private family data repo.
 // Encrypted under an HKDF key derived from the Family Suite vault rawKey (completely isolated from /private/).
 
-import { decode, encode } from './vault.js?v=10';
+import { decode, encode } from './vault.js?v=20';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -106,12 +106,12 @@ export async function verifyFamilyRepoAccess(pat) {
   });
   if (res.status === 401) throw new Error('Token 无效或已过期，请检查 Fine-Grained PAT。');
   if (res.status === 403 || res.status === 404) {
-    throw new Error(`该 Token 无权访问私有仓库 ${FAMILY_OWNER}/${FAMILY_REPO}。请确认已勾选 Contents: Read and write。`);
+    throw new Error('该 Token 无权访问家庭私有数据仓库。请确认已勾选 Contents: Read and write。');
   }
   if (!res.ok) throw new Error(`验证失败（HTTP ${res.status}）。`);
   const data = await res.json();
   if (data.permissions && data.permissions.push === false) {
-    throw new Error(`该 Token 对 ${FAMILY_REPO} 仅有只读权限，请勾选 Contents: Read and write。`);
+    throw new Error('该 Token 对家庭私有数据仓库仅有只读权限，请勾选 Contents: Read and write。');
   }
   return true;
 }
@@ -154,7 +154,7 @@ export async function saveFamilyWriteToken(tokenKey, pat) {
   writeStore(JSON.stringify(box));
 
   // Optional auto-publish to app_family_suite/write-token.enc.json if PAT includes site repo write.
-  // If PAT is strictly meta_family-only (recommended minimum privilege), user simply uploads write-token.enc.json once.
+  // If PAT is scoped strictly to the family data repo (recommended minimum privilege), user simply uploads write-token.enc.json once.
   let shared = false;
   try {
     const apiUrl = `https://api.github.com/repos/${FAMILY_OWNER}/${SITE_REPO}/contents/${FAMILY_TOKEN_REPO_PATH}`;

@@ -1,10 +1,10 @@
 import {
   bootstrapSuiteModule, displayMemberName, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=10';
-import { createDomainController } from '/shared/suite-domain.js?v=10';
+} from '/shared/suite-bootstrap.js?v=20';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=20';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=10';
+} from '/shared/family-ui.js?v=20';
 
 const toast = createToastController('toast');
 const state = { ctx: null, entries: [], editingId: null };
@@ -13,17 +13,6 @@ function canEditEntry(row) {
   if (!state.ctx) return false;
   if (!state.ctx.isChild) return true;
   return (row?.created_by || row?.updated_by) === state.ctx.member;
-}
-
-function applyEventLocal(ev) {
-  if (ev.op === 'delete') {
-    state.entries = state.entries.filter((x) => x.id !== ev.id);
-  } else {
-    const next = { ...ev.data, id: ev.id, updated_at: ev.updated_at, updated_by: ev.updated_by };
-    const idx = state.entries.findIndex((x) => x.id === ev.id);
-    if (idx >= 0) state.entries[idx] = next;
-    else state.entries.push(next);
-  }
 }
 
 const domain = createDomainController({
@@ -38,7 +27,7 @@ const domain = createDomainController({
     render();
   },
   onWriteSuccess: (ev) => {
-    applyEventLocal(ev);
+    state.entries = applyEventToList(state.entries, ev);
     render();
   },
 });

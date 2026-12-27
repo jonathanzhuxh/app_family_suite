@@ -1,6 +1,6 @@
 // Account & Budget modal dialogs (minor units, currency lock, explicit FX rate
 // prompt for new currencies, backdated 23:59 calibration, safe default->month override).
-import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=10';
+import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=20';
 import {
   formatMajorInput,
   ledgerShardPath,
@@ -10,7 +10,7 @@ import {
   stepForCurrency,
   toMinor,
   todayIsoDate,
-} from './finance-model.js?v=10';
+} from './finance-model.js?v=20';
 import {
   getAccountBalances,
   getAccountMap,
@@ -19,12 +19,13 @@ import {
   getFxScaleMap,
   populateMemberSelect,
   rehydrateDb,
+  setFormError,
   setSyncStatus,
   state,
   toast,
   triggerRenderAll,
   updateFinanceConfig,
-} from './state-sync.js?v=10';
+} from './state-sync.js?v=20';
 
 const COMMON_CURRENCIES = [
   ['SGD', 'SGD · 新加坡元'],
@@ -42,9 +43,7 @@ export function openAccountDialog(acc = null, balanceInfo = null) {
   state.editingAccountBalanceMinor = resolvedBalMinor;
 
   el('accountDialogTitle').textContent = acc ? '编辑账户与余额' : '新增账户';
-  const errEl = el('accountFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(el('accountFormError'));
   el('accName').value = acc?.name || '';
   populateMemberSelect(el('accOwner'));
   el('accOwner').value = acc?.owner === 'S' ? 'S' : (acc?.owner === 'Z' ? 'Z' : state.member);
@@ -92,24 +91,15 @@ export function openAccountDialog(acc = null, balanceInfo = null) {
 export async function saveAccountForm(e) {
   e.preventDefault();
   const errEl = el('accountFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(errEl);
   const name = el('accName').value.trim();
   const currency = el('accCurrency').value.trim().toUpperCase();
-  if (!name || !currency) {
-    errEl.textContent = '请填写账户名称和币种。';
-    errEl.classList.remove('hidden');
-    return;
-  }
+  if (!name || !currency) return setFormError(errEl, '请填写账户名称和币种。');
 
   const dup = (state.config.accounts || []).find(
     (a) => a.id !== state.editingAccountId && !Number(a.archived) && a.name.trim() === name,
   );
-  if (dup) {
-    errEl.textContent = `已存在同名账户「${name}」，请勿重复创建。`;
-    errEl.classList.remove('hidden');
-    return;
-  }
+  if (dup) return setFormError(errEl, `已存在同名账户「${name}」，请勿重复创建。`);
 
   const fxMap = getFxMap();
   const fxScaleMap = getFxScaleMap();
@@ -119,9 +109,7 @@ export async function saveAccountForm(e) {
     if (rawRate === null) return;
     newFxRate = Number(rawRate);
     if (!Number.isFinite(newFxRate) || newFxRate < 0.000001) {
-      errEl.textContent = '汇率无效，请输入大于 0 的数字。';
-      errEl.classList.remove('hidden');
-      return;
+      return setFormError(errEl, '汇率无效，请输入大于 0 的数字。');
     }
   }
 
@@ -129,11 +117,7 @@ export async function saveAccountForm(e) {
   let targetBalanceMinor = null;
   if (rawBalText !== '') {
     const balMajor = Number(rawBalText);
-    if (!Number.isFinite(balMajor)) {
-      errEl.textContent = '请输入有效的余额数字。';
-      errEl.classList.remove('hidden');
-      return;
-    }
+    if (!Number.isFinite(balMajor)) return setFormError(errEl, '请输入有效的余额数字。');
     targetBalanceMinor = toMinor(balMajor, currency, fxScaleMap);
   }
 
@@ -237,20 +221,15 @@ export async function deleteAccount() {
   const id = state.editingAccountId;
   const acc = getAccountMap().get(id);
   const errEl = el('accountFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(errEl);
 
   const linkedTxCount = getAllTransactions().filter((t) => t.account_id === id || t.to_account_id === id).length;
   if (linkedTxCount > 0) {
-    errEl.textContent = `该账户已有 ${linkedTxCount} 笔关联流水或余额记录，无法直接删除；请勾选上方「归档该账户」。`;
-    errEl.classList.remove('hidden');
-    return;
+    return setFormError(errEl, `该账户已有 ${linkedTxCount} 笔关联流水或余额记录，无法直接删除；请勾选上方「归档该账户」。`);
   }
   const linkedRec = (state.config.recurring || []).filter((r) => r.account_id === id || r.to_account_id === id);
   if (linkedRec.length > 0) {
-    errEl.textContent = `该账户仍被 ${linkedRec.length} 个记账模板引用，请先在「模板设置」中修改或删除相关模板。`;
-    errEl.classList.remove('hidden');
-    return;
+    return setFormError(errEl, `该账户仍被 ${linkedRec.length} 个记账模板引用，请先在「模板设置」中修改或删除相关模板。`);
   }
 
   if (!confirm(`确认永久删除账户「${acc?.name || id}」？`)) return;
@@ -287,9 +266,7 @@ export function syncBudgetScopeUi() {
 export function openBudgetDialog(budget = null) {
   state.editingBudgetId = budget ? budget.id : null;
   el('budgetDialogTitle').textContent = budget ? '编辑月度预算' : '设置月度预算';
-  const errEl = el('budgetFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(el('budgetFormError'));
   el('budgetDeleteBtn').classList.toggle('hidden', !budget);
   el('budgetYearMonthMode').value = budget && budget.year_month !== 'default' ? 'month' : 'default';
   el('budgetScopeType').value = budget?.scope_type || 'total';
@@ -302,14 +279,11 @@ export function openBudgetDialog(budget = null) {
 export async function saveBudgetForm(e) {
   e.preventDefault();
   const errEl = el('budgetFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(errEl);
 
   const amountMajor = Number(el('budgetAmount').value);
   if (!Number.isFinite(amountMajor) || amountMajor <= 0) {
-    errEl.textContent = '请输入大于 0 的预算金额。';
-    errEl.classList.remove('hidden');
-    return;
+    return setFormError(errEl, '请输入大于 0 的预算金额。');
   }
   const scopeType = el('budgetScopeType').value;
   const scopeKey = scopeType === 'total' ? 'all' : el('budgetScopeKey').value;

@@ -10,7 +10,8 @@ import {
   fromMinor,
   minorScaleFor,
   toMinor,
-} from '/shared/family-enums.js?v=10';
+} from '/shared/family-enums.js?v=20';
+import { nowTimeHm, todayIso } from '/shared/family-ui.js?v=20';
 
 export {
   ACCOUNT_TYPE_SHORT,
@@ -20,7 +21,9 @@ export {
   formatMinorMoney,
   fromMinor,
   minorScaleFor,
+  nowTimeHm,
   toMinor,
+  todayIso as todayIsoDate,
 };
 
 export const ACCOUNT_TYPES = Object.freeze(
@@ -32,19 +35,8 @@ export const ACCOUNT_TYPES = Object.freeze(
 
 export const ACCOUNT_TYPE_MAP = new Map(ACCOUNT_TYPES.map((t) => [t.key, t.label]));
 
-export function todayIsoDate(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 export function getCurrentYm(date = new Date()) {
-  return todayIsoDate(date).slice(0, 7);
-}
-
-export function nowTimeHm(date = new Date()) {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return todayIso(date).slice(0, 7);
 }
 
 export function shiftYearMonth(ym, deltaMonths) {

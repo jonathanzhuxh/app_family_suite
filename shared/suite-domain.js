@@ -1,9 +1,9 @@
 /**
- * Shared domain CRUD/sync helper for Family Suite modules.
- * Eliminates duplicated sync/upsert boilerplate, strips replay metadata before writing ev.data,
- * prevents double-submits, and keeps modals open on failure so user input is never lost.
+ * Shared domain CRUD/sync, local event replay, and encrypted vault domain helpers.
  */
-import { nowTimeHm } from './family-ui.js?v=10';
+import { nowTimeHm } from './family-ui.js?v=20';
+import { readCachedDomainEvents, replayEventsByEntity } from './suite-bootstrap.js?v=20';
+import { decryptVaultField, encryptVaultField, isEncryptedField } from './vault-crypto.js?v=20';
 
 const META_KEYS = new Set(['id', 'entity', 'updated_at', 'updated_by', '_source', '_line']);
 
@@ -15,14 +15,23 @@ export function stripEventMeta(row) {
   return clean;
 }
 
+export function applyEventToList(list, ev, filter = null) {
+  if (ev.op === 'delete') return list.filter((x) => x.id !== ev.id);
+  const next = { ...ev.data, id: ev.id, updated_at: ev.updated_at, updated_by: ev.updated_by };
+  if (filter && !filter(next)) return list.filter((x) => x.id !== ev.id);
+  const idx = list.findIndex((x) => x.id === ev.id);
+  if (idx < 0) return [...list, next];
+  const copy = [...list];
+  copy[idx] = next;
+  return copy;
+}
+
 export function setFormBusy(formOrBtn, busy) {
   if (!formOrBtn) return;
   const targets = formOrBtn.matches?.('button,input,select,textarea')
     ? [formOrBtn]
     : [...formOrBtn.querySelectorAll('button, input, select, textarea')];
-  for (const el of targets) {
-    el.disabled = Boolean(busy);
-  }
+  for (const node of targets) node.disabled = Boolean(busy);
 }
 
 export function createDomainController({
@@ -40,8 +49,8 @@ export function createDomainController({
   async function syncRemote(silent = false) {
     const ctx = getCtx();
     if (!ctx) return false;
-    const { store, setSyncStatus } = ctx;
-    if (!ctx.hasToken) {
+    const { store, setSyncStatus, hasToken } = ctx;
+    if (!hasToken) {
       setSyncStatus('idle', '未连接同步令牌');
       if (!silent) toast('尚未配置同步令牌，请前往系统管理「数据同步」配置', true);
       return false;
@@ -60,39 +69,25 @@ export function createDomainController({
     }
   }
 
-  async function saveEvent(id, data, { op = 'upsert', busyTarget = null, silentToast = false } = {}) {
+  async function writeShard(events, busyTarget, message, onOk, okToast) {
     if (inflight) return false;
     const ctx = getCtx();
     if (!ctx) return false;
-    const { store, member, setSyncStatus, hasToken } = ctx;
-    if (!hasToken) {
+    if (!ctx.hasToken) {
       toast('尚未配置同步令牌，无法保存更改，请前往「数据同步」设置', true);
       return false;
     }
     inflight = true;
     setFormBusy(busyTarget, true);
-    setSyncStatus('syncing', '保存中…');
-    const cleanData = op === 'delete' ? {} : stripEventMeta(data);
-    const ev = {
-      entity,
-      id,
-      op,
-      updated_at: new Date().toISOString(),
-      updated_by: member,
-      data: cleanData,
-    };
+    ctx.setSyncStatus('syncing', '保存中…');
     try {
-      await store.upsertShardEvents(
-        `${dirPrefix}/${shardPrefix}.${member}.jsonl`,
-        [ev],
-        `chore(${shardPrefix}): ${op} ${id}`,
-      );
-      await onWriteSuccess(ev);
-      setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
-      if (!silentToast) toast(op === 'delete' ? '已删除' : '已保存');
+      await ctx.store.upsertShardEvents(`${dirPrefix}/${shardPrefix}.${ctx.member}.jsonl`, events, message);
+      await onOk();
+      ctx.setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
+      if (okToast) toast(okToast);
       return true;
     } catch (err) {
-      setSyncStatus('error', '保存失败');
+      ctx.setSyncStatus('error', '保存失败');
       toast(err?.message || '保存失败，请重试', true);
       return false;
     } finally {
@@ -101,49 +96,128 @@ export function createDomainController({
     }
   }
 
-  async function saveBatch(items, { busyTarget = null, message = `chore(${shardPrefix}): batch upsert`, toastText = '已批量保存' } = {}) {
-    if (inflight) return false;
+  function saveEvent(id, data, { op = 'upsert', busyTarget = null, silentToast = false } = {}) {
     const ctx = getCtx();
-    if (!ctx) return false;
-    const { store, member, setSyncStatus, hasToken } = ctx;
-    if (!hasToken) {
-      toast('尚未配置同步令牌，无法保存更改，请前往「数据同步」设置', true);
-      return false;
-    }
-    if (!items.length) return true;
-    inflight = true;
-    setFormBusy(busyTarget, true);
-    setSyncStatus('syncing', '保存中…');
+    if (!ctx) return Promise.resolve(false);
+    const ev = {
+      entity,
+      id,
+      op,
+      updated_at: new Date().toISOString(),
+      updated_by: ctx.member,
+      data: op === 'delete' ? {} : stripEventMeta(data),
+    };
+    return writeShard(
+      [ev],
+      busyTarget,
+      `chore(${shardPrefix}): ${op} ${id}`,
+      () => onWriteSuccess(ev),
+      silentToast ? '' : (op === 'delete' ? '已删除' : '已保存'),
+    );
+  }
+
+  function saveBatch(items, { busyTarget = null, message = `chore(${shardPrefix}): batch upsert`, toastText = '已批量保存' } = {}) {
+    const ctx = getCtx();
+    if (!ctx) return Promise.resolve(false);
+    if (!items.length) return Promise.resolve(true);
     const now = new Date().toISOString();
     const events = items.map((item) => ({
       entity: item.entity || entity,
       id: item.id,
       op: item.op || 'upsert',
       updated_at: now,
-      updated_by: member,
+      updated_by: ctx.member,
       data: item.op === 'delete' ? {} : stripEventMeta(item.data),
     }));
-    try {
-      await store.upsertShardEvents(
-        `${dirPrefix}/${shardPrefix}.${member}.jsonl`,
-        events,
-        message,
-      );
-      for (const ev of events) {
-        await onWriteSuccess(ev);
-      }
-      setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
-      if (toastText) toast(toastText);
-      return true;
-    } catch (err) {
-      setSyncStatus('error', '保存失败');
-      toast(err?.message || '保存失败，请重试', true);
-      return false;
-    } finally {
-      inflight = false;
-      setFormBusy(busyTarget, false);
-    }
+    return writeShard(
+      events,
+      busyTarget,
+      message,
+      async () => {
+        for (const ev of events) await onWriteSuccess(ev);
+      },
+      toastText,
+    );
   }
 
   return { syncRemote, saveEvent, saveBatch };
+}
+
+export function createVaultDomain({
+  getCtx,
+  itemFilter,
+  label,
+  toast,
+  onRender,
+  onDelete = null,
+  legacyToast = (n) => `已加密保护 ${n} 条记录`,
+  buildLegacyData,
+}) {
+  const vaultState = { items: [], decryptedMap: new Map() };
+
+  async function refreshDecrypted() {
+    const key = getCtx()?.vaultFieldKey || null;
+    const map = new Map();
+    for (const it of vaultState.items) {
+      map.set(it.id, it.identifier ? await decryptVaultField(key, it.identifier) : { plaintext: '', encrypted: false });
+    }
+    vaultState.decryptedMap = map;
+  }
+
+  const domain = createDomainController({
+    getCtx,
+    dirPrefix: 'vault/events',
+    shardPrefix: 'vault',
+    entity: 'vault_item',
+    label,
+    toast,
+    onSyncSuccess: async (evs) => {
+      vaultState.items = replayEventsByEntity(evs, 'vault_item').filter(itemFilter);
+      await refreshDecrypted();
+      onRender();
+    },
+    onWriteSuccess: async (ev) => {
+      if (ev.op === 'delete') {
+        vaultState.decryptedMap.delete(ev.id);
+        onDelete?.(ev.id);
+      }
+      vaultState.items = applyEventToList(vaultState.items, ev, itemFilter);
+      await refreshDecrypted();
+      onRender();
+    },
+  });
+
+  async function encryptLegacyItems(busyTarget) {
+    const ctx = getCtx();
+    if (!ctx?.vaultFieldKey) { toast('加密密钥未就绪，请重新登录', true); return; }
+    const targets = vaultState.items.filter((it) => it.identifier && !isEncryptedField(it.identifier));
+    if (!targets.length) return;
+    const batch = [];
+    for (const it of targets) {
+      const encryptedId = await encryptVaultField(ctx.vaultFieldKey, it.identifier);
+      batch.push({ id: it.id, data: buildLegacyData(it, encryptedId, ctx.member) });
+    }
+    await domain.saveBatch(batch, {
+      busyTarget,
+      message: `chore(vault): encrypt ${batch.length} legacy item(s)`,
+      toastText: legacyToast(batch.length),
+    });
+  }
+
+  async function loadInitial() {
+    const cached = await readCachedDomainEvents(getCtx().store, 'vault/events');
+    vaultState.items = replayEventsByEntity(cached, 'vault_item').filter(itemFilter);
+    await refreshDecrypted();
+    onRender();
+    await domain.syncRemote(cached.length > 0);
+  }
+
+  return {
+    vaultState,
+    saveEvent: domain.saveEvent,
+    syncRemote: domain.syncRemote,
+    encryptLegacyItems,
+    loadInitial,
+    clearSensitive: () => vaultState.decryptedMap.clear(),
+  };
 }

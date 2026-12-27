@@ -1,5 +1,5 @@
 // Templates management view & dialog (amount_minor / to_amount_minor).
-import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=10';
+import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=20';
 import {
   TX_KIND_LABELS,
   formatMajorInput,
@@ -7,12 +7,11 @@ import {
   makeId,
   stepForCurrency,
   toMinor,
-} from './finance-model.js?v=10';
-import { wireTwoLevelDrag } from './drag-reorder.js?v=10';
+} from './finance-model.js?v=20';
+import { wireTwoLevelDrag } from './drag-reorder.js?v=20';
 import {
   UNGROUPED_TEMPLATE_KEY,
   applyAccountFiltersFor,
-  formatAccountOption,
   getAccountMap,
   getCategoryMap,
   getFxScaleMap,
@@ -21,10 +20,12 @@ import {
   populateCascadingCategories,
   populateFilteredAccounts,
   populateMemberSelect,
+  populateToAccountSelect,
+  setFormError,
   state,
   toast,
   updateFinanceConfig,
-} from './state-sync.js?v=10';
+} from './state-sync.js?v=20';
 
 let onUseTemplate = null;
 export function setTemplatesUseHandler(fn) {
@@ -429,8 +430,7 @@ export function openRecurringDialog(rec = null) {
   state.editingRecurringId = rec ? rec.id : null;
   el('recurringDialogTitle').textContent = rec ? '编辑记账模板' : '新增记账模板';
   const errEl = el('recurringFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(errEl);
   el('recDeleteBtn').classList.toggle('hidden', !rec);
 
   populateMemberSelect(el('recMemberFilter'), { includeAll: true });
@@ -439,8 +439,6 @@ export function openRecurringDialog(rec = null) {
     .filter((a) => !Number(a.archived) || (rec && (a.id === rec.account_id || a.id === rec.to_account_id)))
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   const toSel = el('recToAccount');
-  toSel.textContent = '';
-  for (const a of accs) toSel.appendChild(new Option(formatAccountOption(a), a.id));
 
   applyAccountFiltersFor(
     el('recMemberFilter'),
@@ -464,10 +462,7 @@ export function openRecurringDialog(rec = null) {
     : (state.templateGroupFilter !== 'all' && state.templateGroupFilter !== UNGROUPED_TEMPLATE_KEY ? state.templateGroupFilter : '');
   recGroupSel.value = tplGroups.includes(defaultGroup) ? defaultGroup : '';
 
-  const selectedRecAcc = el('recAccount').value;
-  if (rec?.to_account_id) toSel.value = rec.to_account_id;
-  else if (accs.length > 1) toSel.value = accs.find((a) => a.id !== selectedRecAcc)?.id || accs[0].id;
-  else toSel.value = accs[0]?.id || '';
+  populateToAccountSelect(toSel, accs, rec?.to_account_id || '', el('recAccount').value);
 
   syncRecurringFormUi(rec?.category_id || '');
   const fxScaleMap = getFxScaleMap();
@@ -483,26 +478,19 @@ export function openRecurringDialog(rec = null) {
 export async function saveRecurringForm(e) {
   e.preventDefault();
   const errEl = el('recurringFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(errEl);
 
   const name = el('recName').value.trim();
   const rawAmt = el('recAmount').value.trim();
   const amountMajor = rawAmt === '' ? 0 : Number(rawAmt);
   if (!name || !Number.isFinite(amountMajor) || amountMajor < 0) {
-    errEl.textContent = '请填写模板名称和有效的非负金额（可填 0）。';
-    errEl.classList.remove('hidden');
-    return;
+    return setFormError(errEl, '请填写模板名称和有效的非负金额（可填 0）。');
   }
 
   const kind = el('recKind').value;
   const accountId = el('recAccount').value;
   const acc = getAccountMap().get(accountId);
-  if (!accountId || !acc) {
-    errEl.textContent = '请选择有效账户。';
-    errEl.classList.remove('hidden');
-    return;
-  }
+  if (!accountId || !acc) return setFormError(errEl, '请选择有效账户。');
 
   const fxScaleMap = getFxScaleMap();
   const fromCur = String(acc.currency || 'SGD').toUpperCase();
@@ -513,28 +501,20 @@ export async function saveRecurringForm(e) {
 
   if (kind === 'transfer') {
     if (!toAccountId || toAccountId === accountId) {
-      errEl.textContent = '转账模板的转入账户必须与转出账户不同。';
-      errEl.classList.remove('hidden');
-      return;
+      return setFormError(errEl, '转账模板的转入账户必须与转出账户不同。');
     }
     const rawTo = el('recToAmount').value.trim();
     if (rawTo !== '') {
       const toMajor = Number(rawTo);
       if (!Number.isFinite(toMajor) || toMajor < 0) {
-        errEl.textContent = '转入金额须为有效的非负数字。';
-        errEl.classList.remove('hidden');
-        return;
+        return setFormError(errEl, '转入金额须为有效的非负数字。');
       }
       toAmountMinor = toMinor(toMajor, toCur, fxScaleMap);
     }
   }
 
   const categoryId = kind === 'transfer' ? null : (el('recCategory').value || null);
-  if (kind !== 'transfer' && !categoryId) {
-    errEl.textContent = '请选择一个二级分类。';
-    errEl.classList.remove('hidden');
-    return;
-  }
+  if (kind !== 'transfer' && !categoryId) return setFormError(errEl, '请选择一个二级分类。');
 
   const existingIdx = (state.config.recurring || []).findIndex((r) => r.id === state.editingRecurringId);
   const sortOrder = existingIdx >= 0

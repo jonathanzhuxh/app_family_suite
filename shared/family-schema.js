@@ -1,6 +1,6 @@
 /**
  * Canonical SQLite v2 DDL for app_family_suite.
- * Mirrors meta_family/schema.sql 100% — consumed by both shared/family-db.js and shared/family-export.js.
+ * Mirrors family SQLite schema 100% — consumed by both shared/family-db.js and shared/family-export.js.
  */
 
 export const FINANCE_SCHEMA_SQL = `
@@ -304,27 +304,6 @@ CREATE TABLE IF NOT EXISTS vault_items (
   updated_by TEXT NOT NULL DEFAULT 'Z' CHECK (updated_by IN ('Z', 'S', 'J'))
 );
 CREATE INDEX IF NOT EXISTS idx_vault_cat_expiry ON vault_items(category, expiry_date);
-`,
-  orbit: `
-CREATE TABLE IF NOT EXISTS orbit_education_meta (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL,
-  updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J'))
-);
-CREATE TABLE IF NOT EXISTS orbit_schools (
-  id TEXT PRIMARY KEY,
-  city TEXT NOT NULL CHECK (city IN ('sg', 'sh')),
-  name TEXT NOT NULL,
-  school_type TEXT NOT NULL CHECK (school_type IN ('public', 'zoned_public', 'private', 'preschool', 'other')),
-  stage TEXT NOT NULL DEFAULT '',
-  area TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL CHECK (status IN ('enrolled', 'guaranteed', 'researching', 'backup', 'dropped')),
-  note TEXT NOT NULL DEFAULT '',
-  updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J'))
-);
-CREATE INDEX IF NOT EXISTS idx_orbit_schools_city ON orbit_schools(city, status);
 `,
   weather: `
 CREATE TABLE IF NOT EXISTS weather_events (

@@ -64,8 +64,13 @@ export function createToastController(elementId = 'toast') {
 export function openDialog(dialog) {
   if (!dialog) return;
   if (!dialog.dataset.backdropBound) {
+    let downOnBackdrop = false;
+    dialog.addEventListener('pointerdown', (e) => {
+      downOnBackdrop = e.target === dialog;
+    });
     dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) closeDialog(dialog);
+      if (downOnBackdrop && e.target === dialog) closeDialog(dialog);
+      downOnBackdrop = false;
     });
     dialog.dataset.backdropBound = '1';
   }

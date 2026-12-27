@@ -1,5 +1,5 @@
 // Quick-entry / Edit transaction / Edit or Delete balance_update dialog.
-import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=10';
+import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=20';
 import {
   TX_KIND_LABELS,
   convertMinorRaw,
@@ -11,12 +11,11 @@ import {
   stepForCurrency,
   toMinor,
   todayIsoDate,
-} from './finance-model.js?v=10';
+} from './finance-model.js?v=20';
 import {
   UNGROUPED_TEMPLATE_KEY,
   applyAccountFiltersFor,
   evictQueuedTx,
-  formatAccountOption,
   getAccountMap,
   getAllTransactions,
   getCategoryMap,
@@ -27,14 +26,16 @@ import {
   populateCascadingCategories,
   populateFilteredAccounts,
   populateMemberSelect,
+  populateToAccountSelect,
   queueTxShardFlush,
   rehydrateDb,
+  setFormError,
   setSyncStatus,
   state,
   toast,
   triggerRenderAll,
   triggerSwitchTab,
-} from './state-sync.js?v=10';
+} from './state-sync.js?v=20';
 
 function getCurrentDefaultExpensePref() {
   const raw = state.config?.meta?.default_expense_prefs?.[state.member];
@@ -258,8 +259,7 @@ export function openTxDialog(tx = null, preset = {}) {
     ? '编辑余额校准'
     : (tx ? '编辑流水' : (preset.templateName ? `模板记账 · ${preset.templateName}` : '记一笔'));
   const errEl = el('txFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
+  setFormError(errEl);
   el('txDeleteBtn').classList.toggle('hidden', !tx);
   el('txSaveContinueBtn').classList.toggle('hidden', Boolean(tx));
   el('txTemplateTab').classList.toggle('hidden', Boolean(tx));
@@ -271,9 +271,6 @@ export function openTxDialog(tx = null, preset = {}) {
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
 
   const toAccSel = el('txToAccount');
-  toAccSel.textContent = '';
-  for (const a of activeAccounts) toAccSel.appendChild(new Option(formatAccountOption(a), a.id));
-
   const targetAccId = preset.accountId || tx?.account_id || pref?.account_id || '';
   const targetCatId = tx?.category_id || preset.categoryId || pref?.category_id || '';
   const fallbackMember = (tx?.created_by === 'Z' || tx?.created_by === 'S') ? tx.created_by : state.member;
@@ -288,11 +285,7 @@ export function openTxDialog(tx = null, preset = {}) {
   el('txAccount').disabled = isBalanceUpdate;
 
   const selectedAccId = el('txAccount').value;
-  if (tx?.to_account_id) toAccSel.value = tx.to_account_id;
-  else if (preset.toAccountId) toAccSel.value = preset.toAccountId;
-  else if (activeAccounts.length > 1) {
-    toAccSel.value = activeAccounts.find((a) => a.id !== selectedAccId)?.id || activeAccounts[0].id;
-  }
+  populateToAccountSelect(toAccSel, activeAccounts, tx?.to_account_id || preset.toAccountId || '', selectedAccId);
 
   const fxScaleMap = getFxScaleMap();
   const fromCur = getAccountMap().get(selectedAccId)?.currency || tx?.currency || 'SGD';
@@ -336,20 +329,13 @@ function renderQuickNoteChips() {
 
 export async function saveTransaction({ keepOpen = false } = {}) {
   const errEl = el('txFormError');
-  errEl.textContent = '';
-  errEl.classList.add('hidden');
-  if (!state.ctx?.hasToken) {
-    errEl.textContent = '尚未配置同步令牌，无法保存流水。';
-    errEl.classList.remove('hidden');
-    return;
-  }
+  setFormError(errEl);
+  if (!state.ctx?.hasToken) return setFormError(errEl, '尚未配置同步令牌，无法保存流水。');
 
   const isBalanceUpdate = state.txKind === 'balance_update';
   const rawAmount = Number(el('txAmount').value);
   if (!Number.isFinite(rawAmount) || (!isBalanceUpdate && rawAmount <= 0)) {
-    errEl.textContent = isBalanceUpdate ? '请输入有效的余额数字。' : '请输入大于 0 的金额。';
-    errEl.classList.remove('hidden');
-    return;
+    return setFormError(errEl, isBalanceUpdate ? '请输入有效的余额数字。' : '请输入大于 0 的金额。');
   }
 
   const accMap = getAccountMap();
@@ -357,11 +343,7 @@ export async function saveTransaction({ keepOpen = false } = {}) {
   const fxMap = getFxMap();
   const accountId = el('txAccount').value;
   const fromAcc = accMap.get(accountId);
-  if (!fromAcc) {
-    errEl.textContent = '请选择有效账户。';
-    errEl.classList.remove('hidden');
-    return;
-  }
+  if (!fromAcc) return setFormError(errEl, '请选择有效账户。');
   const currencyCode = String(fromAcc.currency || 'SGD').toUpperCase();
   const amountMinor = toMinor(rawAmount, currencyCode, fxScaleMap);
 
@@ -371,18 +353,14 @@ export async function saveTransaction({ keepOpen = false } = {}) {
   if (state.txKind === 'transfer') {
     toAccountId = el('txToAccount').value;
     if (!toAccountId || toAccountId === accountId) {
-      errEl.textContent = '转账的转入账户必须与转出账户不同。';
-      errEl.classList.remove('hidden');
-      return;
+      return setFormError(errEl, '转账的转入账户必须与转出账户不同。');
     }
     const toAcc = accMap.get(toAccountId);
     toCurrency = String(toAcc?.currency || currencyCode).toUpperCase();
     if (toCurrency !== currencyCode) {
       const rawTo = Number(el('txToAmount').value || el('txToAmount').placeholder);
       if (!Number.isFinite(rawTo) || rawTo <= 0) {
-        errEl.textContent = '跨币种转账请填写有效的转入金额。';
-        errEl.classList.remove('hidden');
-        return;
+        return setFormError(errEl, '跨币种转账请填写有效的转入金额。');
       }
       toAmountMinor = toMinor(rawTo, toCurrency, fxScaleMap);
     } else {
@@ -393,11 +371,7 @@ export async function saveTransaction({ keepOpen = false } = {}) {
   let categoryId = null;
   if (state.txKind === 'expense' || state.txKind === 'income') {
     categoryId = el('txCategoryId').value;
-    if (!categoryId) {
-      errEl.textContent = '请选择一个分类。';
-      errEl.classList.remove('hidden');
-      return;
-    }
+    if (!categoryId) return setFormError(errEl, '请选择一个分类。');
   }
 
   const txDate = el('txDate').value || todayIsoDate();
@@ -414,9 +388,7 @@ export async function saveTransaction({ keepOpen = false } = {}) {
     ? existingRate
     : fxMap.get(currencyCode);
   if (!Number.isFinite(fxRate) || fxRate <= 0) {
-    errEl.textContent = `缺少币种 ${currencyCode} 的汇率，请先前往「其他设置」补充。`;
-    errEl.classList.remove('hidden');
-    return;
+    return setFormError(errEl, `缺少币种 ${currencyCode} 的汇率，请先前往「其他设置」补充。`);
   }
 
   const includeFlags = (state.txKind === 'transfer' || isBalanceUpdate)

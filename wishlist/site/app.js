@@ -1,26 +1,15 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=10';
-import { createDomainController } from '/shared/suite-domain.js?v=10';
-import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=10';
+} from '/shared/suite-bootstrap.js?v=20';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=20';
+import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=20';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=10';
+} from '/shared/family-ui.js?v=20';
 
 const toast = createToastController('toast');
 const state = { ctx: null, items: [], cat: 'all', showDone: false, editingId: null };
-
-function applyEventLocal(ev) {
-  if (ev.op === 'delete') {
-    state.items = state.items.filter((x) => x.id !== ev.id);
-  } else {
-    const next = { ...ev.data, id: ev.id, updated_at: ev.updated_at, updated_by: ev.updated_by };
-    const idx = state.items.findIndex((x) => x.id === ev.id);
-    if (idx >= 0) state.items[idx] = next;
-    else state.items.push(next);
-  }
-}
 
 const domain = createDomainController({
   getCtx: () => state.ctx,
@@ -34,7 +23,7 @@ const domain = createDomainController({
     render();
   },
   onWriteSuccess: (ev) => {
-    applyEventLocal(ev);
+    state.items = applyEventToList(state.items, ev);
     render();
   },
 });

@@ -1,6 +1,6 @@
 /**
  * Canonical currency minor-unit helpers & English-code <-> Chinese-label enum maps for Family Suite.
- * Matches meta_family/schema.sql (user_version = 2) 100%.
+ * Matches family SQLite schema (user_version = 2) 100%.
  */
 
 export const CURRENCY_MINOR_SCALE = Object.freeze({
@@ -155,43 +155,6 @@ export const VAULT_CATEGORIES = Object.freeze([
 
 export const VAULT_CATEGORY_LABELS = Object.freeze(
   Object.fromEntries(VAULT_CATEGORIES.map((x) => [x.value, x.label])),
-);
-
-export const ORBIT_CITIES = Object.freeze([
-  { value: 'sg', label: '新加坡' },
-  { value: 'sh', label: '上海' },
-]);
-
-export const ORBIT_CITY_LABELS = Object.freeze(
-  Object.fromEntries(ORBIT_CITIES.map((x) => [x.value, x.label])),
-);
-
-export const ORBIT_SCHOOL_TYPES = Object.freeze([
-  { value: 'public', label: '政府公办' },
-  { value: 'zoned_public', label: '对口公办' },
-  { value: 'private', label: '私立小学' },
-  { value: 'preschool', label: '学前园所' },
-  { value: 'other', label: '其他' },
-]);
-
-export const ORBIT_SCHOOL_TYPE_LABELS = Object.freeze(
-  Object.fromEntries(ORBIT_SCHOOL_TYPES.map((x) => [x.value, x.label])),
-);
-
-export const ORBIT_SCHOOL_STATUSES = Object.freeze([
-  { value: 'enrolled', label: '在读中', badgeClass: 'fam-badge-success' },
-  { value: 'guaranteed', label: '保底对口', badgeClass: 'fam-badge-accent' },
-  { value: 'researching', label: '调研中', badgeClass: '' },
-  { value: 'backup', label: '备选', badgeClass: 'fam-badge-warn' },
-  { value: 'dropped', label: '已放弃', badgeClass: 'fam-badge-muted' },
-]);
-
-export const ORBIT_SCHOOL_STATUS_LABELS = Object.freeze(
-  Object.fromEntries(ORBIT_SCHOOL_STATUSES.map((x) => [x.value, x.label])),
-);
-
-export const ORBIT_SCHOOL_STATUS_BADGE = Object.freeze(
-  Object.fromEntries(ORBIT_SCHOOL_STATUSES.map((x) => [x.value, x.badgeClass])),
 );
 
 export const WEATHER_KIND_LABELS = Object.freeze({

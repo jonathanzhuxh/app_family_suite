@@ -1,23 +1,24 @@
 // Shared mutable state, SQLite hydration, safe shard sync, config updater,
 // and cascading dropdown helpers for Finance v2.
-import { createToastController, displayMemberName } from '/shared/suite-bootstrap.js?v=10';
-import { hydrateFinanceDb, parseJsonl, queryRows } from '/shared/family-db.js?v=10';
-import { nowTimeHm } from '/shared/family-ui.js?v=10';
-import { buildFxMap, buildFxScaleMap, getCurrentYm } from './finance-model.js?v=10';
+import { createToastController, displayMemberName } from '/shared/suite-bootstrap.js?v=20';
+import {
+  FINANCE_CONFIG_SHARDS, assembleFinanceConfig, hydrateFinanceDb,
+  loadCachedFinanceDocs, parseJsonlCacheFiles, queryRows,
+} from '/shared/family-db.js?v=20';
+import { nowTimeHm } from '/shared/family-ui.js?v=20';
+import { buildFxMap, buildFxScaleMap, getCurrentYm } from './finance-model.js?v=20';
 
 export const UNGROUPED_TEMPLATE_KEY = '__ungrouped__';
 export const PREFERRED_CURRENCY_ORDER = ['SGD', 'CNY', 'USD', 'MYR', 'JPY'];
-
-export const FINANCE_CONFIG_SHARDS = Object.freeze({
-  meta: 'finance/config/meta.json',
-  fx_rates: 'finance/config/fx_rates.json',
-  accounts: 'finance/config/accounts.json',
-  categories: 'finance/config/categories.json',
-  recurring: 'finance/config/recurring.json',
-  budgets: 'finance/config/budgets.json',
-});
+export { FINANCE_CONFIG_SHARDS };
 
 export const toast = createToastController('toast');
+
+export function setFormError(errEl, msg = '') {
+  if (!errEl) return;
+  errEl.textContent = msg;
+  errEl.classList.toggle('hidden', !msg);
+}
 
 export function node(tag, className, text) {
   const n = document.createElement(tag);
@@ -167,35 +168,6 @@ function stripFxMeta(meta) {
   return clean;
 }
 
-function assembleFinanceConfig(docs) {
-  const metaDoc = docs['meta.json'] || docs.meta || {};
-  const fxDoc = docs['fx_rates.json'] || docs.fx_rates || {};
-  const accDoc = docs['accounts.json'] || docs.accounts || {};
-  const catDoc = docs['categories.json'] || docs.categories || {};
-  const recDoc = docs['recurring.json'] || docs.recurring || {};
-  const budDoc = docs['budgets.json'] || docs.budgets || {};
-
-  const meta = { ...(metaDoc.meta || {}) };
-  if (fxDoc.source) meta.fx_source = fxDoc.source;
-  if (fxDoc.updated_at) meta.fx_auto_updated_at = fxDoc.updated_at;
-
-  const timestamps = [metaDoc, fxDoc, accDoc, catDoc, recDoc, budDoc]
-    .map((d) => String(d.updated_at || ''))
-    .filter(Boolean)
-    .sort();
-
-  return {
-    version: metaDoc.version || 2,
-    updated_at: timestamps[timestamps.length - 1] || new Date().toISOString(),
-    meta,
-    fx_rates: fxDoc.rates || [],
-    accounts: accDoc.items || [],
-    categories: catDoc.items || [],
-    recurring: recDoc.items || [],
-    budgets: budDoc.items || [],
-  };
-}
-
 // ============================================================================
 // Pending Transaction Flush Queue
 // ============================================================================
@@ -274,28 +246,11 @@ export async function flushPendingTxShards() {
 export async function loadFromCacheFirst() {
   const cached = await state.store.readCachedPrefix('finance/');
   if (!cached.length) return false;
-  const byPath = new Map(cached.map((f) => [f.path, f]));
   try {
-    const docs = {};
-    let hasAny = false;
-    for (const [key, path] of Object.entries(FINANCE_CONFIG_SHARDS)) {
-      const hit = byPath.get(path);
-      if (hit) {
-        hasAny = true;
-        docs[key] = JSON.parse(hit.text);
-      } else {
-        docs[key] = {};
-      }
-    }
+    const { docs, hasAny } = loadCachedFinanceDocs(cached);
     if (!hasAny) return false;
     state.config = assembleFinanceConfig(docs);
-    const evs = [];
-    for (const f of cached) {
-      if (f.path.startsWith('finance/ledger/') && f.path.endsWith('.jsonl')) {
-        evs.push(...parseJsonl(f.text, f.path));
-      }
-    }
-    state.events = evs;
+    state.events = parseJsonlCacheFiles(cached, 'finance/ledger/');
     rehydrateDb();
     return true;
   } catch {
@@ -574,4 +529,12 @@ export function applyAccountFiltersFor(memberSel, currencySel, typeSel, accId, f
     populateCurrencyFilter(currencySel, 'all');
     typeSel.value = 'all';
   }
+}
+
+export function populateToAccountSelect(sel, accounts, preferredToId = '', excludeAccId = '') {
+  sel.textContent = '';
+  for (const a of accounts) sel.appendChild(new Option(formatAccountOption(a), a.id));
+  if (preferredToId) sel.value = preferredToId;
+  else if (accounts.length > 1) sel.value = accounts.find((a) => a.id !== excludeAccId)?.id || accounts[0].id;
+  else sel.value = accounts[0]?.id || '';
 }

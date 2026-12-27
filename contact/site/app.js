@@ -1,18 +1,10 @@
-import {
-  bootstrapSuiteModule, displayMemberName, memberOptions,
-  readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=11';
-import { createDomainController } from '/shared/suite-domain.js?v=10';
-import {
-  decryptVaultField, encryptVaultField, isEncryptedField,
-} from '/shared/vault-crypto.js?v=10';
-import {
-  closeDialog, copyText, createToastController, el, escapeHtml, openDialog,
-} from '/shared/family-ui.js?v=10';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=20';
+import { createVaultDomain } from '/shared/suite-domain.js?v=20';
+import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=20';
+import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=20';
 
 const toast = createToastController('toast');
 const MEMBER_ORDER = new Map([['Z', 0], ['S', 1], ['J', 2], ['family', 3]]);
-
 const CONTACT_FIELDS = [
   { key: 'name', label: 'English Name', inputId: 'f-c-name', mono: false, full: false },
   { key: 'fin', label: 'FIN', inputId: 'f-c-fin', mono: true, full: false },
@@ -21,61 +13,23 @@ const CONTACT_FIELDS = [
   { key: 'address', label: 'Address', inputId: 'f-c-address', mono: false, full: true },
   { key: 'postal_code', label: 'Postal Code', inputId: 'f-c-postal', mono: true, full: false },
 ];
+const state = { ctx: null, memberFilter: 'all', editingId: null };
 
-const state = {
-  ctx: null,
-  items: [],
-  decryptedMap: new Map(),
-  memberFilter: 'all',
-  editingId: null,
-};
-
-function filterContactItems(events) {
-  return replayEventsByEntity(events, 'vault_item').filter((it) => it.category === 'contact');
-}
-
-function applyEventLocal(ev) {
-  if (ev.op === 'delete') {
-    state.items = state.items.filter((x) => x.id !== ev.id);
-    state.decryptedMap.delete(ev.id);
-  } else if (ev.data?.category === 'contact') {
-    const next = { ...ev.data, id: ev.id, updated_at: ev.updated_at, updated_by: ev.updated_by };
-    const idx = state.items.findIndex((x) => x.id === ev.id);
-    if (idx >= 0) state.items[idx] = next;
-    else state.items.push(next);
-  }
-}
-
-async function refreshDecryptedCache() {
-  const map = new Map();
-  const key = state.ctx?.vaultFieldKey || null;
-  for (const it of state.items) {
-    if (!it.identifier) {
-      map.set(it.id, { plaintext: '', encrypted: false });
-      continue;
-    }
-    map.set(it.id, await decryptVaultField(key, it.identifier));
-  }
-  state.decryptedMap = map;
-}
-
-const domain = createDomainController({
+const vaultDomain = createVaultDomain({
   getCtx: () => state.ctx,
-  dirPrefix: 'vault/events',
-  shardPrefix: 'vault',
-  entity: 'vault_item',
+  itemFilter: (it) => it.category === 'contact',
   label: '联系信息',
   toast,
-  onSyncSuccess: async (evs) => {
-    state.items = filterContactItems(evs);
-    await refreshDecryptedCache();
-    render();
-  },
-  onWriteSuccess: async (ev) => {
-    applyEventLocal(ev);
-    await refreshDecryptedCache();
-    render();
-  },
+  onRender: render,
+  legacyToast: (n) => `已加密保护 ${n} 条联系信息`,
+  buildLegacyData: (it, encryptedId, member) => ({
+    category: 'contact',
+    member: it.member || member,
+    title: it.title || '',
+    identifier: encryptedId,
+    expiry_date: '',
+    note: it.note || '',
+  }),
 });
 
 function parseContactPayload(plaintext) {
@@ -84,18 +38,11 @@ function parseContactPayload(plaintext) {
   try {
     const parsed = JSON.parse(plaintext);
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return {
-        name: String(parsed.name || ''),
-        fin: String(parsed.fin || ''),
-        email: String(parsed.email || ''),
-        phone: String(parsed.phone || ''),
-        address: String(parsed.address || ''),
-        postal_code: String(parsed.postal_code || ''),
-      };
+      const out = { ...empty };
+      for (const f of CONTACT_FIELDS) out[f.key] = String(parsed[f.key] || '');
+      return out;
     }
-  } catch {
-    // Fallback for plain text legacy contact string.
-  }
+  } catch {}
   return { ...empty, address: String(plaintext) };
 }
 
@@ -112,12 +59,7 @@ function renderMemberTabs() {
     const active = t.value === state.memberFilter;
     return `<button class="fam-tab${active ? ' active' : ''}" data-member="${escapeHtml(t.value)}" role="tab" aria-selected="${String(active)}" type="button">${escapeHtml(t.label)}</button>`;
   }).join('');
-  container.querySelectorAll('[data-member]').forEach((b) => {
-    b.addEventListener('click', () => {
-      state.memberFilter = b.dataset.member;
-      render();
-    });
-  });
+  container.querySelectorAll('[data-member]').forEach((b) => b.addEventListener('click', () => { state.memberFilter = b.dataset.member; render(); }));
 }
 
 function renderContactCard(it, dec) {
@@ -148,7 +90,9 @@ function renderContactCard(it, dec) {
 }
 
 function render() {
-  const legacyItems = state.items.filter((it) => it.identifier && !isEncryptedField(it.identifier));
+  const items = vaultDomain.vaultState.items;
+  const decryptedMap = vaultDomain.vaultState.decryptedMap;
+  const legacyItems = items.filter((it) => it.identifier && !isEncryptedField(it.identifier));
   const banner = el('encrypt-banner');
   if (legacyItems.length > 0 && state.ctx?.vaultFieldKey) {
     el('encrypt-banner-text').textContent = `检测到 ${legacyItems.length} 条历史未加密联系信息，建议一键加密落盘。`;
@@ -159,33 +103,27 @@ function render() {
 
   renderMemberTabs();
 
-  const list = state.items
+  const list = items
     .filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter)
-    .sort((a, b) => {
-      const oa = MEMBER_ORDER.has(a.member) ? MEMBER_ORDER.get(a.member) : 99;
-      const ob = MEMBER_ORDER.has(b.member) ? MEMBER_ORDER.get(b.member) : 99;
-      return oa - ob || (a.title || '').localeCompare(b.title || '', 'zh-Hans-CN') || (a.id || '').localeCompare(b.id || '');
-    });
+    .sort((a, b) => (
+      (MEMBER_ORDER.has(a.member) ? MEMBER_ORDER.get(a.member) : 99)
+      - (MEMBER_ORDER.has(b.member) ? MEMBER_ORDER.get(b.member) : 99)
+      || (a.title || '').localeCompare(b.title || '', 'zh-Hans-CN')
+      || (a.id || '').localeCompare(b.id || '')
+    ));
 
+  const listEl = el('contact-list');
   if (!list.length) {
-    el('contact-list').innerHTML = '<div class="fam-card fam-empty">暂无联系信息记录，点击右下角 + 登记 English Name / FIN / Email / Phone / Address / Postal Code</div>';
+    listEl.innerHTML = '<div class="fam-card fam-empty">暂无联系信息记录，点击右下角 + 登记 English Name / FIN / Email / Phone / Address / Postal Code</div>';
     return;
   }
 
-  el('contact-list').innerHTML = list.map((it) => {
-    const dec = state.decryptedMap.get(it.id) || { plaintext: '', encrypted: false };
-    return renderContactCard(it, dec);
-  }).join('');
-
-  el('contact-list').querySelectorAll('[data-copy-val]').forEach((b) => {
-    b.addEventListener('click', async () => {
-      const ok = await copyText(b.dataset.copyVal);
-      toast(ok ? `已复制 ${b.dataset.copyLabel}` : '复制失败，请手动查看复制', !ok);
-    });
-  });
-  el('contact-list').querySelectorAll('[data-edit]').forEach((b) => {
-    b.addEventListener('click', () => openModal(state.items.find((x) => x.id === b.dataset.edit)));
-  });
+  listEl.innerHTML = list.map((it) => renderContactCard(it, decryptedMap.get(it.id) || { plaintext: '', encrypted: false })).join('');
+  listEl.querySelectorAll('[data-copy-val]').forEach((b) => b.addEventListener('click', async () => {
+    const ok = await copyText(b.dataset.copyVal);
+    toast(ok ? `已复制 ${b.dataset.copyLabel}` : '复制失败，请手动查看复制', !ok);
+  }));
+  listEl.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openModal(items.find((x) => x.id === b.dataset.edit))));
 }
 
 function openModal(row = null) {
@@ -193,43 +131,15 @@ function openModal(row = null) {
   el('dlg-title').textContent = row ? '编辑联系信息' : '新增联系信息';
   const opts = memberOptions(state.ctx.contents, { includeFamily: false });
   if (row?.member === 'family') opts.unshift({ value: 'family', label: '全家' });
-  const defaultMember = state.memberFilter !== 'all' ? state.memberFilter : state.ctx.member;
-  const selectedMember = row?.member || defaultMember;
+  const selectedMember = row?.member || (state.memberFilter !== 'all' ? state.memberFilter : state.ctx.member);
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${selectedMember === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   el('f-title').value = row?.title || '联系信息';
-  const dec = row ? (state.decryptedMap.get(row.id) || { plaintext: '' }) : { plaintext: '' };
+  const dec = row ? (vaultDomain.vaultState.decryptedMap.get(row.id) || { plaintext: '' }) : { plaintext: '' };
   const profile = parseContactPayload(dec.plaintext);
   CONTACT_FIELDS.forEach((f) => { el(f.inputId).value = profile[f.key] || ''; });
   el('f-note').value = row?.note || '';
   el('del-btn').classList.toggle('hidden', !row);
   openDialog(el('contact-dialog'));
-}
-
-async function encryptLegacyItems() {
-  const key = state.ctx?.vaultFieldKey;
-  if (!key) { toast('加密密钥未就绪，请重新登录', true); return; }
-  const targets = state.items.filter((it) => it.identifier && !isEncryptedField(it.identifier));
-  if (!targets.length) return;
-  const batch = [];
-  for (const it of targets) {
-    const encryptedId = await encryptVaultField(key, it.identifier);
-    batch.push({
-      id: it.id,
-      data: {
-        category: 'contact',
-        member: it.member || state.ctx.member,
-        title: it.title || '',
-        identifier: encryptedId,
-        expiry_date: '',
-        note: it.note || '',
-      },
-    });
-  }
-  await domain.saveBatch(batch, {
-    busyTarget: el('encrypt-legacy-btn'),
-    message: `chore(vault): encrypt ${batch.length} legacy contact(s)`,
-    toastText: `已加密保护 ${batch.length} 条联系信息`,
-  });
 }
 
 async function init() {
@@ -238,21 +148,18 @@ async function init() {
     title: 'Contact',
     parentOnly: true,
     needVaultKey: true,
-    onSync: () => domain.syncRemote(false),
-    onBeforeHide: () => {
-      state.decryptedMap.clear();
-    },
+    onSync: () => vaultDomain.syncRemote(false),
+    onBeforeHide: () => vaultDomain.clearSensitive(),
   });
   if (!state.ctx) return;
 
   el('add-btn').hidden = false;
-  el('encrypt-legacy-btn').addEventListener('click', encryptLegacyItems);
+  el('encrypt-legacy-btn').addEventListener('click', () => vaultDomain.encryptLegacyItems(el('encrypt-legacy-btn')));
   el('add-btn').addEventListener('click', () => openModal(null));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('contact-dialog')));
   el('del-btn').addEventListener('click', async () => {
     if (!state.editingId || !confirm('确认删除该联系信息？')) return;
-    const ok = await domain.saveEvent(state.editingId, {}, { op: 'delete', busyTarget: el('contact-form') });
-    if (ok) closeDialog(el('contact-dialog'));
+    if (await vaultDomain.saveEvent(state.editingId, {}, { op: 'delete', busyTarget: el('contact-form') })) closeDialog(el('contact-dialog'));
   });
   el('contact-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -268,28 +175,16 @@ async function init() {
     if (!hasAny) { toast('请至少填写一项联系信息', true); return; }
     if (!state.ctx.vaultFieldKey) { toast('加密密钥未就绪，请重新登录', true); return; }
     let storedId = '';
-    try {
-      storedId = await encryptVaultField(state.ctx.vaultFieldKey, JSON.stringify(profile));
-    } catch (err) {
-      toast(err?.message || '加密失败', true);
-      return;
-    }
-    const ok = await domain.saveEvent(state.editingId || uid('vault'), {
-      category: 'contact',
-      member: el('f-member').value,
-      title,
-      identifier: storedId,
-      expiry_date: '',
-      note: el('f-note').value.trim(),
+    try { storedId = await encryptVaultField(state.ctx.vaultFieldKey, JSON.stringify(profile)); }
+    catch (err) { toast(err?.message || '加密失败', true); return; }
+    const ok = await vaultDomain.saveEvent(state.editingId || uid('vault'), {
+      category: 'contact', member: el('f-member').value, title, identifier: storedId,
+      expiry_date: '', note: el('f-note').value.trim(),
     }, { busyTarget: el('contact-form') });
     if (ok) closeDialog(el('contact-dialog'));
   });
 
-  const cached = await readCachedDomainEvents(state.ctx.store, 'vault/events');
-  state.items = filterContactItems(cached);
-  await refreshDecryptedCache();
-  render();
-  await domain.syncRemote(cached.length > 0);
+  await vaultDomain.loadInitial();
 }
 
 init();

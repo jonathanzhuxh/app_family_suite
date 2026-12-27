@@ -4,8 +4,8 @@ html {
 }
 
 :is(.private-project, .family-project) {
-  --project-font-ui: 'Inter', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
-  --project-font-title: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
+  --project-font-ui: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
+  --project-font-title: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
   --project-chrome-bg: #f8fafce8;
   --project-chrome-surface: #fff;
   --project-chrome-border: #e2e8f0;

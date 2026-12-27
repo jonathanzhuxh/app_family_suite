@@ -1,21 +1,18 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=10';
-import { createDomainController, setFormBusy } from '/shared/suite-domain.js?v=10';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=10';
+} from '/shared/suite-bootstrap.js?v=20';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=20';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=20';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=10';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=10';
+} from '/shared/family-ui.js?v=20';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=20';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
 const TASKS_CONFIG_PATH = 'tasks/config.json';
 const TASK_DOCS_PREFIX = 'tasks/docs/';
-
-function cloneDefaultCategories() {
-  return TASK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }));
-}
+const cloneDefaultCategories = () => TASK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }));
 
 const state = {
   ctx: null,
@@ -50,18 +47,12 @@ function applyConfigFile(file) {
   state.configSha = file.sha || null;
   try {
     const parsed = JSON.parse(file.text || '{}');
-    if (Array.isArray(parsed?.categories)) {
-      state.categories = normalizeCategories(parsed.categories);
-    }
-  } catch {
-    // Keep existing categories if config JSON is malformed.
-  }
+    if (Array.isArray(parsed?.categories)) state.categories = normalizeCategories(parsed.categories);
+  } catch {}
 }
 
 function categoryLabel(value) {
-  const hit = state.categories.find((c) => c.value === value);
-  if (hit) return hit.label;
-  return labelFor(TASK_CATEGORY_LABELS, value);
+  return state.categories.find((c) => c.value === value)?.label || labelFor(TASK_CATEGORY_LABELS, value);
 }
 
 function renderCategorySelect(preferred = '') {
@@ -72,9 +63,7 @@ function renderCategorySelect(preferred = '') {
   if (target && !options.some((o) => o.value === target)) {
     options.push({ value: target, label: `${categoryLabel(target)}（已移除）` });
   }
-  selectEl.innerHTML = options
-    .map((c) => `<option value="${escapeHtml(c.value)}">${escapeHtml(c.label)}</option>`)
-    .join('');
+  selectEl.innerHTML = options.map((c) => `<option value="${escapeHtml(c.value)}">${escapeHtml(c.label)}</option>`).join('');
   selectEl.value = target;
 }
 
@@ -85,25 +74,12 @@ function sanitizeDocPath(raw, { allowEmpty = true, notify = true } = {}) {
     if (notify) toast('关联材料文件名不能为空', true);
     return null;
   }
-  if (s.startsWith(TASK_DOCS_PREFIX)) {
-    s = s.slice(TASK_DOCS_PREFIX.length).trim();
-  }
+  if (s.startsWith(TASK_DOCS_PREFIX)) s = s.slice(TASK_DOCS_PREFIX.length).trim();
   if (!s || s.includes('..') || s.includes('\\') || s.includes('/') || /[\u0000-\u001f\u007f]/.test(s)) {
     if (notify) toast('文件名不合法：请仅填写文件名（不可包含 /、\\、.. 或控制字符）', true);
     return null;
   }
   return s;
-}
-
-function applyTaskLocal(ev) {
-  if (ev.op === 'delete') {
-    state.tasks = state.tasks.filter((x) => x.id !== ev.id);
-  } else {
-    const next = { ...ev.data, id: ev.id, updated_at: ev.updated_at, updated_by: ev.updated_by };
-    const idx = state.tasks.findIndex((x) => x.id === ev.id);
-    if (idx >= 0) state.tasks[idx] = next;
-    else state.tasks.push(next);
-  }
 }
 
 const taskDomain = createDomainController({
@@ -115,7 +91,7 @@ const taskDomain = createDomainController({
   toast,
   onSyncSuccess: async () => {},
   onWriteSuccess: (ev) => {
-    applyTaskLocal(ev);
+    state.tasks = applyEventToList(state.tasks, ev);
     render();
   },
 });
@@ -132,12 +108,10 @@ function getHealthBirthday() {
 
 function buildLinkedReminders() {
   const items = [];
-
   for (const v of state.vaultItems) {
     if ((v.category === 'id_doc' || v.category === 'bank_card') && v.expiry_date) {
       const d = daysUntil(v.expiry_date);
       if (d !== null && d <= 180) {
-        const badgeText = d < 0 ? `已过期 ${-d} 天` : (d === 0 ? '今日到期' : `${d} 天后到期`);
         const isUrgent = d <= 30;
         items.push({
           severity: isUrgent ? 0 : 1,
@@ -145,7 +119,7 @@ function buildLinkedReminders() {
           sortKey: d,
           source: v.category === 'id_doc' ? '证件到期' : '银行卡到期',
           title: v.title,
-          badgeText,
+          badgeText: d < 0 ? `已过期 ${-d} 天` : (d === 0 ? '今日到期' : `${d} 天后到期`),
           badgeClass: isUrgent ? 'fam-badge-danger' : 'fam-badge-warn',
           meta: [`到期日 ${v.expiry_date}`],
           href: '/vault/',
@@ -154,9 +128,7 @@ function buildLinkedReminders() {
     }
   }
 
-  const birthday = getHealthBirthday();
-  const vaccineRecords = state.healthMedical.filter(isVaccineRecord);
-  evaluateVaccinationMatrix(vaccineRecords, birthday).forEach((v, idx) => {
+  evaluateVaccinationMatrix(state.healthMedical.filter(isVaccineRecord), getHealthBirthday()).forEach((v, idx) => {
     if (v.status !== 'action-sg' && v.status !== 'action-sh') return;
     const isSg = v.status === 'action-sg';
     items.push({
@@ -178,7 +150,6 @@ function buildLinkedReminders() {
     const opened = Math.trunc(Number(it.opened) || 0);
     const total = stock + opened;
     if (!(Number.isFinite(minQty) && minQty > 0 && total <= minQty)) continue;
-    const unit = it.unit || '件';
     const isEmpty = total <= 0;
     items.push({
       severity: isEmpty ? 0 : 1,
@@ -188,15 +159,13 @@ function buildLinkedReminders() {
       title: it.name,
       badgeText: isEmpty ? '已用完' : '待补货',
       badgeClass: isEmpty ? 'fam-badge-danger' : 'fam-badge-warn',
-      meta: [it.category || '日用', `库存 ${stock} + 拆封 ${opened}${unit}（阈值 ${minQty}）`],
+      meta: [it.category || '日用', `库存 ${stock} + 拆封 ${opened}${it.unit || '件'}（阈值 ${minQty}）`],
       href: '/storage/',
     });
   }
 
   return items.sort((a, b) => (
-    a.severity - b.severity
-    || a.sourceOrder - b.sourceOrder
-    || a.sortKey - b.sortKey
+    a.severity - b.severity || a.sourceOrder - b.sourceOrder || a.sortKey - b.sortKey
     || String(a.title || '').localeCompare(String(b.title || ''), 'zh-Hans-CN')
   ));
 }
@@ -209,9 +178,7 @@ function render() {
         <div class="fam-row-title">${escapeHtml(it.title)} <span class="fam-badge ${it.badgeClass}">${escapeHtml(it.badgeText)}</span></div>
         <div class="fam-row-meta"><span class="fam-badge">${escapeHtml(it.source)}</span>${it.meta.map((m) => `<span>${escapeHtml(m)}</span>`).join('')}</div>
       </div>
-      <div class="fam-row-actions">
-        <a class="fam-btn fam-btn-sm" href="${escapeHtml(it.href)}">查看</a>
-      </div>
+      <div class="fam-row-actions"><a class="fam-btn fam-btn-sm" href="${escapeHtml(it.href)}">查看</a></div>
     </div>`).join('') : '<div class="fam-card fam-empty">暂无联动提醒</div>';
 
   document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => {
@@ -224,7 +191,8 @@ function render() {
     .filter((t) => (state.tab === 'done' ? t.status === 'done' : t.status !== 'done'))
     .sort((a, b) => (a.target_date || '9999-12-31').localeCompare(b.target_date || '9999-12-31'));
 
-  el('task-list').innerHTML = list.length ? list.map((t) => {
+  const listEl = el('task-list');
+  listEl.innerHTML = list.length ? list.map((t) => {
     const d = t.status !== 'done' ? daysUntil(t.target_date) : null;
     const overdueBadge = d !== null && d < 0 ? `<span class="fam-badge fam-badge-danger">已逾期 ${-d} 天</span>` : (d === 0 ? '<span class="fam-badge fam-badge-warn">今日到期</span>' : '');
     const docPath = sanitizeDocPath(t.doc_path, { allowEmpty: true, notify: false });
@@ -247,18 +215,12 @@ function render() {
       </div>`;
   }).join('') : '<div class="fam-card fam-empty">暂无任务</div>';
 
-  el('task-list').querySelectorAll('[data-view-doc]').forEach((b) => {
-    b.addEventListener('click', () => {
-      const task = state.tasks.find((x) => x.id === b.dataset.viewDoc);
-      if (task) openDocPreview(task);
-    });
-  });
-  el('task-list').querySelectorAll('[data-toggle]').forEach((b) => {
-    b.addEventListener('click', () => toggleTask(b.dataset.toggle));
-  });
-  el('task-list').querySelectorAll('[data-edit]').forEach((b) => {
-    b.addEventListener('click', () => openModal(state.tasks.find((x) => x.id === b.dataset.edit)));
-  });
+  listEl.querySelectorAll('[data-view-doc]').forEach((b) => b.addEventListener('click', () => {
+    const task = state.tasks.find((x) => x.id === b.dataset.viewDoc);
+    if (task) openDocPreview(task);
+  }));
+  listEl.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => toggleTask(b.dataset.toggle)));
+  listEl.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openModal(state.tasks.find((x) => x.id === b.dataset.edit))));
 }
 
 function hydrateDomains(taskEvs, storageEvs, vaultEvs, healthEvs) {
@@ -327,22 +289,24 @@ function flushDocTab(win) {
   const entry = pendingDocTabs.get(win);
   if (!entry || !entry.ready || !entry.payload) return;
   pendingDocTabs.delete(win);
-  if (win.closed) return;
-  win.postMessage(entry.payload, window.location.origin);
+  if (!win.closed) win.postMessage(entry.payload, window.location.origin);
+}
+
+function sendDocTabError(win, msg) {
+  const entry = pendingDocTabs.get(win);
+  if (entry) {
+    entry.payload = { type: 'doc-error', message: msg };
+    flushDocTab(win);
+  }
+  toast(msg, true);
 }
 
 async function openDocPreview(task) {
   const docPath = sanitizeDocPath(task?.doc_path, { allowEmpty: false, notify: true });
   if (!docPath) return;
-
   const fullPath = `${TASK_DOCS_PREFIX}${docPath}`;
-  // Open /tasks/doc.html synchronously during click so it has its own CSP and avoids popup blockers.
   const win = window.open('/tasks/doc.html', '_blank');
-  if (!win) {
-    toast('浏览器拦截了新标签页，请允许弹出窗口后重试', true);
-    return;
-  }
-
+  if (!win) { toast('浏览器拦截了新标签页，请允许弹出窗口后重试', true); return; }
   pendingDocTabs.set(win, { ready: false, payload: null });
 
   try {
@@ -351,44 +315,24 @@ async function openDocPreview(task) {
       file = await state.ctx.store.readFile(fullPath);
     } else {
       file = await state.ctx.store.readCachedFile(fullPath);
-      if (!file) {
-        throw new Error('尚未配置同步令牌且本地无缓存，请前往「数据同步」配置后重试');
-      }
+      if (!file) throw new Error('尚未配置同步令牌且本地无缓存，请前往「数据同步」配置后重试');
     }
-
     if (!file || typeof file.text !== 'string') {
-      const msg = `未找到材料文件：${fullPath}（请确认已上传至 meta_family）`;
-      const entry = pendingDocTabs.get(win);
-      if (entry) {
-        entry.payload = { type: 'doc-error', message: msg };
-        flushDocTab(win);
-      }
-      toast(msg, true);
+      sendDocTabError(win, `未找到材料文件：${fullPath}（请确认已上传至家庭私有数据仓库）`);
       return;
     }
-
     const entry = pendingDocTabs.get(win);
     if (entry) {
       entry.payload = { type: 'render-doc', html: file.text };
       flushDocTab(win);
     }
   } catch (err) {
-    const msg = err?.message || '读取材料失败，请稍后重试';
-    const entry = pendingDocTabs.get(win);
-    if (entry) {
-      entry.payload = { type: 'doc-error', message: msg };
-      flushDocTab(win);
-    }
-    toast(msg, true);
+    sendDocTabError(win, err?.message || '读取材料失败，请稍后重试');
   }
 }
 
 function generateTagSlug(label, existingValues) {
-  const ascii = String(label || '')
-    .toLowerCase()
-    .replace(/[\s-]+/g, '_')
-    .replace(/[^a-z0-9_]/g, '')
-    .replace(/^_+|_+$/g, '');
+  const ascii = String(label || '').toLowerCase().replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '').replace(/^_+|_+$/g, '');
   if (ascii && !existingValues.has(ascii)) return ascii;
   const base = `tag_${Date.now().toString(36).slice(-4)}`;
   if (!existingValues.has(base)) return base;
@@ -414,103 +358,54 @@ function renderTagsList() {
   listEl.querySelectorAll('[data-tag-label]').forEach((input) => {
     input.addEventListener('input', () => {
       const idx = Number(input.dataset.tagLabel);
-      if (state.draftCategories[idx]) {
-        state.draftCategories[idx].label = input.value;
-      }
+      if (state.draftCategories[idx]) state.draftCategories[idx].label = input.value;
     });
   });
-
-  listEl.querySelectorAll('[data-tag-up]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.tagUp);
-      if (idx <= 0) return;
-      const items = state.draftCategories;
-      [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]];
-      renderTagsList();
-    });
-  });
-
-  listEl.querySelectorAll('[data-tag-down]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.tagDown);
-      const items = state.draftCategories;
-      if (idx < 0 || idx >= items.length - 1) return;
-      [items[idx], items[idx + 1]] = [items[idx + 1], items[idx]];
-      renderTagsList();
-    });
-  });
-
+  const moveTag = (idx, delta) => {
+    const nextIdx = idx + delta;
+    const items = state.draftCategories;
+    if (idx < 0 || nextIdx < 0 || nextIdx >= items.length) return;
+    [items[idx], items[nextIdx]] = [items[nextIdx], items[idx]];
+    renderTagsList();
+  };
+  listEl.querySelectorAll('[data-tag-up]').forEach((btn) => btn.addEventListener('click', () => moveTag(Number(btn.dataset.tagUp), -1)));
+  listEl.querySelectorAll('[data-tag-down]').forEach((btn) => btn.addEventListener('click', () => moveTag(Number(btn.dataset.tagDown), 1)));
   listEl.querySelectorAll('[data-tag-del]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.tagDel);
       const target = state.draftCategories[idx];
       if (!target) return;
-      if (state.draftCategories.length <= 1) {
-        toast('至少保留 1 个任务标签', true);
-        return;
-      }
+      if (state.draftCategories.length <= 1) { toast('至少保留 1 个任务标签', true); return; }
       const usedCount = state.tasks.filter((t) => t.category === target.value).length;
-      if (usedCount > 0 && !confirm(`标签「${target.label}」正在被 ${usedCount} 个任务使用。删除后这些任务仍会保留原标识显示，确认删除？`)) {
-        return;
-      }
+      if (usedCount > 0 && !confirm(`标签「${target.label}」正在被 ${usedCount} 个任务使用。删除后这些任务仍会保留原标识显示，确认删除？`)) return;
       state.draftCategories.splice(idx, 1);
       renderTagsList();
     });
   });
 }
 
-function openTagsDialog() {
-  state.draftCategories = state.categories.map((c) => ({ value: c.value, label: c.label }));
-  el('new-tag-label').value = '';
-  renderTagsList();
-  openDialog(el('tags-dialog'));
-}
-
 function addDraftTag() {
   const label = el('new-tag-label').value.trim();
-  if (!label) {
-    toast('请输入新标签名称', true);
-    return;
-  }
-  const existingValues = new Set(state.draftCategories.map((c) => c.value));
-  const existingLabels = new Set(state.draftCategories.map((c) => c.label.trim()));
-  if (existingLabels.has(label)) {
-    toast(`标签「${label}」已存在`, true);
-    return;
-  }
-  const value = generateTagSlug(label, existingValues);
+  if (!label) { toast('请输入新标签名称', true); return; }
+  if (state.draftCategories.some((c) => c.label.trim() === label)) { toast(`标签「${label}」已存在`, true); return; }
+  const value = generateTagSlug(label, new Set(state.draftCategories.map((c) => c.value)));
   state.draftCategories.push({ value, label });
   el('new-tag-label').value = '';
   renderTagsList();
 }
 
 async function saveTags() {
-  if (!state.ctx?.hasToken) {
-    toast('尚未配置同步令牌，无法保存标签，请前往「数据同步」配置', true);
-    return;
-  }
-  if (state.draftCategories.length < 1) {
-    toast('至少保留 1 个任务标签', true);
-    return;
-  }
+  if (!state.ctx?.hasToken) { toast('尚未配置同步令牌，无法保存标签，请前往「数据同步」配置', true); return; }
+  if (state.draftCategories.length < 1) { toast('至少保留 1 个任务标签', true); return; }
   const categories = [];
   const seenValues = new Set();
   const seenLabels = new Set();
   for (const item of state.draftCategories) {
     const value = String(item.value || '').trim();
     const label = String(item.label || '').trim();
-    if (!value || !label) {
-      toast('标签名称不能为空', true);
-      return;
-    }
-    if (seenValues.has(value)) {
-      toast(`存在重复标签编码：${value}`, true);
-      return;
-    }
-    if (seenLabels.has(label)) {
-      toast(`存在重复标签名称：${label}`, true);
-      return;
-    }
+    if (!value || !label) { toast('标签名称不能为空', true); return; }
+    if (seenValues.has(value)) { toast(`存在重复标签编码：${value}`, true); return; }
+    if (seenLabels.has(label)) { toast(`存在重复标签名称：${label}`, true); return; }
     seenValues.add(value);
     seenLabels.add(label);
     categories.push({ value, label });
@@ -560,7 +455,7 @@ async function init() {
   window.addEventListener('message', (event) => {
     if (event.origin !== window.location.origin || event.data?.type !== 'doc-ready') return;
     const win = event.source;
-    const entry = pendingDocTabs.get(win);
+    const entry = win ? pendingDocTabs.get(win) : null;
     if (!entry) return;
     entry.ready = true;
     flushDocTab(win);
@@ -571,20 +466,17 @@ async function init() {
   });
   el('add-btn').addEventListener('click', () => openModal(null));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('task-dialog')));
-  el('manage-tags-btn').addEventListener('click', openTagsDialog);
+  el('manage-tags-btn').addEventListener('click', () => {
+    state.draftCategories = state.categories.map((c) => ({ value: c.value, label: c.label }));
+    el('new-tag-label').value = '';
+    renderTagsList();
+    openDialog(el('tags-dialog'));
+  });
   el('tags-close-btn').addEventListener('click', () => closeDialog(el('tags-dialog')));
   el('tags-cancel-btn').addEventListener('click', () => closeDialog(el('tags-dialog')));
   el('add-tag-btn').addEventListener('click', addDraftTag);
-  el('new-tag-label').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addDraftTag();
-    }
-  });
-  el('tags-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    await saveTags();
-  });
+  el('new-tag-label').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addDraftTag(); } });
+  el('tags-form').addEventListener('submit', async (e) => { e.preventDefault(); await saveTags(); });
 
   el('del-btn').addEventListener('click', async () => {
     if (!state.editingId || !confirm('确认删除该任务？')) return;
