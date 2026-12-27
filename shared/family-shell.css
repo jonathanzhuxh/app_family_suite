@@ -1,25 +1,11 @@
 /* Shared presentation for Family Suite app chrome (Warm Amber #b45309 domain, light-only). */
-@import url('/shared/shell-base.css?v=20');
+@import url('/shared/shell-base.css?v=21');
 
 .family-project {
   --project-accent: #b45309;
   --project-accent-hover: #92400e;
   --project-accent-soft: #fffbeb;
   --project-shell-z: 40;
-}
-
-.family-project .project-shell-bar .project-shell-member {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 28px;
-  height: 26px;
-  padding: 0 9px;
-  border-radius: 9999px;
-  background: var(--project-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--project-accent) 28%, transparent);
-  color: var(--project-accent);
-  font: 700 12px/1 var(--project-font-ui);
 }
 
 .family-project .project-shell-bar .project-shell-sync {

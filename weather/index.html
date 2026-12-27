@@ -14,18 +14,21 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=20">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=20">
-  <script type="module" src="./site/app.js?v=20"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=21">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=21">
+  <script type="module" src="./site/app.js?v=21"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
   <header id="suite-header" hidden></header>
-  <main id="suite-main" class="fam-container" hidden>
-    <div id="kpis" class="fam-kpi-grid"></div>
-    <div class="fam-toolbar">
+  <nav id="weatherSubnav" class="fam-sticky-subnav" aria-label="成员筛选" hidden>
+    <div class="fam-sticky-subnav-inner">
       <div class="fam-subnav" id="member-tabs" role="tablist" aria-label="成员筛选"></div>
-      <div class="fam-toolbar-actions">
+    </div>
+  </nav>
+  <main id="suite-main" class="fam-container" hidden>
+    <div class="fam-filter-bar">
+      <div class="fam-filter-group">
         <select id="kind-filter" class="fam-select fam-select-compact" aria-label="类型筛选">
           <option value="all">全部类型</option>
           <option value="sunny">仅晴天</option>
@@ -39,6 +42,7 @@
         </select>
       </div>
     </div>
+    <div id="kpis" class="fam-kpi-grid"></div>
     <div id="weather-list" class="fam-list"></div>
   </main>
   <button id="add-btn" class="fam-fab" type="button" aria-label="记晴雨" title="记晴雨" hidden>+</button>

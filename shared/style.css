@@ -3,9 +3,11 @@
 .family-loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 @media (scripting: none) { .family-loading { display: none; } }
 
-.settings-main { padding-top: 28px; }
-@media (max-width: 540px) {
-  .settings-main { padding-top: 20px; }
+.settings-main { max-width: 1180px; padding-top: 20px; }
+@media (max-width: 820px) {
+  .settings-main {
+    padding: 16px calc(16px + env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
 }
 
 /* Auth & access gate layout */

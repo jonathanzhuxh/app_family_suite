@@ -14,21 +14,23 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=20">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=20">
-  <link rel="stylesheet" href="./site/app.css?v=20">
-  <script type="module" src="./site/app.js?v=20"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=21">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=21">
+  <link rel="stylesheet" href="./site/app.css?v=21">
+  <script type="module" src="./site/app.js?v=21"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
   <header id="suite-header" hidden></header>
+  <nav id="contactSubnav" class="fam-sticky-subnav" aria-label="成员筛选" hidden>
+    <div class="fam-sticky-subnav-inner">
+      <div class="fam-subnav" id="member-tabs" role="tablist" aria-label="成员筛选"></div>
+    </div>
+  </nav>
   <main id="suite-main" class="fam-container" hidden>
     <div id="encrypt-banner" class="fam-alert-banner hidden">
       <span id="encrypt-banner-text"></span>
       <button id="encrypt-legacy-btn" class="fam-btn fam-btn-sm fam-btn-primary" type="button">一键加密落盘</button>
-    </div>
-    <div class="fam-toolbar">
-      <div class="fam-subnav" id="member-tabs" role="tablist" aria-label="成员筛选"></div>
     </div>
     <div id="contact-list" class="fam-list"></div>
   </main>

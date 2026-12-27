@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=20';
-import { createVaultDomain } from '/shared/suite-domain.js?v=20';
-import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=20';
-import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=20';
-import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=20';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=21';
+import { createVaultDomain } from '/shared/suite-domain.js?v=21';
+import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=21';
+import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=21';
+import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=21';
 
 const toast = createToastController('toast');
 const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card']);
@@ -52,6 +52,9 @@ function render() {
     const active = b.dataset.cat === state.cat;
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', String(active));
+    if (active && window.innerWidth <= 820) {
+      b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
   });
 
   const list = items
@@ -132,6 +135,7 @@ async function init() {
   });
   if (!state.ctx) return;
 
+  el('vaultSubnav').hidden = false;
   el('add-btn').hidden = false;
   const filterOpts = [{ value: 'all', label: '全部成员' }, ...memberOptions(state.ctx.contents, { includeFamily: false })];
   el('member-filter').innerHTML = filterOpts.map((o) => `<option value="${o.value}">${escapeHtml(o.label)}</option>`).join('');

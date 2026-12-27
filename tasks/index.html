@@ -14,29 +14,48 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=20">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=20">
-  <link rel="stylesheet" href="./site/tasks.css?v=20">
-  <script type="module" src="./site/app.js?v=20"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=21">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=21">
+  <link rel="stylesheet" href="./site/tasks.css?v=21">
+  <script type="module" src="./site/app.js?v=21"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
   <header id="suite-header" hidden></header>
-  <main id="suite-main" class="fam-container" hidden>
-    <section class="fam-section">
-      <h2 class="fam-section-title">联动提醒</h2>
-      <div id="radar-list" class="fam-list"></div>
-    </section>
-    <div class="fam-toolbar">
+  <nav id="tasksSubnav" class="fam-sticky-subnav" aria-label="Tasks 栏目" hidden>
+    <div class="fam-sticky-subnav-inner">
       <div class="fam-subnav" id="task-tabs" role="tablist" aria-label="任务状态">
         <button class="fam-tab active" data-tab="todo" role="tab" aria-selected="true" type="button">待办任务</button>
         <button class="fam-tab" data-tab="done" role="tab" aria-selected="false" type="button">已完成</button>
-      </div>
-      <div class="fam-toolbar-actions">
-        <button id="manage-tags-btn" class="fam-btn fam-btn-sm" type="button">管理标签</button>
+        <button class="fam-tab" data-tab="settings" role="tab" aria-selected="false" type="button">设置</button>
       </div>
     </div>
-    <div id="task-list" class="fam-list"></div>
+  </nav>
+  <main id="suite-main" class="fam-container" hidden>
+    <div id="tasks-main-view">
+      <section class="fam-section">
+        <h2 class="fam-section-title">联动提醒</h2>
+        <div id="radar-list" class="fam-list"></div>
+      </section>
+      <div id="task-list" class="fam-list"></div>
+    </div>
+    <section id="tasks-settings-view" class="fam-panel hidden" aria-label="管理任务标签">
+      <form id="tags-form" class="fam-dialog-form">
+        <h2 id="tags-dlg-title" class="fam-section-title">管理任务标签</h2>
+        <p class="tasks-tags-intro">支持修改名称、调整顺序、删除与新增标签；至少保留 1 个标签。</p>
+        <div class="tags-add-row">
+          <input id="new-tag-label" class="fam-input" placeholder="新标签名称（如：旅行出行）" maxlength="24" aria-label="新标签名称">
+          <button id="add-tag-btn" class="fam-btn fam-btn-sm" type="button">添加</button>
+        </div>
+        <ul id="tags-list" class="tags-list" aria-label="任务标签列表"></ul>
+        <div class="fam-dialog-footer">
+          <div class="fam-dialog-actions">
+            <button id="tags-reset-btn" class="fam-btn" type="button">还原</button>
+            <button id="tags-save-btn" class="fam-btn fam-btn-primary" type="submit">保存</button>
+          </div>
+        </div>
+      </form>
+    </section>
   </main>
   <button id="add-btn" class="fam-fab" type="button" aria-label="新增任务" title="新增任务" hidden>+</button>
   <dialog id="task-dialog" class="fam-dialog">
@@ -77,26 +96,6 @@
         <div class="fam-dialog-actions">
           <button id="cancel-btn" class="fam-btn" type="button">取消</button>
           <button class="fam-btn fam-btn-primary" type="submit">保存</button>
-        </div>
-      </div>
-    </form>
-  </dialog>
-  <dialog id="tags-dialog" class="fam-dialog" aria-labelledby="tags-dlg-title">
-    <form id="tags-form" method="dialog" class="fam-dialog-form">
-      <div class="tasks-modal-head">
-        <h2 id="tags-dlg-title" class="fam-section-title">管理任务标签</h2>
-        <button id="tags-close-btn" class="fam-btn fam-btn-sm" type="button">关闭</button>
-      </div>
-      <p class="tasks-tags-intro">支持修改名称、调整顺序、删除与新增标签；至少保留 1 个标签。</p>
-      <div class="tags-add-row">
-        <input id="new-tag-label" class="fam-input" placeholder="新标签名称（如：旅行出行）" maxlength="24" aria-label="新标签名称">
-        <button id="add-tag-btn" class="fam-btn fam-btn-sm" type="button">添加</button>
-      </div>
-      <ul id="tags-list" class="tags-list" aria-label="任务标签列表"></ul>
-      <div class="fam-dialog-footer">
-        <div class="fam-dialog-actions">
-          <button id="tags-cancel-btn" class="fam-btn" type="button">取消</button>
-          <button id="tags-save-btn" class="fam-btn fam-btn-primary" type="submit">保存</button>
         </div>
       </div>
     </form>

@@ -14,28 +14,32 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=20">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=20">
-  <script type="module" src="./site/app.js?v=20"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=21">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=21">
+  <script type="module" src="./site/app.js?v=21"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
   <header id="suite-header" hidden></header>
-  <main id="suite-main" class="fam-container" hidden>
-    <div id="encrypt-banner" class="fam-alert-banner hidden">
-      <span id="encrypt-banner-text"></span>
-      <button id="encrypt-legacy-btn" class="fam-btn fam-btn-sm fam-btn-primary" type="button">一键加密落盘</button>
-    </div>
-    <div class="fam-toolbar">
+  <nav id="vaultSubnav" class="fam-sticky-subnav" aria-label="信息分类" hidden>
+    <div class="fam-sticky-subnav-inner">
       <div class="fam-subnav" id="cat-tabs" role="tablist" aria-label="信息分类">
         <button class="fam-tab active" data-cat="all" role="tab" aria-selected="true" type="button">全部</button>
         <button class="fam-tab" data-cat="id_doc" role="tab" aria-selected="false" type="button">证件</button>
         <button class="fam-tab" data-cat="bank_card" role="tab" aria-selected="false" type="button">银行卡</button>
       </div>
-      <div class="fam-toolbar-actions">
+    </div>
+  </nav>
+  <main id="suite-main" class="fam-container" hidden>
+    <div class="fam-filter-bar">
+      <div class="fam-filter-group">
         <label class="fam-muted" for="member-filter">成员</label>
         <select id="member-filter" class="fam-select fam-select-compact"></select>
       </div>
+    </div>
+    <div id="encrypt-banner" class="fam-alert-banner hidden">
+      <span id="encrypt-banner-text"></span>
+      <button id="encrypt-legacy-btn" class="fam-btn fam-btn-sm fam-btn-primary" type="button">一键加密落盘</button>
     </div>
     <div id="vault-list" class="fam-list"></div>
   </main>

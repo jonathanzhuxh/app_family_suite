@@ -1,11 +1,11 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=20';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=20';
+} from '/shared/suite-bootstrap.js?v=21';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=21';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=20';
+} from '/shared/family-ui.js?v=21';
 
 const toast = createToastController('toast');
 const state = {
@@ -71,10 +71,13 @@ function render() {
     <div class="fam-kpi-card"><div class="fam-kpi-label">雨过天晴</div><div class="fam-kpi-value fam-text-success">${rainyCleared.length}</div><div class="fam-kpi-sub">已完成销案</div></div>
   `;
 
+  const subnavEl = el('weatherSubnav');
   const tabsEl = el('member-tabs');
   if (state.ctx.isChild) {
+    if (subnavEl) subnavEl.hidden = true;
     tabsEl.classList.add('hidden');
   } else {
+    if (subnavEl) subnavEl.hidden = false;
     tabsEl.classList.remove('hidden');
     const tabs = [{ value: 'all', label: '全家' }, ...memberOptions(state.ctx.contents)];
     tabsEl.innerHTML = tabs
@@ -84,6 +87,9 @@ function render() {
       })
       .join('');
     tabsEl.querySelectorAll('[data-f]').forEach((b) => {
+      if (b.dataset.f === state.filter && window.innerWidth <= 820) {
+        b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+      }
       b.addEventListener('click', () => { state.filter = b.dataset.f; render(); });
     });
   }

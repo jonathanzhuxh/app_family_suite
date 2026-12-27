@@ -1,7 +1,7 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=20';
-import { createVaultDomain } from '/shared/suite-domain.js?v=20';
-import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=20';
-import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=20';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=21';
+import { createVaultDomain } from '/shared/suite-domain.js?v=21';
+import { encryptVaultField, isEncryptedField } from '/shared/vault-crypto.js?v=21';
+import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=21';
 
 const toast = createToastController('toast');
 const MEMBER_ORDER = new Map([['Z', 0], ['S', 1], ['J', 2], ['family', 3]]);
@@ -59,7 +59,12 @@ function renderMemberTabs() {
     const active = t.value === state.memberFilter;
     return `<button class="fam-tab${active ? ' active' : ''}" data-member="${escapeHtml(t.value)}" role="tab" aria-selected="${String(active)}" type="button">${escapeHtml(t.label)}</button>`;
   }).join('');
-  container.querySelectorAll('[data-member]').forEach((b) => b.addEventListener('click', () => { state.memberFilter = b.dataset.member; render(); }));
+  container.querySelectorAll('[data-member]').forEach((b) => {
+    if (b.dataset.member === state.memberFilter && window.innerWidth <= 820) {
+      b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+    b.addEventListener('click', () => { state.memberFilter = b.dataset.member; render(); });
+  });
 }
 
 function renderContactCard(it, dec) {
@@ -153,6 +158,7 @@ async function init() {
   });
   if (!state.ctx) return;
 
+  el('contactSubnav').hidden = false;
   el('add-btn').hidden = false;
   el('encrypt-legacy-btn').addEventListener('click', () => vaultDomain.encryptLegacyItems(el('encrypt-legacy-btn')));
   el('add-btn').addEventListener('click', () => openModal(null));

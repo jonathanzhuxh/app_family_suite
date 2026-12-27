@@ -10,14 +10,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Family Suite">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>系统管理 · Family Suite</title>
+  <title>Settings · Family Suite</title>
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/assets/home.css?v=20">
-  <link rel="stylesheet" href="/shared/style.css?v=20">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=20">
-  <script type="module" src="/shared/settings.js?v=20"></script>
+  <link rel="stylesheet" href="/assets/home.css?v=21">
+  <link rel="stylesheet" href="/shared/style.css?v=21">
+  <link rel="stylesheet" href="/shared/family-shell.css?v=21">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=21">
+  <script type="module" src="/shared/settings.js?v=21"></script>
 </head>
 <body class="family-project family-theme">
   <p id="settings-loading" class="family-loading project-shell-loading" role="status">加载中</p>
@@ -29,13 +30,19 @@
           <path d="M9 21v-7h6v7"/>
         </svg>
       </a>
-      <h1 class="project-shell-title"><b id="settings-section-title">系统管理</b></h1>
-    </div>
-    <div class="project-shell-tools">
-      <button id="lock-btn" class="project-shell-action" type="button">锁定</button>
-      <span id="member-badge" class="project-shell-member"></span>
+      <h1 class="project-shell-title"><b>Settings</b></h1>
     </div>
   </header>
+
+  <nav id="settings-subnav" class="fam-sticky-subnav" aria-label="系统管理栏目" hidden>
+    <div class="fam-sticky-subnav-inner">
+      <div class="fam-subnav" id="settings-tabs" role="tablist" aria-label="系统管理栏目">
+        <button class="fam-tab active" data-tab="account" role="tab" aria-selected="true" type="button">账号管理</button>
+        <button class="fam-tab" data-tab="security" role="tab" aria-selected="false" type="button">安全设置</button>
+        <button class="fam-tab" data-tab="sync" role="tab" aria-selected="false" type="button">数据同步</button>
+      </div>
+    </div>
+  </nav>
 
   <main class="outer settings-main">
     <p id="status" class="feedback" role="status" hidden></p>

@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=20';
-import { closeDialog, copyText, el, escapeHtml, nowTimeHm, openDialog } from '/shared/family-ui.js?v=20';
-import { sortEvents } from '/shared/family-db.js?v=20';
+} from '/shared/suite-bootstrap.js?v=21';
+import { closeDialog, copyText, el, escapeHtml, nowTimeHm, openDialog } from '/shared/family-ui.js?v=21';
+import { sortEvents } from '/shared/family-db.js?v=21';
 
 const DEFAULT_CATEGORIES = ['纸品', '清洁', '洗衣', '饮料', '护理', '洗浴', '厨房', '宠物', '药品', '口腔'];
 const toast = createToastController('toast');
@@ -202,6 +202,43 @@ async function deleteCategory(cat) {
   return ok;
 }
 
+async function moveCategory(cat, delta) {
+  const idx = state.categories.indexOf(cat);
+  const nextIdx = idx + delta;
+  if (idx < 0 || nextIdx < 0 || nextIdx >= state.categories.length) return false;
+  const nextCats = [...state.categories];
+  [nextCats[idx], nextCats[nextIdx]] = [nextCats[nextIdx], nextCats[idx]];
+  return persistCategories(nextCats, '分类顺序已更新');
+}
+
+async function renameCategory(oldCat) {
+  if (!state.ctx?.hasToken) { toast('尚未配置同步令牌，无法修改分类，请前往「数据同步」配置', true); return false; }
+  const raw = window.prompt(`重命名分类「${oldCat}」：`, oldCat);
+  if (raw === null) return false;
+  const newCat = normCat(raw);
+  if (!newCat) { toast('分类名称不能为空', true); return false; }
+  if (newCat === oldCat) return false;
+  if (state.categories.includes(newCat)) { toast(`分类「${newCat}」已存在`, true); return false; }
+
+  const nextCats = state.categories.map((c) => (c === oldCat ? newCat : c));
+  const ok = await persistCategories(nextCats, '');
+  if (!ok) return false;
+
+  const affected = state.items.filter((it) => it.category === oldCat);
+  if (state.selectedCategory === oldCat) state.selectedCategory = newCat;
+  if (affected.length) {
+    const newEvents = affected.map((it) => itemToEvent({ ...it, category: newCat }, 'upsert'));
+    state.pendingEvents.push(...newEvents);
+    rehydrateState();
+    renderAll();
+    await flushEvents({ silent: true });
+  } else {
+    renderAll();
+  }
+  toast(`已将分类「${oldCat}」重命名为「${newCat}」`);
+  return true;
+}
+
 function enqueueAndSync(newEvents, toastMsg) {
   if (newEvents?.length) { state.pendingEvents.push(...newEvents); rehydrateState(); }
   renderAll();
@@ -242,10 +279,11 @@ function renderCategoryManageList() {
   const listEl = el('categoryManageList');
   if (!listEl) return;
   if (!state.categories.length) { listEl.innerHTML = '<li class="fam-card fam-empty">暂无分类，请在上方输入名称新增。</li>'; return; }
-  listEl.innerHTML = state.categories.map((cat) => {
+  const total = state.categories.length;
+  listEl.innerHTML = state.categories.map((cat, idx) => {
     const count = countInCat(cat);
     const eCat = escapeHtml(cat);
-    return `<li class="category-manage-row"><div class="category-manage-meta"><span class="category-manage-name">${eCat}</span><span class="fam-badge">${count} 件物品</span></div><button type="button" class="fam-btn fam-btn-danger fam-btn-sm${count > 0 ? ' is-blocked' : ''}" data-del-cat="${eCat}" aria-label="删除分类 ${eCat}">删除</button></li>`;
+    return `<li class="category-manage-row"><div class="category-manage-meta"><span class="category-manage-name">${eCat}</span><span class="fam-badge">${count} 件物品</span></div><div class="category-manage-actions"><button type="button" class="fam-btn fam-btn-sm cat-move-btn" data-move-cat="${eCat}" data-move-delta="-1" aria-label="上移分类 ${eCat}"${idx === 0 ? ' disabled' : ''}>↑</button><button type="button" class="fam-btn fam-btn-sm cat-move-btn" data-move-cat="${eCat}" data-move-delta="1" aria-label="下移分类 ${eCat}"${idx === total - 1 ? ' disabled' : ''}>↓</button><button type="button" class="fam-btn fam-btn-sm" data-rename-cat="${eCat}" aria-label="重命名分类 ${eCat}">改名</button><button type="button" class="fam-btn fam-btn-danger fam-btn-sm${count > 0 ? ' is-blocked' : ''}" data-del-cat="${eCat}" aria-label="删除分类 ${eCat}">删除</button></div></li>`;
   }).join('');
 }
 
@@ -334,18 +372,25 @@ function renderActiveView() {
     renderItemGrid(el('noRestockList'), noRestock.filter((it) => matchesSearch(it, q)), noRestock.length ? '当前搜索条件下暂无不补货物品。' : '暂无阈值为 0 的不补货物品。');
     return;
   }
+  if (state.activeTab === 'settings') {
+    renderCategoryManageList();
+    return;
+  }
   renderItemGrid(el('inventoryList'), state.items.filter((it) => (!state.selectedCategory || it.category === state.selectedCategory) && matchesSearch(it, q)), '当前筛选条件下暂无物品。点击右下角「+」新增物品。');
 }
 
 function renderAll() {
   renderFilters();
   renderActiveView();
-  if (el('categoryDialog')?.open) renderCategoryManageList();
 }
 
 function switchTab(tabName) {
-  const nextTab = ['inventory', 'restock', 'no-restock'].includes(tabName) ? tabName : 'inventory';
+  const nextTab = ['inventory', 'restock', 'no-restock', 'settings'].includes(tabName) ? tabName : 'inventory';
   state.activeTab = nextTab;
+  const isSettings = nextTab === 'settings';
+  el('storageSearchBar')?.classList.toggle('hidden', isSettings);
+  el('storage-kpis')?.classList.toggle('hidden', isSettings);
+  if (el('add-btn')) el('add-btn').hidden = isSettings;
   document.querySelectorAll('.view-section').forEach((sec) => sec.classList.add('hidden'));
   el(`view-${nextTab}`)?.classList.remove('hidden');
   el('storageSubnav')?.querySelectorAll('[data-tab]').forEach((btn) => {
@@ -399,8 +444,12 @@ function bindEvents() {
     renderActiveView();
   });
   el('categoryManageList')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-del-cat]');
-    if (btn) deleteCategory(btn.dataset.delCat);
+    const moveBtn = e.target.closest('[data-move-cat]');
+    if (moveBtn) { moveCategory(moveBtn.dataset.moveCat, Number(moveBtn.dataset.moveDelta)); return; }
+    const renameBtn = e.target.closest('[data-rename-cat]');
+    if (renameBtn) { renameCategory(renameBtn.dataset.renameCat); return; }
+    const delBtn = e.target.closest('[data-del-cat]');
+    if (delBtn) deleteCategory(delBtn.dataset.delCat);
   });
   el('restockList')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-open-item]');
@@ -454,12 +503,6 @@ function bindEvents() {
   });
   searchInput?.addEventListener('compositionend', (e) => { clearTimeout(state.searchDebounceTimer); applySearch(e.target.value); });
 
-  el('manageCategoriesBtn')?.addEventListener('click', () => {
-    renderCategoryManageList();
-    openDialog(el('categoryDialog'));
-    if (window.innerWidth > 820) el('newCategoryInput')?.focus();
-  });
-  el('closeCategoryModalBtn')?.addEventListener('click', () => closeDialog(el('categoryDialog')));
   el('addCategoryForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = el('newCategoryInput');

@@ -116,7 +116,7 @@ export async function copyText(text) {
   }
 }
 
-export function renderSuiteShellHeader(container, { title, displayName = '', homeHref = '/', onSync = null }) {
+export function renderSuiteShellHeader(container, { title, homeHref = '/', onSync = null }) {
   if (!container) return;
   container.className = 'project-shell-bar';
   container.innerHTML = `
@@ -138,7 +138,6 @@ export function renderSuiteShellHeader(container, { title, displayName = '', hom
           <path d="M16 16h5v5"/>
         </svg>
       </button>
-      ${displayName ? `<span class="project-shell-member">${escapeHtml(displayName)}</span>` : ''}
     </div>
   `;
   if (typeof onSync === 'function') {

@@ -14,23 +14,29 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=20">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=20">
-  <link rel="stylesheet" href="./site/app.css?v=20">
-  <script type="module" src="./site/app.js?v=20"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=21">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=21">
+  <link rel="stylesheet" href="./site/app.css?v=21">
+  <script type="module" src="./site/app.js?v=21"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
   <header id="suite-header" hidden></header>
 
-  <nav class="storage-subnav" id="storageSubnav" aria-label="Storage 栏目" hidden>
-    <div class="storage-subnav-inner">
+  <nav class="fam-sticky-subnav" id="storageSubnav" aria-label="Storage 栏目" hidden>
+    <div class="fam-sticky-subnav-inner">
       <div class="fam-subnav" role="tablist" aria-label="库存视图">
         <button type="button" class="fam-tab active" data-tab="inventory" role="tab" aria-selected="true">库存清单</button>
         <button type="button" class="fam-tab" data-tab="restock" role="tab" aria-selected="false">待补货 <span class="tab-badge hidden" id="restockBadge">0</span></button>
         <button type="button" class="fam-tab" data-tab="no-restock" role="tab" aria-selected="false">不补货</button>
+        <button type="button" class="fam-tab" data-tab="settings" role="tab" aria-selected="false">设置</button>
       </div>
-      <label class="nav-search-box" for="searchInput">
+    </div>
+  </nav>
+
+  <main id="suite-main" class="fam-container storage-main" hidden>
+    <div id="storageSearchBar" class="fam-filter-bar">
+      <label class="fam-search-box" for="searchInput">
         <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7"/>
           <path d="m20 20-3.5-3.5"/>
@@ -38,10 +44,9 @@
         <input type="search" id="searchInput" placeholder="搜索物品或分类…" aria-label="搜索物品或分类" autocomplete="off">
       </label>
     </div>
-  </nav>
 
-  <main id="suite-main" class="fam-container storage-main" hidden>
-    <div id="storage-kpis" class="fam-kpi-grid"></div>
+    <div id="storage-kpis" class="fam-kpi-grid fam-kpi-grid-2"></div>
+
     <!-- 视图 1：库存清单 -->
     <section class="view-section" id="view-inventory" aria-label="库存清单">
       <header class="storage-section-head">
@@ -53,7 +58,6 @@
 
       <div class="filter-bar">
         <div class="fam-subnav" id="categoryFilters" aria-label="按分类筛选"></div>
-        <button type="button" id="manageCategoriesBtn" class="fam-btn fam-btn-sm">管理分类</button>
       </div>
 
       <div class="item-grid" id="inventoryList"></div>
@@ -80,6 +84,23 @@
         </div>
       </header>
       <div class="item-grid" id="noRestockList"></div>
+    </section>
+
+    <!-- 视图 4：分类设置 -->
+    <section class="view-section hidden" id="view-settings" aria-label="分类设置">
+      <header class="storage-section-head">
+        <div>
+          <h2 class="fam-section-title">分类管理</h2>
+          <p class="storage-subtitle">支持新增、重命名、调整顺序与删除分类；仍有物品的分类需先移走或删除物品后才能删除。</p>
+        </div>
+      </header>
+      <div class="fam-panel">
+        <form id="addCategoryForm" class="inline-row">
+          <input type="text" id="newCategoryInput" class="fam-input" placeholder="输入新分类名称，例如：厨房消耗" maxlength="30" aria-label="新分类名称" required>
+          <button type="submit" id="addCategoryBtn" class="fam-btn fam-btn-primary fam-btn-sm">新增</button>
+        </form>
+        <ul id="categoryManageList" class="category-manage-list" aria-label="分类列表"></ul>
+      </div>
     </section>
   </main>
 
@@ -147,22 +168,6 @@
         </div>
       </div>
     </form>
-  </dialog>
-
-  <!-- 分类管理弹窗 -->
-  <dialog id="categoryDialog" class="fam-dialog" aria-labelledby="categoryModalTitle">
-    <div class="fam-dialog-form">
-      <div class="storage-modal-head">
-        <h2 id="categoryModalTitle" class="fam-section-title">管理分类</h2>
-        <button type="button" id="closeCategoryModalBtn" class="fam-btn fam-btn-sm" aria-label="关闭">关闭</button>
-      </div>
-      <p class="storage-subtitle storage-mb">新增或删除分类；仍有物品的分类需先移走或删除物品后才能删除。</p>
-      <form id="addCategoryForm" class="inline-row storage-mb">
-        <input type="text" id="newCategoryInput" class="fam-input" placeholder="输入新分类名称，例如：厨房消耗" maxlength="30" aria-label="新分类名称" required>
-        <button type="submit" id="addCategoryBtn" class="fam-btn fam-btn-primary fam-btn-sm">新增</button>
-      </form>
-      <ul id="categoryManageList" class="category-manage-list" aria-label="分类列表"></ul>
-    </div>
   </dialog>
 
   <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>

@@ -1,18 +1,18 @@
 import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, random, removeMemberPasskey, unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=20';
-import { accessPath } from './routes.js?v=20';
-import { clearSession, readSession } from './session.js?v=20';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=20';
+} from './vault.js?v=21';
+import { accessPath } from './routes.js?v=21';
+import { clearSession, readSession } from './session.js?v=21';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=21';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=20';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=20';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats } from './family-db.js?v=20';
-import { exportFamilySqlite } from './family-export.js?v=20';
-import { exportFamilyMarkdown } from './family-export-md.js?v=20';
+} from './write-token.js?v=21';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=21';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats } from './family-db.js?v=21';
+import { exportFamilySqlite } from './family-export.js?v=21';
+import { exportFamilyMarkdown } from './family-export-md.js?v=21';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');
@@ -42,9 +42,18 @@ function setActiveTab(tab, { updateUrl = true } = {}) {
     const panel = el(`panel-${key}`);
     if (panel) panel.hidden = key !== activeTab || (child && key === 'sync');
   }
+  document.querySelectorAll('#settings-tabs .fam-tab').forEach((btn) => {
+    const key = btn.dataset.tab;
+    if (key === 'sync') btn.hidden = child;
+    const active = key === activeTab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+    if (active && window.innerWidth <= 820) {
+      btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+  });
   const label = TAB_LABELS[activeTab] || '系统管理';
-  if (el('settings-section-title')) el('settings-section-title').textContent = label;
-  document.title = `${label} · Family Suite`;
+  document.title = `${label} · Settings · Family Suite`;
   if (updateUrl) {
     try {
       const url = new URL(location.href);
@@ -160,10 +169,10 @@ function render() {
   const unlocked = Boolean(session);
   el('settings-loading').hidden = unlocked;
   el('settings-header').hidden = !unlocked;
+  if (el('settings-subnav')) el('settings-subnav').hidden = !unlocked;
   el('settings').hidden = !unlocked;
   if (!unlocked) return;
   const myName = displayNameFor(session.member), child = isChildMember(session.member), pendingVault = hasLocalChanges();
-  el('member-badge').textContent = myName;
   el('account-name').value = session.contents.members?.[session.member]?.username ?? myName;
   el('own-password-title').textContent = `修改我的密码（${myName}）`;
   if (el('partner-panel')) el('partner-panel').hidden = child;
@@ -394,8 +403,10 @@ partnerForm?.addEventListener('submit', (event) => {
 });
 
 function lock() { clearSession(); conceal(); location.replace(accessPath('settings')); }
-el('lock-btn')?.addEventListener('click', lock);
 el('security-lock-btn')?.addEventListener('click', lock);
+document.querySelectorAll('#settings-tabs .fam-tab').forEach((btn) => {
+  btn.addEventListener('click', () => setActiveTab(btn.dataset.tab, { updateUrl: true }));
+});
 window.addEventListener('pagehide', conceal);
 window.addEventListener('pageshow', (event) => { if (event.persisted && !session) location.reload(); });
 

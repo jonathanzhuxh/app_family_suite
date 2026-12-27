@@ -1,11 +1,12 @@
 /* Tasks-specific tag-manager & sandboxed doc-viewer styles layered on /shared/family-ui.css. */
 
+#tasks-settings-view .fam-dialog-form { padding: 0; }
 .tasks-tags-intro { margin: 0; font-size: 13px; color: var(--muted); }
 .tags-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .tags-add-row .fam-input,
 .tags-add-row .fam-btn { height: var(--touch-min); }
 
-.tags-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 44dvh; overflow-y: auto; }
+.tags-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .tag-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 6px; }
 .tag-row .tag-label-input { width: 100%; min-width: 0; height: var(--touch-min); padding: 0 12px; }
 .tag-row-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }

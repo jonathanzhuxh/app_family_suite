@@ -14,27 +14,28 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=20">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=20">
-  <script type="module" src="./site/app.js?v=20"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=21">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=21">
+  <script type="module" src="./site/app.js?v=21"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
   <header id="suite-header" hidden></header>
-  <main id="suite-main" class="fam-container" hidden>
-    <div id="kpis" class="fam-kpi-grid"></div>
-    <div class="fam-toolbar">
+  <nav id="wishlistSubnav" class="fam-sticky-subnav" aria-label="心愿分类" hidden>
+    <div class="fam-sticky-subnav-inner">
       <div class="fam-subnav" id="cat-tabs" role="tablist" aria-label="心愿分类">
         <button class="fam-tab active" data-cat="all" role="tab" aria-selected="true" type="button">全部</button>
         <button class="fam-tab" data-cat="eat" role="tab" aria-selected="false" type="button">想吃</button>
         <button class="fam-tab" data-cat="play" role="tab" aria-selected="false" type="button">想玩</button>
         <button class="fam-tab" data-cat="buy" role="tab" aria-selected="false" type="button">想买</button>
         <button class="fam-tab" data-cat="visit" role="tab" aria-selected="false" type="button">想去</button>
-      </div>
-      <div class="fam-toolbar-actions">
-        <button id="toggle-done" class="fam-btn fam-btn-sm" type="button">查看已拔草</button>
+        <button class="fam-tab" data-cat="do" role="tab" aria-selected="false" type="button">想做</button>
+        <button class="fam-tab" data-cat="done" role="tab" aria-selected="false" type="button">已拔草</button>
       </div>
     </div>
+  </nav>
+  <main id="suite-main" class="fam-container" hidden>
+    <div id="kpis" class="fam-kpi-grid fam-kpi-grid-2"></div>
     <div id="wish-list" class="fam-list"></div>
   </main>
   <button id="add-btn" class="fam-fab" type="button" aria-label="记心愿" title="记心愿" hidden>+</button>
@@ -53,6 +54,7 @@
             <option value="play">想玩</option>
             <option value="buy">想买</option>
             <option value="visit">想去</option>
+            <option value="do">想做</option>
           </select>
         </div>
         <div class="fam-field">

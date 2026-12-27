@@ -167,6 +167,7 @@ export const WISHLIST_CATEGORIES = Object.freeze([
   { value: 'play', label: '想玩' },
   { value: 'buy', label: '想买' },
   { value: 'visit', label: '想去' },
+  { value: 'do', label: '想做' },
 ]);
 
 export const WISHLIST_CATEGORY_LABELS = Object.freeze(

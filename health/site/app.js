@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=20';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=20';
-import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=20';
+} from '/shared/suite-bootstrap.js?v=21';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=21';
+import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=21';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=20';
-import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=20';
-import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=20';
+} from '/shared/family-ui.js?v=21';
+import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=21';
+import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=21';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -263,6 +263,9 @@ function render() {
     const active = b.dataset.tab === state.tab;
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', String(active));
+    if (active && window.innerWidth <= 820) {
+      b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
   });
 
   if (state.tab === 'measurements') renderMeasurementsTab(birthday);
@@ -314,6 +317,7 @@ async function init() {
   });
   if (!state.ctx) return;
 
+  el('healthSubnav').hidden = false;
   el('add-btn').hidden = false;
   document.querySelectorAll('#health-tabs .fam-tab').forEach((b) => {
     b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); });

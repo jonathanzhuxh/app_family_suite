@@ -1,15 +1,15 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=20';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=20';
-import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=20';
+} from '/shared/suite-bootstrap.js?v=21';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=21';
+import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=21';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=20';
+} from '/shared/family-ui.js?v=21';
 
 const toast = createToastController('toast');
-const state = { ctx: null, items: [], cat: 'all', showDone: false, editingId: null };
+const state = { ctx: null, items: [], cat: 'all', editingId: null };
 
 const domain = createDomainController({
   getCtx: () => state.ctx,
@@ -51,16 +51,19 @@ function render() {
     const active = b.dataset.cat === state.cat;
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', String(active));
+    if (active && window.innerWidth <= 820) {
+      b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
   });
-  el('toggle-done').textContent = state.showDone ? '返回待实现' : '查看已拔草';
 
-  const source = state.showDone ? doneItems : openItems;
+  const isDoneTab = state.cat === 'done';
+  const source = isDoneTab ? doneItems : openItems;
   const list = source
-    .filter((i) => state.cat === 'all' || i.category === state.cat)
+    .filter((i) => isDoneTab || state.cat === 'all' || i.category === state.cat)
     .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
 
   if (!list.length) {
-    el('wish-list').innerHTML = `<div class="fam-card fam-empty">${state.showDone ? '还没有已拔草的心愿' : '暂无待实现心愿，快记一个吧'}</div>`;
+    el('wish-list').innerHTML = `<div class="fam-card fam-empty">${isDoneTab ? '还没有已拔草的心愿' : '暂无待实现心愿，快记一个吧'}</div>`;
     return;
   }
 
@@ -114,7 +117,7 @@ function openModal(row = null) {
     : memberOptions(state.ctx.contents, { includeFamily: true });
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${(row?.member || state.ctx.member) === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   el('f-title').value = row?.title || '';
-  el('f-cat').value = row?.category || 'eat';
+  el('f-cat').value = row?.category || (WISHLIST_CATEGORY_LABELS[state.cat] ? state.cat : 'eat');
   el('f-url').value = row?.location_url || '';
   el('f-note').value = row?.note || '';
   el('del-btn').classList.toggle('hidden', !row || state.ctx.isChild);
@@ -130,11 +133,11 @@ async function init() {
   });
   if (!state.ctx) return;
 
+  el('wishlistSubnav').hidden = false;
   el('add-btn').hidden = false;
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
     b.addEventListener('click', () => { state.cat = b.dataset.cat; render(); });
   });
-  el('toggle-done').addEventListener('click', () => { state.showDone = !state.showDone; render(); });
   el('add-btn').addEventListener('click', () => openModal(null));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('wish-dialog')));
   el('del-btn').addEventListener('click', async () => {

@@ -327,7 +327,7 @@ CREATE INDEX IF NOT EXISTS idx_weather_member_date ON weather_events(member, rec
 CREATE TABLE IF NOT EXISTS wishlist_items (
   id TEXT PRIMARY KEY,
   member TEXT NOT NULL CHECK (member IN ('family', 'Z', 'S', 'J')),
-  category TEXT NOT NULL CHECK (category IN ('eat', 'play', 'buy', 'visit')),
+  category TEXT NOT NULL CHECK (category IN ('eat', 'play', 'buy', 'visit', 'do')),
   title TEXT NOT NULL,
   location_url TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done')),

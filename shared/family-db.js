@@ -1,8 +1,8 @@
 /**
  * Shared Family SQLite (sql.js WASM) + Conflict-Free GitHub Sync Engine.
  */
-import { FAMILY_OWNER, FAMILY_REPO, toBase64Utf8 } from './write-token.js?v=20';
-import { FINANCE_SCHEMA_SQL } from './family-schema.js?v=20';
+import { FAMILY_OWNER, FAMILY_REPO, toBase64Utf8 } from './write-token.js?v=21';
+import { FINANCE_SCHEMA_SQL } from './family-schema.js?v=21';
 
 export const CACHE_DB_NAME = 'jz-family-meta-cache-v2';
 export const DEFAULT_TS = '2026-12-14T13:15:00.000Z';

@@ -15,26 +15,26 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" href="/vendor/sql-wasm.wasm" as="fetch" crossorigin>
-  <link rel="stylesheet" href="/shared/family-shell.css?v=20">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=20">
-  <link rel="stylesheet" href="./site/views.css?v=20">
-  <link rel="stylesheet" href="./site/dialogs.css?v=20">
-  <script type="module" src="./site/app.js?v=20"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=21">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=21">
+  <link rel="stylesheet" href="./site/views.css?v=21">
+  <link rel="stylesheet" href="./site/dialogs.css?v=21">
+  <script type="module" src="./site/app.js?v=21"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
   <header id="suite-header" hidden></header>
 
-  <nav class="fin-subnav" id="financeSubnav" aria-label="Finance 栏目" hidden>
-    <div class="fin-subnav-inner">
-      <div class="fin-subnav-tabs" role="tablist">
-        <button type="button" class="fin-subnav-tab active" data-tab="ledger" role="tab" aria-selected="true">明细流水</button>
-        <button type="button" class="fin-subnav-tab" data-tab="trends" role="tab" aria-selected="false">趋势分析</button>
-        <button type="button" class="fin-subnav-tab" data-tab="budgets" role="tab" aria-selected="false">预算管理</button>
-        <button type="button" class="fin-subnav-tab" data-tab="accounts" role="tab" aria-selected="false">账户管理</button>
-        <button type="button" class="fin-subnav-tab" data-tab="categories" role="tab" aria-selected="false">分类管理</button>
-        <button type="button" class="fin-subnav-tab" data-tab="templates" role="tab" aria-selected="false">模板设置</button>
-        <button type="button" class="fin-subnav-tab" data-tab="settings" role="tab" aria-selected="false">其他设置</button>
+  <nav class="fam-sticky-subnav" id="financeSubnav" aria-label="Finance 栏目" hidden>
+    <div class="fam-sticky-subnav-inner">
+      <div class="fam-subnav" role="tablist" aria-label="Finance 栏目">
+        <button type="button" class="fam-tab active" data-tab="ledger" role="tab" aria-selected="true">明细流水</button>
+        <button type="button" class="fam-tab" data-tab="trends" role="tab" aria-selected="false">趋势分析</button>
+        <button type="button" class="fam-tab" data-tab="budgets" role="tab" aria-selected="false">预算管理</button>
+        <button type="button" class="fam-tab" data-tab="accounts" role="tab" aria-selected="false">账户管理</button>
+        <button type="button" class="fam-tab" data-tab="categories" role="tab" aria-selected="false">分类管理</button>
+        <button type="button" class="fam-tab" data-tab="templates" role="tab" aria-selected="false">模板设置</button>
+        <button type="button" class="fam-tab" data-tab="settings" role="tab" aria-selected="false">其他设置</button>
       </div>
     </div>
   </nav>
@@ -54,6 +54,33 @@
           <button type="button" id="ledgerNextMonth" class="icon-btn" aria-label="下一个月">›</button>
         </div>
         <button type="button" id="ledgerAllMonthsBtn" class="chip-btn">全部月份</button>
+      </div>
+
+      <div class="filter-panel">
+        <label class="search-box" for="filterSearch">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input type="search" id="filterSearch" placeholder="搜索备注、分类或账户…" autocomplete="off">
+        </label>
+        <div class="filter-selects">
+          <select id="filterKind" aria-label="按类型筛选">
+            <option value="all">全部类型</option>
+            <option value="expense">支出</option>
+            <option value="income">收入</option>
+            <option value="transfer">转账</option>
+            <option value="balance_update">余额校准</option>
+          </select>
+          <select id="filterAccount" aria-label="按账户筛选">
+            <option value="all">全部账户</option>
+          </select>
+          <select id="filterCategory" aria-label="按分类筛选">
+            <option value="all">全部分类</option>
+          </select>
+          <select id="filterMember" aria-label="按成员筛选"></select>
+          <button type="button" id="filterResetBtn" class="fam-btn fam-btn-sm hidden">重置</button>
+        </div>
       </div>
 
       <div class="kpi-grid">
@@ -78,33 +105,6 @@
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="ledgerBudgetFill"></div>
-        </div>
-      </div>
-
-      <div class="filter-panel">
-        <label class="search-box" for="filterSearch">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/>
-            <path d="m20 20-3.5-3.5"/>
-          </svg>
-          <input type="search" id="filterSearch" placeholder="搜索备注、分类或账户…" autocomplete="off">
-        </label>
-        <div class="filter-selects">
-          <select id="filterKind" aria-label="按类型筛选">
-            <option value="all">全部类型</option>
-            <option value="expense">支出</option>
-            <option value="income">收入</option>
-            <option value="transfer">转账</option>
-            <option value="balance_update">余额校准</option>
-          </select>
-          <select id="filterAccount" aria-label="按账户筛选">
-            <option value="all">全部账户</option>
-          </select>
-          <select id="filterCategory" aria-label="按分类筛选">
-            <option value="all">全部分类</option>
-          </select>
-          <select id="filterMember" aria-label="按成员筛选"></select>
-          <button type="button" id="filterResetBtn" class="fam-btn fam-btn-sm hidden">重置</button>
         </div>
       </div>
 

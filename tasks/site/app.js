@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=20';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=20';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=20';
+} from '/shared/suite-bootstrap.js?v=21';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=21';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=21';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=20';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=20';
+} from '/shared/family-ui.js?v=21';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=21';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -171,6 +171,24 @@ function buildLinkedReminders() {
 }
 
 function render() {
+  const isSettings = state.tab === 'settings';
+  document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => {
+    const active = b.dataset.tab === state.tab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+    if (active && window.innerWidth <= 820) {
+      b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+  });
+  el('tasks-main-view')?.classList.toggle('hidden', isSettings);
+  el('tasks-settings-view')?.classList.toggle('hidden', !isSettings);
+  if (el('add-btn')) el('add-btn').hidden = isSettings;
+
+  if (isSettings) {
+    renderTagsList();
+    return;
+  }
+
   const reminders = buildLinkedReminders();
   el('radar-list').innerHTML = reminders.length ? reminders.map((it) => `
     <div class="fam-row-card">
@@ -180,12 +198,6 @@ function render() {
       </div>
       <div class="fam-row-actions"><a class="fam-btn fam-btn-sm" href="${escapeHtml(it.href)}">查看</a></div>
     </div>`).join('') : '<div class="fam-card fam-empty">暂无联动提醒</div>';
-
-  document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => {
-    const active = b.dataset.tab === state.tab;
-    b.classList.toggle('active', active);
-    b.setAttribute('aria-selected', String(active));
-  });
 
   const list = state.tasks
     .filter((t) => (state.tab === 'done' ? t.status === 'done' : t.status !== 'done'))
@@ -427,10 +439,10 @@ async function saveTags() {
     );
     state.configSha = res?.sha || state.configSha;
     state.categories = categories;
+    state.draftCategories = categories.map((c) => ({ value: c.value, label: c.label }));
     renderCategorySelect(el('f-category')?.value || '');
     render();
     state.ctx.setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
-    closeDialog(el('tags-dialog'));
     toast('任务标签已保存');
   } catch (err) {
     state.ctx.setSyncStatus('error', '保存失败');
@@ -449,6 +461,7 @@ async function init() {
   });
   if (!state.ctx) return;
 
+  el('tasksSubnav').hidden = false;
   el('add-btn').hidden = false;
   renderCategorySelect();
 
@@ -462,18 +475,23 @@ async function init() {
   });
 
   document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => {
-    b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); });
+    b.addEventListener('click', () => {
+      state.tab = b.dataset.tab;
+      if (state.tab === 'settings') {
+        state.draftCategories = state.categories.map((c) => ({ value: c.value, label: c.label }));
+        el('new-tag-label').value = '';
+      }
+      render();
+    });
   });
   el('add-btn').addEventListener('click', () => openModal(null));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('task-dialog')));
-  el('manage-tags-btn').addEventListener('click', () => {
+  el('tags-reset-btn').addEventListener('click', () => {
     state.draftCategories = state.categories.map((c) => ({ value: c.value, label: c.label }));
     el('new-tag-label').value = '';
     renderTagsList();
-    openDialog(el('tags-dialog'));
+    toast('已还原为当前已保存的标签');
   });
-  el('tags-close-btn').addEventListener('click', () => closeDialog(el('tags-dialog')));
-  el('tags-cancel-btn').addEventListener('click', () => closeDialog(el('tags-dialog')));
   el('add-tag-btn').addEventListener('click', addDraftTag);
   el('new-tag-label').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addDraftTag(); } });
   el('tags-form').addEventListener('submit', async (e) => { e.preventDefault(); await saveTags(); });
