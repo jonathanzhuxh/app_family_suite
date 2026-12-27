@@ -47,6 +47,31 @@
 
     <!-- 视图 1：明细流水 -->
     <section class="view-section" id="view-ledger" aria-label="明细流水">
+      <div class="filter-panel">
+        <label class="search-box" for="filterSearch">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input type="search" id="filterSearch" placeholder="搜索备注、分类或账户…" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-label">支出（SGD）</span>
+          <strong class="kpi-value amount-expense" id="kpiExpense">S$0.00</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">收入（SGD）</span>
+          <strong class="kpi-value amount-income" id="kpiIncome">S$0.00</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">净结余（SGD）</span>
+          <strong class="kpi-value" id="kpiNet">S$0.00</strong>
+        </article>
+      </div>
+
       <div class="month-strip">
         <div class="month-nav">
           <button type="button" id="ledgerPrevMonth" class="icon-btn" aria-label="上一个月">‹</button>
@@ -57,13 +82,6 @@
       </div>
 
       <div class="filter-panel">
-        <label class="search-box" for="filterSearch">
-          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/>
-            <path d="m20 20-3.5-3.5"/>
-          </svg>
-          <input type="search" id="filterSearch" placeholder="搜索备注、分类或账户…" autocomplete="off">
-        </label>
         <div class="filter-selects">
           <select id="filterKind" aria-label="按类型筛选">
             <option value="all">全部类型</option>
@@ -81,21 +99,6 @@
           <select id="filterMember" aria-label="按成员筛选"></select>
           <button type="button" id="filterResetBtn" class="fam-btn fam-btn-sm hidden">重置</button>
         </div>
-      </div>
-
-      <div class="kpi-grid">
-        <article class="kpi-card">
-          <span class="kpi-label">支出（SGD）</span>
-          <strong class="kpi-value amount-expense" id="kpiExpense">S$0.00</strong>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">收入（SGD）</span>
-          <strong class="kpi-value amount-income" id="kpiIncome">S$0.00</strong>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">净结余（SGD）</span>
-          <strong class="kpi-value" id="kpiNet">S$0.00</strong>
-        </article>
       </div>
 
       <div class="budget-banner hidden" id="ledgerBudgetBanner">
