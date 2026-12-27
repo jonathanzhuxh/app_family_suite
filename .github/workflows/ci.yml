@@ -1,0 +1,23 @@
+name: Static CI Audit
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify toolchain
+        run: |
+          python3 --version
+          node --version
+
+      - name: Run static CI audit gate
+        run: python3 .github/scripts/ci-audit.py --repo . --kind family
