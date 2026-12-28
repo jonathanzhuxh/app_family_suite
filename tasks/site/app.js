@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=28';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=28';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=28';
+} from '/shared/suite-bootstrap.js?v=29';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=29';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=29';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=28';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=28';
+} from '/shared/family-ui.js?v=29';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=29';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -189,15 +189,20 @@ function render() {
     return;
   }
 
-  const reminders = buildLinkedReminders();
-  el('radar-list').innerHTML = reminders.length ? reminders.map((it) => `
-    <div class="fam-row-card task-card-linked">
-      <div class="fam-row-main">
-        <div class="fam-row-title">${escapeHtml(it.title)} <span class="fam-badge ${it.badgeClass}">${escapeHtml(it.badgeText)}</span></div>
-        <div class="fam-row-meta"><span class="fam-badge">${escapeHtml(it.source)}</span>${it.meta.map((m) => `<span>${escapeHtml(m)}</span>`).join('')}</div>
-      </div>
-      <div class="fam-row-actions"><a class="fam-btn fam-btn-sm" href="${escapeHtml(it.href)}">查看</a></div>
-    </div>`).join('') : '<div class="fam-card fam-empty">暂无联动提醒</div>';
+  const isTodo = state.tab === 'todo';
+  const radarSection = document.querySelector('.tasks-radar-section');
+  radarSection?.classList.toggle('hidden', !isTodo);
+  if (isTodo) {
+    const reminders = buildLinkedReminders();
+    el('radar-list').innerHTML = reminders.length ? reminders.map((it) => `
+      <div class="fam-row-card task-card-linked">
+        <div class="fam-row-main">
+          <div class="fam-row-title">${escapeHtml(it.title)} <span class="fam-badge ${it.badgeClass}">${escapeHtml(it.badgeText)}</span></div>
+          <div class="fam-row-meta"><span class="fam-badge">${escapeHtml(it.source)}</span>${it.meta.map((m) => `<span>${escapeHtml(m)}</span>`).join('')}</div>
+        </div>
+        <div class="fam-row-actions"><a class="fam-btn fam-btn-sm" href="${escapeHtml(it.href)}">查看</a></div>
+      </div>`).join('') : '<div class="fam-card fam-empty">暂无联动提醒</div>';
+  }
 
   const list = state.tasks
     .filter((t) => (state.tab === 'done' ? t.status === 'done' : t.status !== 'done'))
