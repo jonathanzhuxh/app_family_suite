@@ -181,6 +181,7 @@ body.fam-body {
   margin-bottom: 16px;
 }
 .fam-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fam-select.fam-select-compact,
 .fam-select-compact { width: auto; min-width: 112px; min-height: var(--touch-min); padding: 6px 30px 6px 10px; font-size: 14px; }
 
 .fam-subnav {

@@ -3,71 +3,15 @@
 (function () {
   var statusEl = document.getElementById('status');
   var frameEl = document.getElementById('doc-frame');
-  var encoder = new TextEncoder();
   var rendered = false;
 
-  function toDataUrl(mime, text) {
-    var bytes = encoder.encode(String(text || ''));
-    var bin = '';
-    var chunk = 0x8000;
-    for (var i = 0; i < bytes.length; i += chunk) {
-      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  function extractTitle(rawHtml) {
+    try {
+      var doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
+      return (doc && doc.title ? doc.title : '').trim() || '材料预览';
+    } catch (_) {
+      return '材料预览';
     }
-    return 'data:' + mime + ';base64,' + btoa(bin);
-  }
-
-  function buildSandboxedHtml(rawHtml) {
-    var doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
-    var head = doc.head || doc.documentElement;
-
-    var styles = Array.prototype.slice.call(doc.querySelectorAll('style'));
-    for (var i = 0; i < styles.length; i += 1) {
-      var st = styles[i];
-      var link = doc.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = toDataUrl('text/css;charset=utf-8', st.textContent || '');
-      st.parentNode.replaceChild(link, st);
-    }
-
-    var inlineStyled = Array.prototype.slice.call(doc.querySelectorAll('[style]'));
-    if (inlineStyled.length) {
-      var extraCss = [];
-      for (var j = 0; j < inlineStyled.length; j += 1) {
-        var el = inlineStyled[j];
-        var val = el.getAttribute('style');
-        el.removeAttribute('style');
-        if (val && val.trim()) {
-          var cls = 'doc-inl-' + j;
-          el.classList.add(cls);
-          extraCss.push('.' + cls + '{' + val + '}');
-        }
-      }
-      if (extraCss.length) {
-        var extraLink = doc.createElement('link');
-        extraLink.rel = 'stylesheet';
-        extraLink.href = toDataUrl('text/css;charset=utf-8', extraCss.join('\n'));
-        head.appendChild(extraLink);
-      }
-    }
-
-    var scripts = Array.prototype.slice.call(doc.querySelectorAll('script'));
-    for (var k = 0; k < scripts.length; k += 1) {
-      var sc = scripts[k];
-      if (sc.hasAttribute('src')) continue;
-      var mime = (sc.getAttribute('type') || '').trim().toLowerCase();
-      if (mime && mime !== 'text/javascript' && mime !== 'application/javascript' && mime !== 'module') {
-        continue;
-      }
-      var nextSc = doc.createElement('script');
-      if (mime === 'module') nextSc.type = 'module';
-      nextSc.src = toDataUrl('text/javascript;charset=utf-8', sc.textContent || '');
-      sc.parentNode.replaceChild(nextSc, sc);
-    }
-
-    return {
-      title: doc.title || '材料预览',
-      html: '<!doctype html>\n' + doc.documentElement.outerHTML,
-    };
   }
 
   function showError(msg) {
@@ -91,9 +35,8 @@
     if (data.type === 'render-doc' && typeof data.html === 'string' && !rendered) {
       rendered = true;
       try { window.opener = null; } catch (_) {}
-      var built = buildSandboxedHtml(data.html);
-      document.title = built.title;
-      frameEl.srcdoc = built.html;
+      document.title = extractTitle(data.html);
+      frameEl.srcdoc = data.html;
       frameEl.hidden = false;
       statusEl.hidden = true;
     }

@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=26';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=26';
-import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=26';
+} from '/shared/suite-bootstrap.js?v=27';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=27';
+import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=27';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=26';
+} from '/shared/family-ui.js?v=27';
 
 const toast = createToastController('toast');
 const state = { ctx: null, items: [], cat: 'all', editingId: null };
@@ -41,11 +41,6 @@ function render() {
   const scoped = state.items.filter((i) => !state.ctx.isChild || i.member === 'J');
   const openItems = scoped.filter((i) => i.status !== 'done');
   const doneItems = scoped.filter((i) => i.status === 'done');
-
-  el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">待实现心愿</div><div class="fam-kpi-value">${openItems.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">已拔草</div><div class="fam-kpi-value fam-text-success">${doneItems.length}</div></div>
-  `;
 
   document.querySelectorAll('#cat-tabs .fam-tab').forEach((b) => {
     const active = b.dataset.cat === state.cat;
