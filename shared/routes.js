@@ -1,4 +1,4 @@
-import { createRouter } from '/shared/routes-core.js?v=29';
+import { createRouter } from '/shared/routes-core.js?v=30';
 
 export const FAMILY_MODULES = Object.freeze([
   { slug: 'finance', title: 'Finance', subtitle: '我要省下每一分钱！', path: '/finance/', childAllowed: false },

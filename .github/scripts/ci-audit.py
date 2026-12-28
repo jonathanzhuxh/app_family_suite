@@ -500,7 +500,7 @@ def check_rule_7_html_sec_links(root: Path, kind: str, files: list[Path], res: A
             res.fail(rule, f"{rel} missing Content-Security-Policy meta tag")
         else:
             is_sandboxed_doc_viewer = (kind == "family" and rel.as_posix() == "tasks/doc.html")
-            if not is_sandboxed_doc_viewer and ("'unsafe-inline'" in csp or "'unsafe-eval'" in csp):
+            if "'unsafe-eval'" in csp or (not is_sandboxed_doc_viewer and "'unsafe-inline'" in csp):
                 res.fail(rule, f"{rel} CSP contains forbidden 'unsafe-inline'/'unsafe-eval'")
             if "object-src 'none'" not in csp:
                 res.fail(rule, f"{rel} CSP missing object-src 'none'")
