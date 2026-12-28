@@ -1,10 +1,10 @@
-import { accessPath, continueTo, safeRoute } from './routes.js?v=27';
-import { readSession, saveSession } from './session.js?v=27';
+import { accessPath, continueTo, safeRoute } from './routes.js?v=28';
+import { readSession, saveSession } from './session.js?v=28';
 import {
   createFamilyVault, decode, listAllPasskeys, MAX_VAULT_LENGTH,
   parseVault, random, unlockPasskey, unlockPassword, verifyContentKey,
-} from './vault.js?v=27';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=27';
+} from './vault.js?v=28';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=28';
 
 const el = (id) => document.getElementById(id);
 const recovery = document.documentElement.dataset.access === 'recovery';
