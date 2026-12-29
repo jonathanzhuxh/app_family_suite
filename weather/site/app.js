@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=31';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=31';
+} from '/shared/suite-bootstrap.js?v=32';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=32';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=31';
-import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=31';
+} from '/shared/family-ui.js?v=32';
+import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=32';
 
 const VALID_KINDS = new Set(['sunny', 'rainy', 'moderate_rain', 'heavy_rain']);
 const isRainyKind = (kind) => kind === 'rainy' || kind === 'moderate_rain' || kind === 'heavy_rain';
@@ -15,7 +15,7 @@ function kindBadge(r) {
   if (r.kind === 'sunny') {
     return `<span class="fam-badge fam-badge-accent">+${Number(r.points || 1)} 星</span>`;
   }
-  const label = WEATHER_KIND_LABELS[r.kind] || '小雨';
+  const label = WEATHER_KIND_LABELS[r.kind] || '滴答小雨';
   if (r.resolved) {
     return `<span class="fam-badge fam-badge-success">已销案 · ${escapeHtml(label)}</span>`;
   }
@@ -82,7 +82,7 @@ function render() {
   const rainyCleared = memberScoped.filter((e) => isRainyKind(e.kind) && e.resolved);
 
   el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">晴天星星</div><div class="fam-kpi-value fam-text-accent">${sunnyStars}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">艳阳高照</div><div class="fam-kpi-value fam-text-accent">${sunnyStars}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">待销案雨天</div><div class="fam-kpi-value">${rainyOpen.length}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">雨过天晴</div><div class="fam-kpi-value fam-text-success">${rainyCleared.length}</div></div>
   `;
@@ -172,7 +172,7 @@ function syncKindFields() {
   const isSunny = kind === 'sunny';
   el('points-wrap').classList.toggle('hidden', !isSunny);
   if (!state.editingId) {
-    const label = WEATHER_KIND_LABELS[kind] || '晴天';
+    const label = WEATHER_KIND_LABELS[kind] || '艳阳高照';
     el('dlg-title').textContent = `记一条${label}`;
   }
 }
@@ -180,7 +180,7 @@ function syncKindFields() {
 function openModal(row = null) {
   if (state.ctx.isChild) return;
   state.editingId = row?.id || null;
-  el('dlg-title').textContent = row ? '编辑晴雨记录' : '记一条晴天';
+  el('dlg-title').textContent = row ? '编辑晴雨记录' : '记一条艳阳高照';
   el('f-kind').value = row?.kind || 'sunny';
   const opts = memberOptions(state.ctx.contents);
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${(row?.member || 'J') === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');

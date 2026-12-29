@@ -6,11 +6,11 @@ import {
   ACCOUNT_TYPE_SHORT, formatMinorMoney, HEALTH_RECORD_TYPE_LABELS, labelFor,
   minorScaleFor, TASK_CATEGORY_LABELS, TASK_STATUS_LABELS, TX_KIND_LABELS,
   VAULT_CATEGORY_LABELS, WEATHER_KIND_LABELS, WISHLIST_CATEGORY_LABELS, WISHLIST_STATUS_LABELS,
-} from './family-enums.js?v=31';
+} from './family-enums.js?v=32';
 import {
   buildFilename, EXPORT_DOMAIN_LABELS, fetchDomainBundle, replayEntityBuckets,
   replayFinance, replayStorage, resolveDomains, resolveVaultExportRows,
-} from './family-export.js?v=31';
+} from './family-export.js?v=32';
 
 const mdCell = (val) => (val == null ? '' : String(val).replace(/\|/g, '／').replace(/\r?\n/g, ' ').trim());
 const memberLabel = (code, contents) => (!code ? '' : (code === 'family' ? '全家' : (code === 'import' ? '历史导入' : (contents?.members?.[code]?.username || code))));
