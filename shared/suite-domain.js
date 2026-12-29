@@ -1,9 +1,9 @@
 /**
  * Shared domain CRUD/sync, local event replay, and encrypted vault domain helpers.
  */
-import { nowTimeHm } from './family-ui.js?v=30';
-import { readCachedDomainEvents, replayEventsByEntity } from './suite-bootstrap.js?v=30';
-import { decryptVaultField, encryptVaultField, isEncryptedField } from './vault-crypto.js?v=30';
+import { nowTimeHm } from './family-ui.js?v=31';
+import { readCachedDomainEvents, replayEventsByEntity } from './suite-bootstrap.js?v=31';
+import { decryptVaultField, encryptVaultField, isEncryptedField } from './vault-crypto.js?v=31';
 
 const META_KEYS = new Set(['id', 'entity', 'updated_at', 'updated_by', '_source', '_line']);
 

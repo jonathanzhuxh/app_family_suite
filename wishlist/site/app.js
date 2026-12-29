@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=30';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=30';
-import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=30';
+} from '/shared/suite-bootstrap.js?v=31';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=31';
+import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=31';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=30';
+} from '/shared/family-ui.js?v=31';
 
 const toast = createToastController('toast');
 const state = { ctx: null, items: [], cat: 'all', editingId: null };

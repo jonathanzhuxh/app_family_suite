@@ -1,11 +1,27 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=30';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=30';
+} from '/shared/suite-bootstrap.js?v=31';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=31';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=30';
+} from '/shared/family-ui.js?v=31';
+import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=31';
+
+const VALID_KINDS = new Set(['sunny', 'rainy', 'moderate_rain', 'heavy_rain']);
+const isRainyKind = (kind) => kind === 'rainy' || kind === 'moderate_rain' || kind === 'heavy_rain';
+
+function kindBadge(r) {
+  if (r.kind === 'sunny') {
+    return `<span class="fam-badge fam-badge-accent">+${Number(r.points || 1)} 星</span>`;
+  }
+  const label = WEATHER_KIND_LABELS[r.kind] || '小雨';
+  if (r.resolved) {
+    return `<span class="fam-badge fam-badge-success">已销案 · ${escapeHtml(label)}</span>`;
+  }
+  const cls = r.kind === 'heavy_rain' ? 'fam-badge-danger' : 'fam-badge-warn';
+  return `<span class="fam-badge ${cls}">${escapeHtml(label)}</span>`;
+}
 
 const toast = createToastController('toast');
 const state = {
@@ -62,12 +78,12 @@ function render() {
 
   const sunny = memberScoped.filter((e) => e.kind === 'sunny');
   const sunnyStars = sunny.reduce((s, e) => s + Number(e.points || 1), 0);
-  const rainyOpen = memberScoped.filter((e) => e.kind === 'rainy' && !e.resolved);
-  const rainyCleared = memberScoped.filter((e) => e.kind === 'rainy' && e.resolved);
+  const rainyOpen = memberScoped.filter((e) => isRainyKind(e.kind) && !e.resolved);
+  const rainyCleared = memberScoped.filter((e) => isRainyKind(e.kind) && e.resolved);
 
   el('kpis').innerHTML = `
     <div class="fam-kpi-card"><div class="fam-kpi-label">晴天星星</div><div class="fam-kpi-value fam-text-accent">${sunnyStars}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">滴答小雨</div><div class="fam-kpi-value">${rainyOpen.length}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">待销案雨天</div><div class="fam-kpi-value">${rainyOpen.length}</div></div>
     <div class="fam-kpi-card"><div class="fam-kpi-label">雨过天晴</div><div class="fam-kpi-value fam-text-success">${rainyCleared.length}</div></div>
   `;
 
@@ -97,8 +113,11 @@ function render() {
   const scoped = memberScoped
     .filter((e) => {
       if (state.kindFilter === 'sunny') return e.kind === 'sunny';
+      if (state.kindFilter === 'rainy_all') return isRainyKind(e.kind);
       if (state.kindFilter === 'rainy') return e.kind === 'rainy';
-      if (state.kindFilter === 'rainy_open') return e.kind === 'rainy' && !e.resolved;
+      if (state.kindFilter === 'moderate_rain') return e.kind === 'moderate_rain';
+      if (state.kindFilter === 'heavy_rain') return e.kind === 'heavy_rain';
+      if (state.kindFilter === 'rainy_open') return isRainyKind(e.kind) && !e.resolved;
       return true;
     })
     .sort((a, b) => (b.record_date || '').localeCompare(a.record_date || '') || (b.updated_at || '').localeCompare(a.updated_at || ''));
@@ -110,9 +129,7 @@ function render() {
 
   el('weather-list').innerHTML = scoped.map((r) => {
     const isSunny = r.kind === 'sunny';
-    const badge = isSunny
-      ? `<span class="fam-badge fam-badge-accent">+${Number(r.points || 1)} 星</span>`
-      : (r.resolved ? '<span class="fam-badge fam-badge-success">已销案</span>' : '<span class="fam-badge fam-badge-warn">小雨</span>');
+    const badge = kindBadge(r);
     return `
       <div class="fam-row-card">
         <div class="fam-row-main">
@@ -151,10 +168,12 @@ function render() {
 }
 
 function syncKindFields() {
-  const isSunny = el('f-kind').value === 'sunny';
+  const kind = el('f-kind').value;
+  const isSunny = kind === 'sunny';
   el('points-wrap').classList.toggle('hidden', !isSunny);
   if (!state.editingId) {
-    el('dlg-title').textContent = isSunny ? '记一条晴天' : '记一条小雨';
+    const label = WEATHER_KIND_LABELS[kind] || '晴天';
+    el('dlg-title').textContent = `记一条${label}`;
   }
 }
 
@@ -208,7 +227,9 @@ async function init() {
     if (state.ctx.isChild) return;
     const title = el('f-title').value.trim();
     if (!title) { toast('请填写事件描述', true); return; }
-    const kind = el('f-kind').value === 'rainy' ? 'rainy' : 'sunny';
+    const rawKind = el('f-kind').value;
+    const kind = VALID_KINDS.has(rawKind) ? rawKind : 'sunny';
+    const rainy = isRainyKind(kind);
     const rawPts = Number(el('f-points').value || 1);
     const points = kind === 'sunny' ? Math.min(10, Math.max(1, Math.trunc(Number.isFinite(rawPts) ? rawPts : 1))) : 1;
     const existing = state.editingId ? state.events.find((x) => x.id === state.editingId) : null;
@@ -219,9 +240,9 @@ async function init() {
       points,
       title,
       note: el('f-note').value.trim(),
-      resolved: kind === 'rainy' ? (existing?.resolved ? 1 : 0) : 0,
-      resolve_note: kind === 'rainy' ? (existing?.resolve_note || '') : '',
-      resolved_date: kind === 'rainy' ? (existing?.resolved_date || '') : '',
+      resolved: rainy ? (existing?.resolved ? 1 : 0) : 0,
+      resolve_note: rainy ? (existing?.resolve_note || '') : '',
+      resolved_date: rainy ? (existing?.resolved_date || '') : '',
       created_by: existing?.created_by || state.ctx.member,
     }, { busyTarget: el('weather-form') });
     if (ok) closeDialog(el('weather-dialog'));

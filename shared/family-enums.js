@@ -161,6 +161,8 @@ export const VAULT_CATEGORY_LABELS = Object.freeze(
 export const WEATHER_KIND_LABELS = Object.freeze({
   sunny: '晴天',
   rainy: '小雨',
+  moderate_rain: '绵绵中雨',
+  heavy_rain: '倾盆大雨',
 });
 
 export const WISHLIST_CATEGORIES = Object.freeze([

@@ -309,7 +309,7 @@ CREATE INDEX IF NOT EXISTS idx_vault_cat_expiry ON vault_items(category, expiry_
 CREATE TABLE IF NOT EXISTS weather_events (
   id TEXT PRIMARY KEY,
   member TEXT NOT NULL CHECK (member IN ('Z', 'S', 'J')),
-  kind TEXT NOT NULL CHECK (kind IN ('sunny', 'rainy')),
+  kind TEXT NOT NULL CHECK (kind IN ('sunny', 'rainy', 'moderate_rain', 'heavy_rain')),
   points INTEGER NOT NULL DEFAULT 1 CHECK (points BETWEEN 1 AND 10),
   title TEXT NOT NULL,
   note TEXT NOT NULL DEFAULT '',

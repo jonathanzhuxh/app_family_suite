@@ -1,7 +1,7 @@
 // Shared family GitHub PAT manager strictly scoped to the private family data repo.
 // Encrypted under an HKDF key derived from the Family Suite vault rawKey (completely isolated from /private/).
 
-import { decode, encode } from './vault.js?v=30';
+import { decode, encode } from './vault.js?v=31';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
