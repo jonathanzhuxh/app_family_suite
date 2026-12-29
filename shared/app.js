@@ -1,8 +1,8 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=32';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=32';
-import { clearSession, readSession } from './session.js?v=32';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=32';
-import { escapeHtml } from './family-ui.js?v=32';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=33';
+import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=33';
+import { clearSession, readSession } from './session.js?v=33';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=33';
+import { escapeHtml } from './family-ui.js?v=33';
 
 const el = (id) => document.getElementById(id);
 let vault = null;

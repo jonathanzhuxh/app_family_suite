@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=32';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=32';
+} from '/shared/suite-bootstrap.js?v=33';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=33';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=32';
-import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=32';
+} from '/shared/family-ui.js?v=33';
+import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=33';
 
 const VALID_KINDS = new Set(['sunny', 'rainy', 'moderate_rain', 'heavy_rain']);
 const isRainyKind = (kind) => kind === 'rainy' || kind === 'moderate_rain' || kind === 'heavy_rain';
@@ -76,15 +76,16 @@ function render() {
     return true;
   });
 
-  const sunny = memberScoped.filter((e) => e.kind === 'sunny');
-  const sunnyStars = sunny.reduce((s, e) => s + Number(e.points || 1), 0);
-  const rainyOpen = memberScoped.filter((e) => isRainyKind(e.kind) && !e.resolved);
-  const rainyCleared = memberScoped.filter((e) => isRainyKind(e.kind) && e.resolved);
+  const sunnyCount = memberScoped.filter((e) => e.kind === 'sunny').length;
+  const lightRainCount = memberScoped.filter((e) => e.kind === 'rainy' && !e.resolved).length;
+  const moderateRainCount = memberScoped.filter((e) => e.kind === 'moderate_rain' && !e.resolved).length;
+  const heavyRainCount = memberScoped.filter((e) => e.kind === 'heavy_rain' && !e.resolved).length;
 
   el('kpis').innerHTML = `
-    <div class="fam-kpi-card"><div class="fam-kpi-label">艳阳高照</div><div class="fam-kpi-value fam-text-accent">${sunnyStars}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">待销案雨天</div><div class="fam-kpi-value">${rainyOpen.length}</div></div>
-    <div class="fam-kpi-card"><div class="fam-kpi-label">雨过天晴</div><div class="fam-kpi-value fam-text-success">${rainyCleared.length}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">艳阳高照</div><div class="fam-kpi-value fam-text-accent">${sunnyCount}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">滴答小雨</div><div class="fam-kpi-value">${lightRainCount}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">绵绵中雨</div><div class="fam-kpi-value">${moderateRainCount}</div></div>
+    <div class="fam-kpi-card"><div class="fam-kpi-label">倾盆大雨</div><div class="fam-kpi-value fam-text-danger">${heavyRainCount}</div></div>
   `;
 
   const subnavEl = el('weatherSubnav');
