@@ -10,6 +10,10 @@ import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=35';
 
 const VALID_KINDS = new Set(['sunny', 'rainy', 'moderate_rain', 'heavy_rain']);
 const isRainyKind = (kind) => kind === 'rainy' || kind === 'moderate_rain' || kind === 'heavy_rain';
+const recordCreator = (r) => r?.created_by || r?.updated_by || '';
+const canEditRecord = (r) => !state.ctx.isChild && (!r || !isRainyKind(r.kind) || recordCreator(r) === state.ctx.member);
+const isPendingResolve = (r) => r && isRainyKind(r.kind) && !r.resolved && r.resolve_status === 'pending';
+const isRejectedResolve = (r) => r && isRainyKind(r.kind) && !r.resolved && r.resolve_status === 'rejected';
 
 function kindBadge(r) {
   if (r.kind === 'sunny') {
@@ -18,6 +22,12 @@ function kindBadge(r) {
   const label = WEATHER_KIND_LABELS[r.kind] || '滴答小雨';
   if (r.resolved) {
     return `<span class="fam-badge fam-badge-success">已销案 · ${escapeHtml(label)}</span>`;
+  }
+  if (isPendingResolve(r)) {
+    return `<span class="fam-badge fam-badge-accent">待批准销案 · ${escapeHtml(label)}</span>`;
+  }
+  if (isRejectedResolve(r)) {
+    return `<span class="fam-badge fam-badge-danger">销案已驳回 · ${escapeHtml(label)}</span>`;
   }
   const cls = r.kind === 'heavy_rain' ? 'fam-badge-danger' : 'fam-badge-warn';
   return `<span class="fam-badge ${cls}">${escapeHtml(label)}</span>`;
@@ -64,6 +74,33 @@ function periodBounds(period) {
     return { start: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`, end: today };
   }
   return { start: '0000-01-01', end: '9999-12-31' };
+}
+
+function renderActions(r) {
+  if (state.ctx.isChild) return '';
+  const isSunny = r.kind === 'sunny';
+  const editable = canEditRecord(r);
+  const pending = isPendingResolve(r);
+  const creator = recordCreator(r);
+  const creatorName = displayMemberName(creator, state.ctx.contents);
+  const btns = [];
+
+  if (!isSunny && !r.resolved) {
+    if (pending) {
+      if (editable) {
+        btns.push(`<button class="fam-btn fam-btn-sm fam-btn-primary" data-approve="${escapeHtml(r.id)}" type="button">批准销案</button>`);
+        btns.push(`<button class="fam-btn fam-btn-sm" data-reject="${escapeHtml(r.id)}" type="button">驳回</button>`);
+      } else {
+        btns.push(`<span class="fam-muted">待${escapeHtml(creatorName)}批准</span>`);
+      }
+    } else {
+      btns.push(`<button class="fam-btn fam-btn-sm" data-resolve="${escapeHtml(r.id)}" type="button">雨过天晴</button>`);
+    }
+  }
+  if (editable) {
+    btns.push(`<button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(r.id)}" type="button">编辑</button>`);
+  }
+  return btns.length ? `<div class="fam-row-actions">${btns.join('')}</div>` : '';
 }
 
 function render() {
@@ -129,8 +166,15 @@ function render() {
   }
 
   el('weather-list').innerHTML = scoped.map((r) => {
-    const isSunny = r.kind === 'sunny';
     const badge = kindBadge(r);
+    const reqName = r.resolve_requested_by ? displayMemberName(r.resolve_requested_by, state.ctx.contents) : '';
+    const resolveMeta = r.resolved && r.resolve_note
+      ? `<span>销案：${escapeHtml(r.resolve_note)}${r.resolved_date ? `（${escapeHtml(r.resolved_date)}）` : ''}</span>`
+      : isPendingResolve(r)
+        ? `<span>销案申请${reqName ? `（${escapeHtml(reqName)}${r.resolve_requested_date ? ` · ${escapeHtml(r.resolve_requested_date)}` : ''}）` : ''}：${escapeHtml(r.resolve_note || '')}</span>`
+        : isRejectedResolve(r) && r.resolve_note
+          ? `<span>已驳回申请：${escapeHtml(r.resolve_note)}</span>`
+          : '';
     return `
       <div class="fam-row-card">
         <div class="fam-row-main">
@@ -139,15 +183,10 @@ function render() {
             <span class="fam-badge">${escapeHtml(displayMemberName(r.member, state.ctx.contents))}</span>
             <span>${escapeHtml(r.record_date)}</span>
             ${r.note ? `<span>${escapeHtml(r.note)}</span>` : ''}
-            ${r.resolved && r.resolve_note ? `<span>销案：${escapeHtml(r.resolve_note)}${r.resolved_date ? `（${escapeHtml(r.resolved_date)}）` : ''}</span>` : ''}
+            ${resolveMeta}
           </div>
         </div>
-        ${state.ctx.isChild ? '' : `
-          <div class="fam-row-actions">
-            ${!isSunny && !r.resolved ? `<button class="fam-btn fam-btn-sm" data-resolve="${escapeHtml(r.id)}" type="button">雨过天晴</button>` : ''}
-            <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(r.id)}" type="button">编辑</button>
-          </div>
-        `}
+        ${renderActions(r)}
       </div>`;
   }).join('');
 
@@ -156,14 +195,50 @@ function render() {
       b.addEventListener('click', () => {
         const row = state.events.find((x) => x.id === b.dataset.resolve);
         if (!row) return;
+        const needApproval = isRainyKind(row.kind) && !canEditRecord(row);
+        const creatorName = displayMemberName(recordCreator(row), state.ctx.contents);
         state.resolvingId = row.id;
+        el('resolve-title').textContent = needApproval ? `申请雨过天晴（需${creatorName}批准）` : '雨过天晴（销案改过）';
+        el('resolve-submit').textContent = needApproval ? '提交申请' : '确认销案';
         el('resolve-target').textContent = `「${row.title}」（${displayMemberName(row.member, state.ctx.contents)}）`;
         el('f-resolve-note').value = '';
         openDialog(el('resolve-dialog'));
       });
     });
+    el('weather-list').querySelectorAll('[data-approve]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const row = state.events.find((x) => x.id === b.dataset.approve);
+        if (!row || !canEditRecord(row)) return;
+        const ok = await domain.saveEvent(row.id, {
+          ...row,
+          resolved: 1,
+          resolve_status: '',
+          resolved_date: todayIso(),
+          created_by: recordCreator(row),
+        }, { busyTarget: b });
+        if (ok) toast('已批准销案');
+      });
+    });
+    el('weather-list').querySelectorAll('[data-reject]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const row = state.events.find((x) => x.id === b.dataset.reject);
+        if (!row || !canEditRecord(row)) return;
+        const ok = await domain.saveEvent(row.id, {
+          ...row,
+          resolved: 0,
+          resolve_status: 'rejected',
+          resolved_date: '',
+          created_by: recordCreator(row),
+        }, { busyTarget: b });
+        if (ok) toast('已驳回销案申请');
+      });
+    });
     el('weather-list').querySelectorAll('[data-edit]').forEach((b) => {
-      b.addEventListener('click', () => openModal(state.events.find((x) => x.id === b.dataset.edit)));
+      b.addEventListener('click', () => {
+        const row = state.events.find((x) => x.id === b.dataset.edit);
+        if (!canEditRecord(row)) return;
+        openModal(row);
+      });
     });
   }
 }
@@ -180,6 +255,10 @@ function syncKindFields() {
 
 function openModal(row = null) {
   if (state.ctx.isChild) return;
+  if (row && !canEditRecord(row)) {
+    toast('仅记录提交人可编辑此雨天记录', true);
+    return;
+  }
   state.editingId = row?.id || null;
   el('dlg-title').textContent = row ? '编辑晴雨记录' : '记一条艳阳高照';
   el('f-kind').value = row?.kind || 'sunny';
@@ -218,7 +297,10 @@ async function init() {
   el('resolve-cancel').addEventListener('click', () => closeDialog(el('resolve-dialog')));
 
   el('del-btn').addEventListener('click', async () => {
-    if (!state.editingId || state.ctx.isChild || !confirm('确认删除该记录？')) return;
+    if (!state.editingId || state.ctx.isChild) return;
+    const existing = state.events.find((x) => x.id === state.editingId);
+    if (!canEditRecord(existing)) { toast('仅记录提交人可删除此雨天记录', true); return; }
+    if (!confirm('确认删除该记录？')) return;
     const ok = await domain.saveEvent(state.editingId, {}, { op: 'delete', busyTarget: el('weather-form') });
     if (ok) closeDialog(el('weather-dialog'));
   });
@@ -226,6 +308,11 @@ async function init() {
   el('weather-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (state.ctx.isChild) return;
+    const existing = state.editingId ? state.events.find((x) => x.id === state.editingId) : null;
+    if (existing && !canEditRecord(existing)) {
+      toast('仅记录提交人可编辑此雨天记录', true);
+      return;
+    }
     const title = el('f-title').value.trim();
     if (!title) { toast('请填写事件描述', true); return; }
     const rawKind = el('f-kind').value;
@@ -233,7 +320,6 @@ async function init() {
     const rainy = isRainyKind(kind);
     const rawPts = Number(el('f-points').value || 1);
     const points = kind === 'sunny' ? Math.min(10, Math.max(1, Math.trunc(Number.isFinite(rawPts) ? rawPts : 1))) : 1;
-    const existing = state.editingId ? state.events.find((x) => x.id === state.editingId) : null;
     const ok = await domain.saveEvent(state.editingId || uid('wtr'), {
       kind,
       member: el('f-member').value,
@@ -244,7 +330,10 @@ async function init() {
       resolved: rainy ? (existing?.resolved ? 1 : 0) : 0,
       resolve_note: rainy ? (existing?.resolve_note || '') : '',
       resolved_date: rainy ? (existing?.resolved_date || '') : '',
-      created_by: existing?.created_by || state.ctx.member,
+      resolve_status: rainy ? (existing?.resolve_status || '') : '',
+      resolve_requested_by: rainy ? (existing?.resolve_requested_by || '') : '',
+      resolve_requested_date: rainy ? (existing?.resolve_requested_date || '') : '',
+      created_by: existing ? recordCreator(existing) : state.ctx.member,
     }, { busyTarget: el('weather-form') });
     if (ok) closeDialog(el('weather-dialog'));
   });
@@ -256,13 +345,28 @@ async function init() {
     if (!row) return;
     const note = el('f-resolve-note').value.trim();
     if (!note) { toast('请填写改过或补偿动作', true); return; }
-    const ok = await domain.saveEvent(row.id, {
+    const needApproval = isRainyKind(row.kind) && !canEditRecord(row);
+    const ok = await domain.saveEvent(row.id, needApproval ? {
+      ...row,
+      resolved: 0,
+      resolve_status: 'pending',
+      resolve_note: note,
+      resolve_requested_by: state.ctx.member,
+      resolve_requested_date: todayIso(),
+      resolved_date: '',
+      created_by: recordCreator(row),
+    } : {
       ...row,
       resolved: 1,
+      resolve_status: '',
       resolve_note: note,
       resolved_date: todayIso(),
+      created_by: recordCreator(row),
     }, { busyTarget: el('resolve-form') });
-    if (ok) closeDialog(el('resolve-dialog'));
+    if (ok) {
+      toast(needApproval ? '已提交销案申请，等待提交人批准' : '已销案');
+      closeDialog(el('resolve-dialog'));
+    }
   });
 
   const cached = await readCachedDomainEvents(state.ctx.store, 'weather/events');
