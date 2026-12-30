@@ -183,18 +183,6 @@ function openModal(row = null) {
   openDialog(el('ticket-dialog'));
 }
 
-function mountHeaderAddButton() {
-  const tools = document.querySelector('#suite-header .project-shell-tools');
-  if (!tools || el('add-btn')) return;
-  const btn = document.createElement('button');
-  btn.id = 'add-btn';
-  btn.type = 'button';
-  btn.className = 'fam-btn fam-btn-primary fam-btn-sm';
-  btn.textContent = '+ 提交工单';
-  btn.addEventListener('click', () => openModal(null));
-  tools.appendChild(btn);
-}
-
 async function init() {
   state.ctx = await bootstrapSuiteModule({
     route: 'feedback',
@@ -208,12 +196,13 @@ async function init() {
   renderSelectOptions('f-module', FEEDBACK_MODULE_LABELS);
   renderSelectOptions('f-priority', FEEDBACK_PRIORITY_LABELS);
   renderSelectOptions('f-status', FEEDBACK_STATUS_LABELS);
-  mountHeaderAddButton();
   el('feedbackSubnav').hidden = false;
+  el('add-btn').hidden = false;
 
   document.querySelectorAll('#status-tabs .fam-tab').forEach((b) => {
     b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); });
   });
+  el('add-btn').addEventListener('click', () => openModal(null));
   el('cancel-btn').addEventListener('click', () => closeDialog(el('ticket-dialog')));
   el('del-btn').addEventListener('click', async () => {
     const existing = state.editingId ? state.tickets.find((x) => x.id === state.editingId) : null;
