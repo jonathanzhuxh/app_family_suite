@@ -1,12 +1,12 @@
 // Shared mutable state, SQLite hydration, safe shard sync, config updater,
 // and cascading dropdown helpers for Finance v2.
-import { createToastController, displayMemberName } from '/shared/suite-bootstrap.js?v=33';
+import { createToastController, displayMemberName } from '/shared/suite-bootstrap.js?v=34';
 import {
   FINANCE_CONFIG_SHARDS, assembleFinanceConfig, hydrateFinanceDb,
   loadCachedFinanceDocs, parseJsonlCacheFiles, queryRows,
-} from '/shared/family-db.js?v=33';
-import { nowTimeHm } from '/shared/family-ui.js?v=33';
-import { buildFxMap, buildFxScaleMap, getCurrentYm } from './finance-model.js?v=33';
+} from '/shared/family-db.js?v=34';
+import { nowTimeHm } from '/shared/family-ui.js?v=34';
+import { buildFxMap, buildFxScaleMap, getCurrentYm } from './finance-model.js?v=34';
 
 export const UNGROUPED_TEMPLATE_KEY = '__ungrouped__';
 export const PREFERRED_CURRENCY_ORDER = ['SGD', 'CNY', 'USD', 'MYR', 'JPY'];
@@ -63,6 +63,8 @@ export const state = {
   editingCategoryId: null,
   editingBudgetId: null,
   editingRecurringId: null,
+  accountReorderMode: false,
+  accountOrderDraft: null,
   syncing: false,
 };
 
@@ -92,15 +94,47 @@ export function memberLabel(code) {
   return displayMemberName(code, state.contents);
 }
 
+export function upsertEventsIntoState(events) {
+  const incoming = (events || []).filter((ev) => ev?.id);
+  if (!incoming.length) return;
+  const byId = new Map();
+  for (const ev of incoming) byId.set(ev.id, ev);
+  const seen = new Set();
+  const next = [];
+  for (const ev of state.events) {
+    if (ev?.id && byId.has(ev.id)) {
+      if (!seen.has(ev.id)) {
+        seen.add(ev.id);
+        next.push(byId.get(ev.id));
+      }
+    } else {
+      next.push(ev);
+    }
+  }
+  for (const [id, ev] of byId.entries()) {
+    if (!seen.has(id)) next.push(ev);
+  }
+  state.events = next;
+}
+
 export function rehydrateDb() {
   if (!state.SQL || !state.config) return;
   if (state.db) {
     try { state.db.close(); } catch {}
   }
-  const merged = [...state.events];
+  const pendingById = new Map();
   for (const bucket of pendingTxByShard.values()) {
-    for (const ev of bucket.events.values()) merged.push(ev);
+    for (const ev of bucket.events.values()) {
+      if (!ev?.id) continue;
+      const prev = pendingById.get(ev.id);
+      if (!prev || (Date.parse(ev.updated_at || '') || 0) >= (Date.parse(prev.updated_at || '') || 0)) {
+        pendingById.set(ev.id, ev);
+      }
+    }
   }
+  const merged = pendingById.size
+    ? [...state.events.filter((ev) => !ev?.id || !pendingById.has(ev.id)), ...pendingById.values()]
+    : [...state.events];
   state.db = hydrateFinanceDb(state.SQL, state.config, merged);
 }
 
@@ -174,7 +208,7 @@ function stripFxMeta(meta) {
 
 const pendingTxByShard = new Map();
 let txFlushTimer = null;
-let txFlushRunning = false;
+let txFlushPromise = null;
 
 export function hasPendingTx() {
   return pendingTxByShard.size > 0;
@@ -208,35 +242,41 @@ export function clearTxFlushTimer() {
   txFlushTimer = null;
 }
 
-export async function flushPendingTxShards() {
+export function flushPendingTxShards() {
   clearTxFlushTimer();
-  if (txFlushRunning || !pendingTxByShard.size || !state.store || !state.ctx?.hasToken) return false;
-  txFlushRunning = true;
-  try {
-    while (pendingTxByShard.size) {
-      const [shardPath, bucket] = pendingTxByShard.entries().next().value;
-      pendingTxByShard.delete(shardPath);
-      const batch = [...bucket.events.values()];
-      setSyncStatus('syncing', `同步中 (${batch.length})…`);
-      try {
-        await state.store.upsertShardEvents(shardPath, batch, bucket.msg, (r) => r.id);
-        state.events.push(...batch);
-      } catch (err) {
-        const existingBucket = pendingTxByShard.get(shardPath) || { events: new Map(), msg: bucket.msg };
-        for (const ev of batch) {
-          if (!existingBucket.events.has(ev.id)) existingBucket.events.set(ev.id, ev);
+  if (txFlushPromise) return txFlushPromise;
+  if (!pendingTxByShard.size || !state.store || !state.ctx?.hasToken) return Promise.resolve(false);
+  txFlushPromise = (async () => {
+    try {
+      while (pendingTxByShard.size) {
+        const [shardPath, bucket] = pendingTxByShard.entries().next().value;
+        pendingTxByShard.delete(shardPath);
+        const batch = [...bucket.events.values()];
+        setSyncStatus('syncing', `同步中 (${batch.length})…`);
+        try {
+          await state.store.upsertShardEvents(shardPath, batch, bucket.msg, (r) => r.id);
+          upsertEventsIntoState(batch);
+        } catch (err) {
+          const existingBucket = pendingTxByShard.get(shardPath) || { events: new Map(), msg: bucket.msg };
+          for (const ev of batch) {
+            if (!existingBucket.events.has(ev.id)) existingBucket.events.set(ev.id, ev);
+          }
+          if (existingBucket.events.size > 1) {
+            existingBucket.msg = `feat(finance): ${state.member} batch sync ${existingBucket.events.size} transactions`;
+          }
+          pendingTxByShard.set(shardPath, existingBucket);
+          setSyncStatus('error', '同步失败，稍后重试');
+          toast(`云端同步失败：${err?.message || err}`, true);
+          return false;
         }
-        pendingTxByShard.set(shardPath, existingBucket);
-        setSyncStatus('error', '同步失败，稍后重试');
-        toast(`云端同步失败：${err?.message || err}`, true);
-        return false;
       }
+      setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
+      return true;
+    } finally {
+      txFlushPromise = null;
     }
-    setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
-    return true;
-  } finally {
-    txFlushRunning = false;
-  }
+  })();
+  return txFlushPromise;
 }
 
 // ============================================================================

@@ -1,5 +1,5 @@
 // Quick-entry / Edit transaction / Edit or Delete balance_update dialog.
-import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=33';
+import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=34';
 import {
   TX_KIND_LABELS,
   convertMinorRaw,
@@ -11,7 +11,7 @@ import {
   stepForCurrency,
   toMinor,
   todayIsoDate,
-} from './finance-model.js?v=33';
+} from './finance-model.js?v=34';
 import {
   UNGROUPED_TEMPLATE_KEY,
   applyAccountFiltersFor,
@@ -35,7 +35,17 @@ import {
   toast,
   triggerRenderAll,
   triggerSwitchTab,
-} from './state-sync.js?v=33';
+  upsertEventsIntoState,
+} from './state-sync.js?v=34';
+
+let txSaving = false;
+
+function setTxButtonsDisabled(disabled) {
+  for (const id of ['txSubmitBtn', 'txSaveContinueBtn', 'txDeleteBtn']) {
+    const btn = el(id);
+    if (btn) btn.disabled = disabled;
+  }
+}
 
 function getCurrentDefaultExpensePref() {
   const raw = state.config?.meta?.default_expense_prefs?.[state.member];
@@ -328,6 +338,7 @@ function renderQuickNoteChips() {
 }
 
 export async function saveTransaction({ keepOpen = false } = {}) {
+  if (txSaving) return;
   const errEl = el('txFormError');
   setFormError(errEl);
   if (!state.ctx?.hasToken) return setFormError(errEl, '尚未配置同步令牌，无法保存流水。');
@@ -398,7 +409,6 @@ export async function saveTransaction({ keepOpen = false } = {}) {
       budget: existing && (existing.kind === 'expense' || existing.kind === 'income') ? Number(existing.include_in_budget ?? 1) : 1,
     };
 
-  const selectedMember = el('txMemberFilter').value;
   const event = {
     op: 'upsert',
     id: state.editingTxId || makeId('tx'),
@@ -414,7 +424,7 @@ export async function saveTransaction({ keepOpen = false } = {}) {
     to_amount_minor: toAmountMinor,
     to_currency: toCurrency,
     note: el('txNote').value.trim(),
-    created_by: (selectedMember === 'Z' || selectedMember === 'S') ? selectedMember : (existing?.created_by || state.member),
+    created_by: existing?.created_by || state.member,
     include_in_stats: includeFlags.stats,
     include_in_budget: includeFlags.budget,
     updated_at: nowIso,
@@ -424,42 +434,48 @@ export async function saveTransaction({ keepOpen = false } = {}) {
   const shardPath = ledgerShardPath(txDate, state.member);
   const commitMsg = `feat(finance): ${state.member} ${state.editingTxId ? 'update' : 'add'} ${event.kind} ${event.amount_minor} ${event.currency}`;
 
-  // pendingTxByShard overlays state.events during rehydrateDb() and appends on flush success.
-  if (state.db) {
-    state.db.run(
-      `INSERT OR REPLACE INTO fin_transactions
-        (id, tx_date, tx_time, kind, category_id, account_id, to_account_id,
-         amount_minor, currency, fx_rate_to_sgd, to_amount_minor, to_currency, note,
-         created_by, include_in_stats, include_in_budget, updated_at, updated_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        event.id, event.tx_date, event.tx_time, event.kind, event.category_id,
-        event.account_id, event.to_account_id, event.amount_minor, event.currency,
-        event.fx_rate_to_sgd, event.to_amount_minor, event.to_currency, event.note,
-        event.created_by, event.include_in_stats, event.include_in_budget,
-        event.updated_at, event.updated_by,
-      ],
-    );
-  } else {
-    rehydrateDb();
-  }
-  triggerRenderAll();
-  toast(state.editingTxId ? '流水已更新' : '已保存一笔记录');
+  txSaving = true;
+  setTxButtonsDisabled(true);
+  try {
+    queueTxShardFlush(shardPath, event, commitMsg);
+    // pendingTxByShard overlays state.events during rehydrateDb() and upserts on flush success.
+    if (state.db) {
+      state.db.run(
+        `INSERT OR REPLACE INTO fin_transactions
+          (id, tx_date, tx_time, kind, category_id, account_id, to_account_id,
+           amount_minor, currency, fx_rate_to_sgd, to_amount_minor, to_currency, note,
+           created_by, include_in_stats, include_in_budget, updated_at, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          event.id, event.tx_date, event.tx_time, event.kind, event.category_id,
+          event.account_id, event.to_account_id, event.amount_minor, event.currency,
+          event.fx_rate_to_sgd, event.to_amount_minor, event.to_currency, event.note,
+          event.created_by, event.include_in_stats, event.include_in_budget,
+          event.updated_at, event.updated_by,
+        ],
+      );
+    } else {
+      rehydrateDb();
+    }
+    triggerRenderAll();
+    toast(state.editingTxId ? '流水已更新' : '已保存一笔记录');
 
-  if (keepOpen) {
-    el('txAmount').value = '';
-    el('txToAmount').value = '';
-    el('txNote').value = '';
-    if (window.innerWidth > 820) el('txAmount').focus();
-  } else {
-    closeDialog(el('txDialog'));
+    if (keepOpen) {
+      el('txAmount').value = '';
+      el('txToAmount').value = '';
+      el('txNote').value = '';
+      if (window.innerWidth > 820) el('txAmount').focus();
+    } else {
+      closeDialog(el('txDialog'));
+    }
+  } finally {
+    setTxButtonsDisabled(false);
+    txSaving = false;
   }
-
-  queueTxShardFlush(shardPath, event, commitMsg);
 }
 
 export async function deleteCurrentTransaction() {
-  if (!state.editingTxId) return;
+  if (!state.editingTxId || txSaving) return;
   if (!confirm('确认删除这笔记录？')) return;
   const txId = state.editingTxId;
   const origTx = getAllTransactions().find((t) => t.id === txId);
@@ -472,6 +488,8 @@ export async function deleteCurrentTransaction() {
     updated_by: state.member,
   };
 
+  txSaving = true;
+  setTxButtonsDisabled(true);
   evictQueuedTx(txId);
   try {
     setSyncStatus('syncing', '删除中…');
@@ -481,7 +499,7 @@ export async function deleteCurrentTransaction() {
       `feat(finance): ${state.member} delete tx ${delEvent.id}`,
       (r) => r.id,
     );
-    state.events.push(delEvent);
+    upsertEventsIntoState([delEvent]);
     rehydrateDb();
     triggerRenderAll();
     closeDialog(el('txDialog'));
@@ -490,5 +508,8 @@ export async function deleteCurrentTransaction() {
   } catch (err) {
     setSyncStatus('error', '删除失败');
     toast(err?.message || '删除失败', true);
+  } finally {
+    setTxButtonsDisabled(false);
+    txSaving = false;
   }
 }

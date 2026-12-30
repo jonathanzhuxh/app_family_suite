@@ -1,6 +1,6 @@
 // Account & Budget modal dialogs (minor units, currency lock, explicit FX rate
 // prompt for new currencies, backdated 23:59 calibration, safe default->month override).
-import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=33';
+import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=34';
 import {
   formatMajorInput,
   ledgerShardPath,
@@ -10,7 +10,7 @@ import {
   stepForCurrency,
   toMinor,
   todayIsoDate,
-} from './finance-model.js?v=33';
+} from './finance-model.js?v=34';
 import {
   getAccountBalances,
   getAccountMap,
@@ -18,14 +18,23 @@ import {
   getFxMap,
   getFxScaleMap,
   populateMemberSelect,
+  queueTxShardFlush,
   rehydrateDb,
   setFormError,
-  setSyncStatus,
   state,
   toast,
   triggerRenderAll,
   updateFinanceConfig,
-} from './state-sync.js?v=33';
+} from './state-sync.js?v=34';
+
+let accountSaving = false;
+
+function setAccountButtonsDisabled(disabled) {
+  const submitBtn = el('accountForm')?.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = disabled;
+  const delBtn = el('accDeleteBtn');
+  if (delBtn) delBtn.disabled = disabled;
+}
 
 const COMMON_CURRENCIES = [
   ['SGD', 'SGD · 新加坡元'],
@@ -90,6 +99,7 @@ export function openAccountDialog(acc = null, balanceInfo = null) {
 
 export async function saveAccountForm(e) {
   e.preventDefault();
+  if (accountSaving) return;
   const errEl = el('accountFormError');
   setFormError(errEl);
   const name = el('accName').value.trim();
@@ -124,100 +134,135 @@ export async function saveAccountForm(e) {
   const isNew = !state.editingAccountId;
   const nowIso = new Date().toISOString();
   const existingAcc = state.editingAccountId ? getAccountMap().get(state.editingAccountId) : null;
+  const owner = el('accOwner').value === 'S' ? 'S' : 'Z';
+  const accountType = el('accType').value;
+  const archived = el('accArchived').checked ? 1 : 0;
+  const notes = el('accNotes').value.trim();
+
+  const metaChanged = isNew
+    || newFxRate !== null
+    || !existingAcc
+    || String(existingAcc.name || '') !== name
+    || (existingAcc.owner === 'S' ? 'S' : 'Z') !== owner
+    || String(existingAcc.account_type || '') !== accountType
+    || String(existingAcc.currency || '').toUpperCase() !== currency
+    || (Number(existingAcc.archived || 0) ? 1 : 0) !== archived
+    || String(existingAcc.notes || '') !== notes;
+
   const maxOrder = Math.max(0, ...(state.config.accounts || []).map((a) => Number(a.sort_order || 0)));
   const payload = {
     id: state.editingAccountId || makeId('acc'),
     name,
-    owner: el('accOwner').value === 'S' ? 'S' : 'Z',
-    account_type: el('accType').value,
+    owner,
+    account_type: accountType,
     currency,
     sort_order: existingAcc ? Number(existingAcc.sort_order || 0) : (maxOrder + 1),
-    archived: el('accArchived').checked ? 1 : 0,
-    notes: el('accNotes').value.trim(),
+    archived,
+    notes,
     updated_at: nowIso,
   };
 
   const shouldCalibrate = targetBalanceMinor !== null
     && (isNew || state.editingAccountBalanceMinor === null || targetBalanceMinor !== state.editingAccountBalanceMinor);
 
-  const ok = await updateFinanceConfig(
-    (cfg) => {
-      cfg.accounts = cfg.accounts || [];
-      const idx = cfg.accounts.findIndex((a) => a.id === payload.id);
-      if (idx >= 0) cfg.accounts[idx] = payload;
-      else cfg.accounts.push(payload);
-      if (newFxRate !== null) {
-        cfg.fx_rates = cfg.fx_rates || [];
-        if (!cfg.fx_rates.some((f) => f.currency === currency)) {
-          cfg.fx_rates.push({
-            currency,
-            to_sgd: newFxRate,
-            minor_scale: minorScaleFor(currency),
-            updated_at: nowIso,
-          });
-        }
-      }
-    },
-    `feat(finance): ${isNew ? 'add' : 'update'} account ${payload.name}`,
-    shouldCalibrate ? '' : '账户已保存',
-  );
-  if (!ok) return;
+  if (shouldCalibrate && !state.ctx?.hasToken) {
+    return setFormError(errEl, '尚未配置同步令牌，无法保存余额校准。');
+  }
 
-  // Prevent duplicate-name trap if calibration below fails and user retries save.
-  state.editingAccountId = payload.id;
-
-  if (shouldCalibrate) {
-    const today = todayIsoDate();
-    const balDate = el('accBalanceDate').value || today;
-    const calTime = balDate < today ? '23:59' : nowTimeHm();
-    const fxRate = currency === 'SGD' ? 1.0 : (newFxRate ?? getFxMap().get(currency));
-    const calEvent = {
-      op: 'upsert',
-      id: makeId('tx'),
-      tx_date: balDate,
-      tx_time: calTime,
-      kind: 'balance_update',
-      category_id: null,
-      account_id: payload.id,
-      to_account_id: null,
-      amount_minor: targetBalanceMinor,
-      currency,
-      fx_rate_to_sgd: fxRate,
-      to_amount_minor: null,
-      to_currency: null,
-      note: '账户余额校准',
-      created_by: state.member,
-      include_in_stats: 0,
-      include_in_budget: 0,
-      updated_at: new Date().toISOString(),
-      updated_by: state.member,
-    };
-    try {
-      setSyncStatus('syncing', '保存余额…');
-      await state.store.upsertShardEvents(
-        ledgerShardPath(balDate, state.member),
-        [calEvent],
-        `feat(finance): ${state.member} calibrate ${payload.name}`,
-        (r) => r.id,
+  accountSaving = true;
+  setAccountButtonsDisabled(true);
+  try {
+    if (metaChanged) {
+      const ok = await updateFinanceConfig(
+        (cfg) => {
+          cfg.accounts = cfg.accounts || [];
+          const idx = cfg.accounts.findIndex((a) => a.id === payload.id);
+          if (idx >= 0) cfg.accounts[idx] = payload;
+          else cfg.accounts.push(payload);
+          if (newFxRate !== null) {
+            cfg.fx_rates = cfg.fx_rates || [];
+            if (!cfg.fx_rates.some((f) => f.currency === currency)) {
+              cfg.fx_rates.push({
+                currency,
+                to_sgd: newFxRate,
+                minor_scale: minorScaleFor(currency),
+                updated_at: nowIso,
+              });
+            }
+          }
+        },
+        `feat(finance): ${isNew ? 'add' : 'update'} account ${payload.name}`,
+        shouldCalibrate ? '' : '账户已保存',
       );
-      state.events.push(calEvent);
+      if (!ok) return;
+      state.editingAccountId = payload.id;
+    }
+
+    if (shouldCalibrate) {
+      const today = todayIsoDate();
+      const balDate = el('accBalanceDate').value || today;
+      const calTime = balDate < today ? '23:59' : nowTimeHm();
+      const fxRate = currency === 'SGD' ? 1.0 : (newFxRate ?? getFxMap().get(currency));
+      if (!Number.isFinite(fxRate) || fxRate <= 0) {
+        return setFormError(errEl, `缺少币种 ${currency} 的汇率，请先前往「其他设置」补充。`);
+      }
+      const calEvent = {
+        op: 'upsert',
+        id: makeId('tx'),
+        tx_date: balDate,
+        tx_time: calTime,
+        kind: 'balance_update',
+        category_id: null,
+        account_id: payload.id,
+        to_account_id: null,
+        amount_minor: targetBalanceMinor,
+        currency,
+        fx_rate_to_sgd: fxRate,
+        to_amount_minor: null,
+        to_currency: null,
+        note: '账户余额校准',
+        created_by: state.member,
+        include_in_stats: 0,
+        include_in_budget: 0,
+        updated_at: new Date().toISOString(),
+        updated_by: state.member,
+      };
+      const commitMsg = `feat(finance): ${state.member} calibrate ${payload.name}`;
+      queueTxShardFlush(ledgerShardPath(balDate, state.member), calEvent, commitMsg);
+      if (state.db) {
+        state.db.run(
+          `INSERT OR REPLACE INTO fin_transactions
+            (id, tx_date, tx_time, kind, category_id, account_id, to_account_id,
+             amount_minor, currency, fx_rate_to_sgd, to_amount_minor, to_currency, note,
+             created_by, include_in_stats, include_in_budget, updated_at, updated_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            calEvent.id, calEvent.tx_date, calEvent.tx_time, calEvent.kind, calEvent.category_id,
+            calEvent.account_id, calEvent.to_account_id, calEvent.amount_minor, calEvent.currency,
+            calEvent.fx_rate_to_sgd, calEvent.to_amount_minor, calEvent.to_currency, calEvent.note,
+            calEvent.created_by, calEvent.include_in_stats, calEvent.include_in_budget,
+            calEvent.updated_at, calEvent.updated_by,
+          ],
+        );
+      } else {
+        rehydrateDb();
+      }
       state.editingAccountBalanceMinor = targetBalanceMinor;
-      rehydrateDb();
       triggerRenderAll();
-      setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
-      toast('账户与最新余额已保存');
-    } catch (err) {
-      setSyncStatus('error', '余额校准失败');
-      errEl.textContent = err?.message || '账户信息已保存，但余额校准写入失败，请重试。';
-      errEl.classList.remove('hidden');
+      closeDialog(el('accountDialog'));
+      toast(metaChanged ? '账户与最新余额已保存' : '余额校准已保存');
       return;
     }
+
+    closeDialog(el('accountDialog'));
+  } finally {
+    setAccountButtonsDisabled(false);
+    accountSaving = false;
   }
-  closeDialog(el('accountDialog'));
 }
 
 export async function deleteAccount() {
-  if (!state.editingAccountId) return;
+  if (!state.editingAccountId || accountSaving) return;
   const id = state.editingAccountId;
   const acc = getAccountMap().get(id);
   const errEl = el('accountFormError');
@@ -233,14 +278,21 @@ export async function deleteAccount() {
   }
 
   if (!confirm(`确认永久删除账户「${acc?.name || id}」？`)) return;
-  const ok = await updateFinanceConfig(
-    (cfg) => {
-      cfg.accounts = (cfg.accounts || []).filter((a) => a.id !== id);
-    },
-    `feat(finance): delete account ${acc?.name || id}`,
-    '账户已删除',
-  );
-  if (ok) closeDialog(el('accountDialog'));
+  accountSaving = true;
+  setAccountButtonsDisabled(true);
+  try {
+    const ok = await updateFinanceConfig(
+      (cfg) => {
+        cfg.accounts = (cfg.accounts || []).filter((a) => a.id !== id);
+      },
+      `feat(finance): delete account ${acc?.name || id}`,
+      '账户已删除',
+    );
+    if (ok) closeDialog(el('accountDialog'));
+  } finally {
+    setAccountButtonsDisabled(false);
+    accountSaving = false;
+  }
 }
 
 export function syncBudgetScopeUi() {

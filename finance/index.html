@@ -15,11 +15,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" href="/vendor/sql-wasm.wasm" as="fetch" crossorigin>
-  <link rel="stylesheet" href="/shared/family-shell.css?v=33">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=33">
-  <link rel="stylesheet" href="./site/views.css?v=33">
-  <link rel="stylesheet" href="./site/dialogs.css?v=33">
-  <script type="module" src="./site/app.js?v=33"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=34">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=34">
+  <link rel="stylesheet" href="./site/views.css?v=34">
+  <link rel="stylesheet" href="./site/dialogs.css?v=34">
+  <script type="module" src="./site/app.js?v=34"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -126,6 +126,9 @@
           <p class="section-subtitle" id="accountsFxNote">按最新汇率折算为 SGD，支持新增、编辑、校准与归档</p>
         </div>
         <div class="section-actions">
+          <button type="button" id="editAccountOrderBtn" class="fam-btn">编辑顺序</button>
+          <button type="button" id="cancelAccountOrderBtn" class="fam-btn hidden">取消</button>
+          <button type="button" id="saveAccountOrderBtn" class="fam-btn fam-btn-primary hidden">完成排序</button>
           <button type="button" id="addAccountBtn" class="fam-btn fam-btn-primary">+ 新增账户</button>
         </div>
       </header>
@@ -146,6 +149,8 @@
           <strong class="kpi-value amount-expense" id="nwLiabilities">S$0.00</strong>
         </article>
       </div>
+
+      <p id="accountReorderHint" class="account-reorder-hint hidden" role="status">拖动 ⋮⋮ 手柄或点击 ↑ / ↓ 调整分组内账户顺序，完成后点击「完成排序」保存。</p>
 
       <div class="account-groups" id="accountGroupsList"></div>
 
@@ -385,7 +390,7 @@
 
         <div class="form-row-3" id="txFilterRow">
           <label class="field">
-            <span>记账人</span>
+            <span>账户归属</span>
             <select id="txMemberFilter"></select>
           </label>
           <label class="field">
@@ -633,7 +638,7 @@
       </label>
       <div class="form-row-3">
         <label class="field">
-          <span>记账人</span>
+          <span>账户归属</span>
           <select id="recMemberFilter"></select>
         </label>
         <label class="field">

@@ -1,8 +1,8 @@
 // Slim Finance v2 entrypoint wired onto bootstrapSuiteModule (parent-only).
-import { bootstrapSuiteModule } from '/shared/suite-bootstrap.js?v=33';
-import { loadSqlJs } from '/shared/family-db.js?v=33';
-import { closeDialog, el } from '/shared/family-ui.js?v=33';
-import { getCurrentYm, shiftYearMonth, stepForCurrency } from './finance-model.js?v=33';
+import { bootstrapSuiteModule } from '/shared/suite-bootstrap.js?v=34';
+import { loadSqlJs } from '/shared/family-db.js?v=34';
+import { closeDialog, el } from '/shared/family-ui.js?v=34';
+import { getCurrentYm, shiftYearMonth, stepForCurrency } from './finance-model.js?v=34';
 import {
   clearTxFlushTimer,
   flushPendingTxShards,
@@ -14,10 +14,16 @@ import {
   state,
   syncFromRemote,
   toast,
-} from './state-sync.js?v=33';
-import { renderLedgerView, setLedgerOpenTxHandler } from './view-ledger.js?v=33';
-import { renderAccountsView, setAccountsOpenHandler } from './view-accounts.js?v=33';
-import { renderTrendsView } from './view-trends.js?v=33';
+} from './state-sync.js?v=34';
+import { renderLedgerView, setLedgerOpenTxHandler } from './view-ledger.js?v=34';
+import {
+  cancelAccountReorderMode,
+  enterAccountReorderMode,
+  renderAccountsView,
+  saveAccountReorderMode,
+  setAccountsOpenHandler,
+} from './view-accounts.js?v=34';
+import { renderTrendsView } from './view-trends.js?v=34';
 import {
   addFxCurrency,
   addQuickNote,
@@ -26,7 +32,7 @@ import {
   saveDefaultExpensePrefs,
   saveFxRates,
   setBudgetsOpenHandler,
-} from './view-budgets.js?v=33';
+} from './view-budgets.js?v=34';
 import {
   addCategoryGroup,
   deleteCategory,
@@ -34,7 +40,7 @@ import {
   renderCategoriesView,
   saveCategoryForm,
   syncCategoryGroupSuggestions,
-} from './view-categories.js?v=33';
+} from './view-categories.js?v=34';
 import {
   addTemplateGroup,
   deleteRecurring,
@@ -45,7 +51,7 @@ import {
   syncRecAccountDropdown,
   syncRecurringFormUi,
   syncRecCategoryDropdowns,
-} from './view-templates.js?v=33';
+} from './view-templates.js?v=34';
 import {
   deleteCurrentTransaction,
   openTxDialog,
@@ -54,7 +60,7 @@ import {
   syncTxCategoryDropdowns,
   syncTxCurrencyAndTransferUi,
   syncTxKindUi,
-} from './dialog-tx.js?v=33';
+} from './dialog-tx.js?v=34';
 import {
   deleteAccount,
   deleteBudget,
@@ -63,7 +69,7 @@ import {
   saveAccountForm,
   saveBudgetForm,
   syncBudgetScopeUi,
-} from './dialog-entities.js?v=33';
+} from './dialog-entities.js?v=34';
 
 function renderAll() {
   if (!state.config || !state.db) return;
@@ -77,6 +83,9 @@ function renderAll() {
 }
 
 function switchTab(tab) {
+  if (tab !== 'accounts' && state.accountReorderMode) {
+    cancelAccountReorderMode({ render: false });
+  }
   state.activeTab = tab;
   document.querySelectorAll('#financeSubnav .fam-tab').forEach((btn) => {
     const active = btn.dataset.tab === tab;
@@ -172,10 +181,14 @@ function bindEvents() {
 
   // Accounts view
   el('showArchivedAccounts').addEventListener('change', (e) => {
+    if (state.accountReorderMode) return;
     state.showArchivedAccounts = e.target.checked;
     renderAccountsView();
   });
   el('addAccountBtn').addEventListener('click', () => openAccountDialog());
+  el('editAccountOrderBtn').addEventListener('click', enterAccountReorderMode);
+  el('cancelAccountOrderBtn').addEventListener('click', () => cancelAccountReorderMode());
+  el('saveAccountOrderBtn').addEventListener('click', saveAccountReorderMode);
 
   // Trends view
   document.querySelectorAll('[data-report-mode]').forEach((btn) => {

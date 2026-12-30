@@ -6,16 +6,63 @@ export function wireSimpleGridDrag(container, { itemSelector, handleSelector, on
   container.dataset.dragWired = '1';
   let dragged = null;
   let initialOrder = '';
+  let lastPointerDownHandle = false;
+  let lastTarget = null;
+  let lastAfter = null;
 
-  const snapshot = () => [...container.querySelectorAll(itemSelector)].map((n) => n.dataset.dragId || n.dataset.accountId || '').join(',');
+  const snapshot = () => [...container.querySelectorAll(itemSelector)]
+    .map((n) => n.dataset.dragId || n.dataset.accountId || '')
+    .join(',');
+
   const clearStyles = () => {
     container.querySelectorAll('.dragging, .drag-over').forEach((n) => n.classList.remove('dragging', 'drag-over'));
   };
 
+  const resetPointerFlag = () => {
+    lastPointerDownHandle = false;
+  };
+  container.addEventListener('pointerup', resetPointerFlag);
+  container.addEventListener('pointercancel', resetPointerFlag);
+
+  const moveItem = (clientX, clientY, target) => {
+    if (!dragged || !target || target === dragged || !container.contains(target)) return;
+    const targetRect = target.getBoundingClientRect();
+    const draggedRect = dragged.getBoundingClientRect();
+    const targetCenterY = targetRect.top + targetRect.height / 2;
+    const draggedCenterY = draggedRect.top + draggedRect.height / 2;
+    const sameRow = Math.abs(targetCenterY - draggedCenterY) < targetRect.height * 0.5;
+    const after = sameRow
+      ? clientX > targetRect.left + targetRect.width / 2
+      : clientY > targetRect.top + targetRect.height / 2;
+
+    if (lastTarget === target && lastAfter === after) return;
+    const alreadyPlaced = after
+      ? target.nextElementSibling === dragged
+      : dragged.nextElementSibling === target;
+    if (alreadyPlaced) {
+      lastTarget = target;
+      lastAfter = after;
+      return;
+    }
+
+    container.querySelectorAll('.drag-over').forEach((n) => n.classList.remove('drag-over'));
+    target.classList.add('drag-over');
+    container.insertBefore(dragged, after ? target.nextSibling : target);
+    lastTarget = target;
+    lastAfter = after;
+  };
+
   container.addEventListener('dragstart', (e) => {
     const item = e.target.closest(itemSelector);
-    if (!item || !container.contains(item)) return;
+    if (!item || !container.contains(item) || !item.draggable || !lastPointerDownHandle) {
+      e.preventDefault();
+      lastPointerDownHandle = false;
+      return;
+    }
+    lastPointerDownHandle = false;
     dragged = item;
+    lastTarget = null;
+    lastAfter = null;
     initialOrder = snapshot();
     item.classList.add('dragging');
     if (e.dataTransfer) {
@@ -27,52 +74,90 @@ export function wireSimpleGridDrag(container, { itemSelector, handleSelector, on
   container.addEventListener('dragover', (e) => {
     if (!dragged) return;
     e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     const target = e.target.closest(itemSelector);
-    if (!target || target === dragged || !container.contains(target)) return;
-    container.querySelectorAll('.drag-over').forEach((n) => n.classList.remove('drag-over'));
-    target.classList.add('drag-over');
-    const rect = target.getBoundingClientRect();
-    const after = e.clientY > rect.top + rect.height / 2 || e.clientX > rect.left + rect.width / 2;
-    container.insertBefore(dragged, after ? target.nextSibling : target);
+    moveItem(e.clientX, e.clientY, target);
+  });
+
+  container.addEventListener('drop', (e) => {
+    if (!dragged) return;
+    e.preventDefault();
   });
 
   container.addEventListener('dragend', () => {
+    lastPointerDownHandle = false;
     if (!dragged) return;
     clearStyles();
     const nextOrder = snapshot();
     dragged = null;
+    lastTarget = null;
+    lastAfter = null;
     if (nextOrder && nextOrder !== initialOrder) onReorder(container);
   });
 
   container.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
     const handle = e.target.closest(handleSelector);
-    if (!handle) return;
+    lastPointerDownHandle = Boolean(handle && container.contains(handle));
+    if (e.pointerType === 'mouse') return;
+    if (!lastPointerDownHandle) return;
     const item = handle.closest(itemSelector);
-    if (!item || !container.contains(item)) return;
+    if (!item || !container.contains(item) || !item.draggable) return;
     e.preventDefault();
     dragged = item;
+    lastTarget = null;
+    lastAfter = null;
     initialOrder = snapshot();
     item.classList.add('dragging');
     handle.setPointerCapture?.(e.pointerId);
 
+    let autoScrollRaf = 0;
+    let scrollSpeed = 0;
+    const stepAutoScroll = () => {
+      if (!dragged || !scrollSpeed) {
+        autoScrollRaf = 0;
+        return;
+      }
+      window.scrollBy(0, scrollSpeed);
+      autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+    };
+    const updateAutoScroll = (clientY) => {
+      const threshold = 64;
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      if (clientY < threshold) {
+        scrollSpeed = -Math.ceil(((threshold - clientY) / threshold) * 10);
+      } else if (clientY > vh - threshold) {
+        scrollSpeed = Math.ceil(((clientY - (vh - threshold)) / threshold) * 10);
+      } else {
+        scrollSpeed = 0;
+      }
+      if (scrollSpeed && !autoScrollRaf) {
+        autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+      }
+    };
+
     const onMove = (ev) => {
       if (!dragged) return;
+      updateAutoScroll(ev.clientY);
       const hit = document.elementFromPoint(ev.clientX, ev.clientY);
       const target = hit?.closest?.(itemSelector);
-      if (!target || target === dragged || !container.contains(target)) return;
-      const rect = target.getBoundingClientRect();
-      const after = ev.clientY > rect.top + rect.height / 2;
-      container.insertBefore(dragged, after ? target.nextSibling : target);
+      moveItem(ev.clientX, ev.clientY, target);
     };
     const onEnd = () => {
+      scrollSpeed = 0;
+      if (autoScrollRaf) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = 0;
+      }
       handle.removeEventListener('pointermove', onMove);
       handle.removeEventListener('pointerup', onEnd);
       handle.removeEventListener('pointercancel', onEnd);
+      lastPointerDownHandle = false;
       if (!dragged) return;
       clearStyles();
       const nextOrder = snapshot();
       dragged = null;
+      lastTarget = null;
+      lastAfter = null;
       if (nextOrder && nextOrder !== initialOrder) onReorder(container);
     };
     handle.addEventListener('pointermove', onMove);
