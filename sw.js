@@ -3,7 +3,7 @@
 importScripts('/shared/sw-core.js?v=35');
 
 self.initShellServiceWorker({
-  cacheName: 'family-hub-shell-v46',
+  cacheName: 'family-hub-shell-v47',
   cachePrefix: 'family-hub-shell-',
   allowPrefixes: ['/'],
   denyFamilyPrefix: false,
@@ -86,9 +86,10 @@ self.initShellServiceWorker({
     './tasks/',
     './tasks/index.html',
     './tasks/doc.html',
-    './tasks/site/app.js?v=35',
+    './tasks/site/app.js?v=36',
+    './tasks/site/calendar.js?v=36',
     './tasks/site/doc.js?v=35',
-    './tasks/site/tasks.css?v=35',
+    './tasks/site/tasks.css?v=36',
     './vault/',
     './vault/index.html',
     './vault/site/app.js?v=35',

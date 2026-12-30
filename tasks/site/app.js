@@ -7,12 +7,14 @@ import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
 } from '/shared/family-ui.js?v=35';
 import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=35';
+import { renderTaskCalendar, shiftMonth, taskCalendarDate } from './calendar.js?v=36';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
 const TASKS_CONFIG_PATH = 'tasks/config.json';
 const TASK_DOCS_PREFIX = 'tasks/docs/';
 const cloneDefaultCategories = () => TASK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }));
+const NOW = new Date();
 
 const state = {
   ctx: null,
@@ -26,6 +28,10 @@ const state = {
   healthMedical: [],
   tab: 'todo',
   editingId: null,
+  calYear: NOW.getFullYear(),
+  calMonth: NOW.getMonth(),
+  selectedDate: '',
+  calCollapsed: false,
 };
 
 function normalizeCategories(rawList) {
@@ -190,9 +196,57 @@ function render() {
   }
 
   const isTodo = state.tab === 'todo';
+  renderTaskCalendar(el('tasks-calendar-section'), {
+    tasks: state.tasks,
+    year: state.calYear,
+    month: state.calMonth,
+    selectedDate: state.selectedDate,
+    collapsed: state.calCollapsed,
+    onPrevMonth: () => {
+      const next = shiftMonth(state.calYear, state.calMonth, -1);
+      state.calYear = next.year;
+      state.calMonth = next.month;
+      const prefix = `${next.year}-${String(next.month + 1).padStart(2, '0')}-`;
+      if (state.selectedDate && !state.selectedDate.startsWith(prefix)) state.selectedDate = '';
+      render();
+    },
+    onNextMonth: () => {
+      const next = shiftMonth(state.calYear, state.calMonth, 1);
+      state.calYear = next.year;
+      state.calMonth = next.month;
+      const prefix = `${next.year}-${String(next.month + 1).padStart(2, '0')}-`;
+      if (state.selectedDate && !state.selectedDate.startsWith(prefix)) state.selectedDate = '';
+      render();
+    },
+    onToday: () => {
+      const now = new Date();
+      state.calYear = now.getFullYear();
+      state.calMonth = now.getMonth();
+      render();
+    },
+    onToggleCollapse: () => {
+      state.calCollapsed = !state.calCollapsed;
+      render();
+    },
+    onSelectDate: (iso) => {
+      state.selectedDate = state.selectedDate === iso ? '' : iso;
+      if (state.selectedDate) {
+        const [y, m] = state.selectedDate.split('-').map(Number);
+        state.calYear = y;
+        state.calMonth = m - 1;
+      }
+      render();
+    },
+    onClearDate: () => {
+      state.selectedDate = '';
+      render();
+    },
+    onCreateForDate: (iso) => openModal(null, iso),
+  });
+
   const radarSection = document.querySelector('.tasks-radar-section');
-  radarSection?.classList.toggle('hidden', !isTodo);
-  if (isTodo) {
+  radarSection?.classList.toggle('hidden', !isTodo || Boolean(state.selectedDate));
+  if (isTodo && !state.selectedDate) {
     const reminders = buildLinkedReminders();
     el('radar-list').innerHTML = reminders.length ? reminders.map((it) => `
       <div class="fam-row-card task-card-linked">
@@ -206,6 +260,7 @@ function render() {
 
   const list = state.tasks
     .filter((t) => (state.tab === 'done' ? t.status === 'done' : t.status !== 'done'))
+    .filter((t) => (!state.selectedDate || taskCalendarDate(t) === state.selectedDate))
     .sort((a, b) => (a.target_date || '9999-12-31').localeCompare(b.target_date || '9999-12-31'));
 
   const listEl = el('task-list');
@@ -230,7 +285,7 @@ function render() {
           <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(t.id)}" type="button">编辑</button>
         </div>
       </div>`;
-  }).join('') : '<div class="fam-card fam-empty">暂无任务</div>';
+  }).join('') : `<div class="fam-card fam-empty">${state.selectedDate ? `${escapeHtml(state.selectedDate)} 暂无${state.tab === 'done' ? '已完成' : '待办'}任务` : '暂无任务'}</div>`;
 
   listEl.querySelectorAll('[data-view-doc]').forEach((b) => b.addEventListener('click', () => {
     const task = state.tasks.find((x) => x.id === b.dataset.viewDoc);
@@ -287,12 +342,12 @@ async function toggleTask(id) {
   });
 }
 
-function openModal(row = null) {
+function openModal(row = null, prefillDate = '') {
   state.editingId = row?.id || null;
   el('dlg-title').textContent = row ? '编辑任务' : '新增任务';
   el('f-title').value = row?.title || '';
   renderCategorySelect(row?.category || state.categories[0]?.value || 'household');
-  el('f-date').value = row?.target_date || '';
+  el('f-date').value = row?.target_date || prefillDate || '';
   el('f-status').value = row?.status || 'todo';
   el('f-doc-path').value = row?.doc_path || '';
   el('f-note').value = row?.note || '';
