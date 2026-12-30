@@ -7,7 +7,7 @@ import {
 } from '/shared/family-ui.js?v=35';
 
 const toast = createToastController('toast');
-const state = { ctx: null, entries: [], editingId: null };
+const state = { ctx: null, entries: [], editingId: null, initialSyncPending: false };
 
 function canEditEntry(row) {
   if (!state.ctx) return false;
@@ -23,6 +23,7 @@ const domain = createDomainController({
   label: '家庭日志',
   toast,
   onSyncSuccess: (evs) => {
+    state.initialSyncPending = false;
     state.entries = replayEventsByEntity(evs, 'journal');
     render();
   },
@@ -38,7 +39,7 @@ function render() {
     || (b.updated_at || '').localeCompare(a.updated_at || '')
   ));
   if (!rows.length) {
-    el('journal-list').innerHTML = '<div class="fam-card fam-empty">还没有日志记录</div>';
+    el('journal-list').innerHTML = `<div class="fam-card fam-empty">${state.initialSyncPending ? '正在同步数据…' : '还没有日志记录'}</div>`;
     return;
   }
   el('journal-list').innerHTML = rows.map((r) => `
@@ -110,8 +111,16 @@ async function init() {
 
   const cached = await readCachedDomainEvents(state.ctx.store, 'journal/events');
   state.entries = replayEventsByEntity(cached, 'journal');
+  state.initialSyncPending = cached.length === 0;
   render();
-  await domain.syncRemote(cached.length > 0);
+  try {
+    await domain.syncRemote(cached.length > 0);
+  } finally {
+    if (state.initialSyncPending) {
+      state.initialSyncPending = false;
+      render();
+    }
+  }
 }
 
 init();

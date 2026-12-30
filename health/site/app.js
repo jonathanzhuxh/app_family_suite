@@ -28,6 +28,7 @@ const state = {
   measurements: [],
   medical: [],
   editing: null,
+  initialSyncPending: false,
 };
 
 function sortByDateDesc(list) {
@@ -56,7 +57,7 @@ const measDomain = createDomainController({
   entity: 'measurement',
   label: '健康数据',
   toast,
-  onSyncSuccess: (evs) => { hydrate(evs); render(); },
+  onSyncSuccess: (evs) => { state.initialSyncPending = false; hydrate(evs); render(); },
   onWriteSuccess: (ev) => { applyLocal(ev); render(); },
 });
 
@@ -67,7 +68,7 @@ const medDomain = createDomainController({
   entity: 'medical',
   label: '健康数据',
   toast,
-  onSyncSuccess: (evs) => { hydrate(evs); render(); },
+  onSyncSuccess: (evs) => { state.initialSyncPending = false; hydrate(evs); render(); },
   onWriteSuccess: (ev) => { applyLocal(ev); render(); },
 });
 
@@ -128,7 +129,7 @@ function renderMeasurementsTab(birthday) {
           </div>
         </div>`;
     }).join('')}</div>`
-    : '<div class="fam-card fam-empty">暂无身高体重记录</div>';
+    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.measurements.length ? '正在同步数据…' : '暂无身高体重记录'}</div>`;
 
   el('content').innerHTML = chartPanel + listHtml;
 
@@ -201,7 +202,7 @@ function renderVaccinesTab(vaxMatrix, vaccineRecords) {
           <div class="fam-row-actions">
             <button class="fam-btn fam-btn-sm" data-edit-vax="${escapeHtml(r.id)}" type="button">编辑</button>
           </div>
-        </div>`).join('')}</div>` : '<div class="fam-card fam-empty">暂无疫苗接种记录</div>'}
+        </div>`).join('')}</div>` : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : '暂无疫苗接种记录'}</div>`}
     </section>
   `;
 
@@ -231,7 +232,7 @@ function renderMedicalTab(clinicRecords) {
           <button class="fam-btn fam-btn-sm" data-edit-med="${escapeHtml(r.id)}" type="button">编辑</button>
         </div>
       </div>`).join('')}</div>`
-    : '<div class="fam-card fam-empty">暂无就医记录</div>';
+    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : '暂无就医记录'}</div>`;
 
   el('content').querySelectorAll('[data-edit-med]').forEach((b) => {
     b.addEventListener('click', () => openModal('clinic', state.medical.find((x) => x.id === b.dataset.editMed)));
@@ -373,8 +374,16 @@ async function init() {
 
   const cached = await readCachedDomainEvents(state.ctx.store, 'health/events');
   hydrate(cached);
+  state.initialSyncPending = cached.length === 0;
   render();
-  await measDomain.syncRemote(cached.length > 0);
+  try {
+    await measDomain.syncRemote(cached.length > 0);
+  } finally {
+    if (state.initialSyncPending) {
+      state.initialSyncPending = false;
+      render();
+    }
+  }
 }
 
 init();

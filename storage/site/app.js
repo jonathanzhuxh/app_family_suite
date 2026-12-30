@@ -21,6 +21,7 @@ const state = {
   syncDebounceTimer: null,
   searchDebounceTimer: null,
   categoryBusy: false,
+  initialSyncPending: false,
 };
 
 const normCat = (v) => String(v ?? '').replace(/\|/g, '／').replace(/\r?\n/g, ' ').trim().slice(0, 30);
@@ -153,6 +154,7 @@ async function syncFromRemote({ silent = false } = {}) {
     if (Array.isArray(parsed?.categories)) state.configCategories = parsed.categories;
     state.storageEvents = events;
     rehydrateState();
+    state.initialSyncPending = false;
     renderAll();
     state.ctx.setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
     if (!silent) toast('库存已同步');
@@ -355,7 +357,10 @@ function renderActiveView() {
     const allLow = getLowStockItems();
     const filtered = allLow.filter((it) => matchesSearch(it, q));
     if (!filtered.length) {
-      listEl.innerHTML = `<div class="fam-card fam-empty">${allLow.length ? '当前搜索条件下暂无待补货物品。' : '所有日用品库存充足，暂无待补货项目。'}</div>`;
+      const emptyMsg = state.initialSyncPending && !state.items.length
+        ? '正在同步数据…'
+        : (allLow.length ? '当前搜索条件下暂无待补货物品。' : '所有日用品库存充足，暂无待补货项目。');
+      listEl.innerHTML = `<div class="fam-card fam-empty">${emptyMsg}</div>`;
       return;
     }
     listEl.innerHTML = filtered.map((it) => {
@@ -369,14 +374,20 @@ function renderActiveView() {
     const noRestock = getNoRestockItems();
     const statsEl = el('noRestockStats');
     if (statsEl) statsEl.textContent = `共 ${noRestock.length} 项低库存阈值为 0（后续不再补货）的物品。`;
-    renderItemGrid(el('noRestockList'), noRestock.filter((it) => matchesSearch(it, q)), noRestock.length ? '当前搜索条件下暂无不补货物品。' : '暂无阈值为 0 的不补货物品。');
+    const emptyMsg = state.initialSyncPending && !state.items.length
+      ? '正在同步数据…'
+      : (noRestock.length ? '当前搜索条件下暂无不补货物品。' : '暂无阈值为 0 的不补货物品。');
+    renderItemGrid(el('noRestockList'), noRestock.filter((it) => matchesSearch(it, q)), emptyMsg);
     return;
   }
   if (state.activeTab === 'settings') {
     renderCategoryManageList();
     return;
   }
-  renderItemGrid(el('inventoryList'), state.items.filter((it) => (!state.selectedCategory || it.category === state.selectedCategory) && matchesSearch(it, q)), '当前筛选条件下暂无物品。点击右下角「+」新增物品。');
+  const emptyMsg = state.initialSyncPending && !state.items.length
+    ? '正在同步数据…'
+    : '当前筛选条件下暂无物品。点击右下角「+」新增物品。';
+  renderItemGrid(el('inventoryList'), state.items.filter((it) => (!state.selectedCategory || it.category === state.selectedCategory) && matchesSearch(it, q)), emptyMsg);
 }
 
 function renderAll() {
@@ -585,8 +596,16 @@ async function init() {
   el('add-btn').hidden = false;
   bindEvents();
   const hasCached = await loadFromCacheFirst();
+  state.initialSyncPending = state.storageEvents.length === 0;
   renderAll();
-  await syncFromRemote({ silent: hasCached });
+  try {
+    await syncFromRemote({ silent: hasCached });
+  } finally {
+    if (state.initialSyncPending) {
+      state.initialSyncPending = false;
+      renderAll();
+    }
+  }
 }
 
 init();

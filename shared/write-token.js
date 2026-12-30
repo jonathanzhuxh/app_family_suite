@@ -116,33 +116,45 @@ export async function verifyFamilyRepoAccess(pat) {
   return true;
 }
 
+async function fetchAndStoreRemoteWriteToken(tokenKey, previousRaw = '') {
+  const url = new URL(FAMILY_TOKEN_URL, location.origin);
+  url.searchParams.set('refresh', String(Date.now()));
+  const res = await fetch(url, { cache: 'no-store', credentials: 'omit' });
+  if (!res.ok) return '';
+  const box = await res.json();
+  const pat = await decryptFamilyWriteToken(tokenKey, box);
+  if (!pat) return '';
+  const serialized = JSON.stringify(box);
+  if (serialized !== previousRaw) {
+    writeStore(serialized);
+  }
+  return pat;
+}
+
 export async function loadFamilyWriteToken(tokenKey) {
   if (!tokenKey) return { token: '', source: '' };
-  try {
-    const url = new URL(FAMILY_TOKEN_URL, location.origin);
-    url.searchParams.set('refresh', String(Date.now()));
-    const res = await fetch(url, { cache: 'no-store', credentials: 'omit' });
-    if (res.ok) {
-      const box = await res.json();
-      const pat = await decryptFamilyWriteToken(tokenKey, box);
-      if (pat) {
-        writeStore(JSON.stringify(box));
-        return { token: pat, source: 'remote' };
-      }
-    }
-  } catch {
-    // Fallback to localStorage cache.
-  }
 
   const cached = readStore();
   if (cached) {
     try {
       const pat = await decryptFamilyWriteToken(tokenKey, JSON.parse(cached));
-      if (pat) return { token: pat, source: 'local' };
+      if (pat) {
+        fetchAndStoreRemoteWriteToken(tokenKey, cached).catch(() => {});
+        return { token: pat, source: 'local' };
+      }
+      removeStore();
     } catch {
       removeStore();
     }
   }
+
+  try {
+    const pat = await fetchAndStoreRemoteWriteToken(tokenKey);
+    if (pat) return { token: pat, source: 'remote' };
+  } catch {
+    // Offline or not yet published.
+  }
+
   return { token: '', source: '' };
 }
 

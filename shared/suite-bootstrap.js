@@ -6,7 +6,7 @@
 import { clearSession, readSession } from './session.js?v=35';
 import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=35';
 import { accessPath } from './routes.js?v=35';
-import { readLocalVault, readPublishedVault } from './vault-store.js?v=35';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=35';
 import { FamilyGitHubStore, parseJsonl, sortEvents } from './family-db.js?v=35';
 import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=35';
 import { deriveVaultFieldKey } from './vault-crypto.js?v=35';
@@ -92,28 +92,44 @@ export async function bootstrapSuiteModule({
     return null;
   }
 
-  let vault = null;
   const local = readLocalVault();
-  try {
-    vault = await readPublishedVault();
-  } catch {
-    vault = local?.vault ?? null;
-  }
-  if (!vault) {
-    saved.rawKey.fill(0);
-    clearSession();
-    location.replace(accessPath(route));
-    return null;
+  let session = null;
+  let usedLocal = false;
+
+  if (local?.vault) {
+    const localKey = saved.rawKey.slice();
+    try {
+      const opened = await unlockWithContentKey(local.vault, localKey, saved.member);
+      opened.rawKey.fill(0);
+      session = { contents: opened.contents, rawKey: saved.rawKey, member: opened.member };
+      usedLocal = true;
+    } catch {
+      localKey.fill(0);
+    }
   }
 
-  let session;
-  try {
-    session = await unlockWithContentKey(vault, saved.rawKey, saved.member);
-  } catch {
-    saved.rawKey.fill(0);
-    clearSession();
-    location.replace(accessPath(route));
-    return null;
+  if (!session) {
+    let published = null;
+    try {
+      published = await readPublishedVault();
+    } catch {
+      published = null;
+    }
+    if (!published) {
+      saved.rawKey.fill(0);
+      clearSession();
+      location.replace(accessPath(route));
+      return null;
+    }
+    try {
+      session = await unlockWithContentKey(published, saved.rawKey, saved.member);
+      saveLocalVault(published, fingerprint(published));
+    } catch {
+      saved.rawKey.fill(0);
+      clearSession();
+      location.replace(accessPath(route));
+      return null;
+    }
   }
 
   const child = isChildMember(session.member);
@@ -152,6 +168,35 @@ export async function bootstrapSuiteModule({
     session?.rawKey.fill(0);
     location.replace(accessPath(route));
   };
+
+  if (usedLocal) {
+    const bgKey = session.rawKey.slice();
+    const localFp = fingerprint(local.vault);
+    (async () => {
+      try {
+        let latest = null;
+        try {
+          latest = await readPublishedVault();
+        } catch {
+          return;
+        }
+        if (!latest || locked) return;
+        try {
+          const opened = await unlockWithContentKey(latest, bgKey, session.member);
+          opened.rawKey.fill(0);
+        } catch {
+          if (!locked) lock();
+          return;
+        }
+        const nextFp = fingerprint(latest);
+        if (nextFp !== localFp) {
+          saveLocalVault(latest, nextFp);
+        }
+      } finally {
+        bgKey.fill(0);
+      }
+    })();
+  }
 
   const remaining = Math.max(0, saved.expires - Date.now());
   if (remaining < 2147483647) {

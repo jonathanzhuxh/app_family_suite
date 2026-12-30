@@ -37,6 +37,7 @@ const toast = createToastController('toast');
 const state = {
   ctx: null,
   events: [],
+  initialSyncPending: false,
   filter: 'all',
   kindFilter: 'all',
   period: 'all',
@@ -52,6 +53,7 @@ const domain = createDomainController({
   label: '晴雨表',
   toast,
   onSyncSuccess: (evs) => {
+    state.initialSyncPending = false;
     state.events = replayEventsByEntity(evs, 'weather');
     render();
   },
@@ -161,7 +163,10 @@ function render() {
     .sort((a, b) => (b.record_date || '').localeCompare(a.record_date || '') || (b.updated_at || '').localeCompare(a.updated_at || ''));
 
   if (!scoped.length) {
-    el('weather-list').innerHTML = '<div class="fam-card fam-empty">当前筛选下还没有晴雨记录</div>';
+    const emptyText = state.initialSyncPending && !state.events.length
+      ? '正在同步数据…'
+      : '当前筛选下还没有晴雨记录';
+    el('weather-list').innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }
 
@@ -371,8 +376,16 @@ async function init() {
 
   const cached = await readCachedDomainEvents(state.ctx.store, 'weather/events');
   state.events = replayEventsByEntity(cached, 'weather');
+  state.initialSyncPending = cached.length === 0;
   render();
-  await domain.syncRemote(cached.length > 0);
+  try {
+    await domain.syncRemote(cached.length > 0);
+  } finally {
+    if (state.initialSyncPending) {
+      state.initialSyncPending = false;
+      render();
+    }
+  }
 }
 
 init();
