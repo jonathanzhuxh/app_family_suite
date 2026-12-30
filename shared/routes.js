@@ -1,4 +1,4 @@
-import { createRouter } from '/shared/routes-core.js?v=34';
+import { createRouter } from '/shared/routes-core.js?v=35';
 
 export const FAMILY_MODULES = Object.freeze([
   { slug: 'finance', title: 'Finance', subtitle: '我要省下每一分钱！', path: '/finance/', childAllowed: false },
@@ -13,12 +13,12 @@ export const FAMILY_MODULES = Object.freeze([
 ]);
 
 export const FAMILY_SYSTEM_CARDS = Object.freeze([
-  { slug: 'account', title: '账号管理', subtitle: '改密码、管成员都在这', path: '/settings/?tab=account', childAllowed: true },
-  { slug: 'security', title: '安全设置', subtitle: '管好钥匙，守住家底', path: '/settings/?tab=security', childAllowed: true },
-  { slug: 'sync', title: '数据同步', subtitle: '同步备份，心里更踏实', path: '/settings/?tab=sync', childAllowed: false },
+  { slug: 'settings', title: 'Settings', subtitle: '账号、安全、同步与备份都在这', path: '/settings/', childAllowed: true },
+  { slug: 'feedback', title: 'Feedback', subtitle: '遇到问题或 Bug，提交工单快速修复', path: '/feedback/', childAllowed: true },
 ]);
 
 export const FAMILY_APPS = new Map(FAMILY_MODULES.map((m) => [m.slug, m.path]));
+FAMILY_APPS.set('feedback', '/feedback/');
 
 // Legacy route aliases for backward compatibility
 FAMILY_APPS.set('family-finance', '/finance/');

@@ -182,6 +182,40 @@ export const WISHLIST_STATUS_LABELS = Object.freeze({
   done: '已拔草',
 });
 
+export const FEEDBACK_KIND_LABELS = Object.freeze({
+  bug: '功能 Bug',
+  ux: '体验/排版',
+  feature: '新需求',
+});
+
+export const FEEDBACK_PRIORITY_LABELS = Object.freeze({
+  high: '高优先级',
+  medium: '中优先级',
+  low: '低优先级',
+});
+
+export const FEEDBACK_STATUS_LABELS = Object.freeze({
+  open: '待处理',
+  in_progress: '修复中',
+  resolved: '已修复',
+  closed: '已关闭',
+});
+
+export const FEEDBACK_MODULE_LABELS = Object.freeze({
+  global: '全局 / 首页',
+  finance: 'Finance · 账本',
+  storage: 'Storage · 库存',
+  weather: 'Weather · 晴雨表',
+  tasks: 'Tasks · 待办',
+  wishlist: 'Wishlist · 心愿单',
+  journal: 'Journal · 日志',
+  vault: 'Vault · 证件库',
+  contact: 'Contact · 联系卡',
+  health: 'Health · 健康',
+  settings: 'Settings · 设置',
+  feedback: 'Feedback · 反馈',
+});
+
 export function labelFor(map, value, fallback = '') {
   if (value && Object.prototype.hasOwnProperty.call(map, value)) return map[value];
   return fallback || String(value || '');
