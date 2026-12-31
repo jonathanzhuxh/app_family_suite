@@ -3,6 +3,7 @@ import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute
 import { clearSession, readSession } from './session.js?v=35';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=35';
 import { escapeHtml } from './family-ui.js?v=35';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=37';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -82,6 +83,7 @@ function render() {
 }
 
 function conceal() {
+  stopSeasonalFx();
   clearTimeout(expiryTimer);
   generation += 1;
   session?.rawKey.fill(0);
@@ -159,6 +161,7 @@ async function init() {
       expiryTimer = setTimeout(lock, remaining);
     }
     render();
+    maybePlaySeasonalFx();
   } catch {
     saved.rawKey.fill(0);
     clearSession();
