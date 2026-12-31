@@ -1,4 +1,4 @@
-import { createRouter } from '/shared/routes-core.js?v=41';
+import { createRouter } from '/shared/routes-core.js?v=42';
 
 export const FAMILY_MODULES = Object.freeze([
   // Row 1
@@ -7,8 +7,8 @@ export const FAMILY_MODULES = Object.freeze([
   { slug: 'weather', title: 'Weather', subtitle: '今天爸爸又干了什么傻事？', path: '/weather/', childAllowed: true },
   // Row 2
   { slug: 'tasks', title: 'Tasks', subtitle: '大事小事一件不落', path: '/tasks/', childAllowed: false },
-  { slug: 'boards', title: 'Boards', subtitle: '专题决策看板集中管理与预览', path: '/boards/', childAllowed: false },
-  { slug: 'calendar', title: 'Calendar', subtitle: '日程、生日与里程碑一目了然', path: '/calendar/', childAllowed: true },
+  { slug: 'boards', title: 'Boards', subtitle: '方案对比都看这里', path: '/boards/', childAllowed: false },
+  { slug: 'calendar', title: 'Calendar', subtitle: '生日纪念日别忘了', path: '/calendar/', childAllowed: true },
   // Row 3
   { slug: 'health', title: 'Health', subtitle: '长高打针都要好好记', path: '/health/', childAllowed: false },
   { slug: 'journal', title: 'Journal', subtitle: '记下每一个里程碑', path: '/journal/', childAllowed: true },
@@ -19,7 +19,7 @@ export const FAMILY_MODULES = Object.freeze([
   { slug: 'feedback', title: 'Feedback', subtitle: '遇到问题或 Bug，提交工单快速修复', path: '/feedback/', childAllowed: true },
   // Row 5
   { slug: 'settings', title: 'Settings', subtitle: '账号、安全、同步与备份都在这', path: '/settings/', childAllowed: true },
-  { slug: 'guide', title: 'Guidance', subtitle: '使用指南、小朋友说明与升级日志', path: '/guide/', childAllowed: true },
+  { slug: 'guide', title: 'Guidance', subtitle: '不知道怎么用看这里', path: '/guide/', childAllowed: true },
 ]);
 
 export const FAMILY_APPS = new Map(FAMILY_MODULES.map((m) => [m.slug, m.path]));

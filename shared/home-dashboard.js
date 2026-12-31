@@ -1,6 +1,6 @@
-import { parseJsonl, sortEvents } from './family-db.js?v=41';
-import { daysUntil, escapeHtml, nowTimeHm } from './family-ui.js?v=41';
-import { replayEventsByEntity } from './suite-bootstrap.js?v=41';
+import { parseJsonl, sortEvents } from './family-db.js?v=42';
+import { daysUntil, escapeHtml, nowTimeHm } from './family-ui.js?v=42';
+import { replayEventsByEntity } from './suite-bootstrap.js?v=42';
 
 const DASH_COLLAPSED_KEY = 'jz-family-dash-collapsed';
 
@@ -118,12 +118,12 @@ export function createHomeDashboard({ container, store, hasToken, isChild }) {
         <a class="dash-kpi-card" href="/weather/">
           <span class="dash-metric-lbl">星星</span>
           <strong class="dash-metric-val is-accent">${stars}</strong>
-          <span class="dash-metric-sub">艳阳高照累计</span>
+          <span class="dash-metric-sub">累计星星</span>
         </a>
         <a class="dash-kpi-card" href="/weather/" title="未销案雨天按权重统计：小雨 1、中雨 2、大雨 3">
           <span class="dash-metric-lbl">雨滴</span>
           <strong class="dash-metric-val${drops > 0 ? ' is-warn' : ''}">${drops}</strong>
-          <span class="dash-metric-sub">未销案（小1/中2/大3）</span>
+          <span class="dash-metric-sub">雨还在下</span>
         </a>
       </div>`;
   }
@@ -153,12 +153,12 @@ export function createHomeDashboard({ container, store, hasToken, isChild }) {
         <a class="dash-kpi-card" href="/weather/">
           <span class="dash-metric-lbl">星星</span>
           <strong class="dash-metric-val is-accent">${jStars}</strong>
-          <span class="dash-metric-sub">J 累计星星</span>
+          <span class="dash-metric-sub">累计星星</span>
         </a>
         <a class="dash-kpi-card" href="/weather/" title="未销案雨天按权重统计：小雨 1、中雨 2、大雨 3">
           <span class="dash-metric-lbl">雨滴</span>
           <strong class="dash-metric-val${rainDrops > 0 ? ' is-warn' : ''}">${rainDrops}</strong>
-          <span class="dash-metric-sub">未销案（小1/中2/大3）</span>
+          <span class="dash-metric-sub">雨还在下</span>
         </a>
       </div>`;
   }

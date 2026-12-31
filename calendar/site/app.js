@@ -1,15 +1,15 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=41';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=41';
-import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/shared/family-enums.js?v=41';
+} from '/shared/suite-bootstrap.js?v=42';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=42';
+import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/shared/family-enums.js?v=42';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=41';
+} from '/shared/family-ui.js?v=42';
 import {
   buildMonthCells, buildWeekDays, cleanIsoDate, collectEventsByDate, milestoneLabelForYear,
   parseIsoLocal, renderCalendarGrid, renderWeekView, renderYearView, shiftIsoDays, shiftMonth,
-} from './grid.js?v=41';
+} from './grid.js?v=42';
 
 const DATES_PATH = 'calendar/dates.json';
 const KIND_LABELS = Object.freeze({

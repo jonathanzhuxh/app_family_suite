@@ -173,23 +173,36 @@
     gap: 10px;
   }
   .home-page .fam-compact-card {
-    min-height: 58px;
-    padding: 12px 14px;
+    min-height: 78px;
+    padding: 12px;
     align-items: flex-start;
-    justify-content: center;
+    justify-content: flex-start;
     text-align: left;
   }
   .home-page .fam-card-head {
     flex-direction: row;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 0;
+    gap: 8px;
+    margin-bottom: 6px;
   }
+  .home-page .fam-card-icon {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+  }
+  .home-page .fam-card-icon svg { width: 16px; height: 16px; }
   .home-page .fam-compact-card .proj-title {
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 1.3;
   }
-  .home-page .fam-compact-card .proj-desc { display: none; }
+  .home-page .fam-compact-card .proj-desc {
+    display: -webkit-box;
+    font-size: 12px;
+    line-height: 1.4;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 
   .dash-collapse-only { display: inline-flex; align-items: center; }
   .dash-shell.is-collapsed .dash-body { display: none; }
