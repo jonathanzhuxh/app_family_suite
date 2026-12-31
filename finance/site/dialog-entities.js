@@ -1,6 +1,6 @@
 // Account & Budget modal dialogs (minor units, currency lock, explicit FX rate
 // prompt for new currencies, backdated 23:59 calibration, safe default->month override).
-import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=39';
+import { closeDialog, el, openDialog } from '/shared/family-ui.js?v=40';
 import {
   formatMajorInput,
   ledgerShardPath,
@@ -10,7 +10,7 @@ import {
   stepForCurrency,
   toMinor,
   todayIsoDate,
-} from './finance-model.js?v=39';
+} from './finance-model.js?v=40';
 import {
   getAccountBalances,
   getAccountMap,
@@ -25,7 +25,7 @@ import {
   toast,
   triggerRenderAll,
   updateFinanceConfig,
-} from './state-sync.js?v=39';
+} from './state-sync.js?v=40';
 
 let accountSaving = false;
 

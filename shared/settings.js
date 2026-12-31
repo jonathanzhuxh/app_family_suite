@@ -1,18 +1,18 @@
 import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, random, removeMemberPasskey, unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=39';
-import { accessPath } from './routes.js?v=39';
-import { clearSession, readSession } from './session.js?v=39';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=39';
+} from './vault.js?v=40';
+import { accessPath } from './routes.js?v=40';
+import { clearSession, readSession } from './session.js?v=40';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=40';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=39';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=39';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats } from './family-db.js?v=39';
-import { exportFamilySqlite } from './family-export.js?v=39';
-import { exportFamilyMarkdown } from './family-export-md.js?v=39';
+} from './write-token.js?v=40';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=40';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats } from './family-db.js?v=40';
+import { exportFamilySqlite } from './family-export.js?v=40';
+import { exportFamilyMarkdown } from './family-export-md.js?v=40';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');

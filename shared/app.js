@@ -1,12 +1,12 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=39';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=39';
-import { clearSession, readSession } from './session.js?v=39';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=39';
-import { escapeHtml } from './family-ui.js?v=39';
-import { FamilyGitHubStore } from './family-db.js?v=39';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=39';
-import { createHomeDashboard } from './home-dashboard.js?v=39';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=39';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=40';
+import { accessPath, FAMILY_APPS, FAMILY_MODULES, safeRoute } from './routes.js?v=40';
+import { clearSession, readSession } from './session.js?v=40';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=40';
+import { escapeHtml } from './family-ui.js?v=40';
+import { FamilyGitHubStore } from './family-db.js?v=40';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=40';
+import { createHomeDashboard } from './home-dashboard.js?v=40';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=40';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -70,14 +70,6 @@ function renderModules() {
     </section>`;
 }
 
-function renderSystemCards() {
-  const grid = el('system-grid');
-  if (!grid || !session) return;
-  const child = isChildMember(session.member);
-  const cards = child ? FAMILY_SYSTEM_CARDS.filter((c) => c.childAllowed) : FAMILY_SYSTEM_CARDS;
-  grid.innerHTML = cards.map((c) => renderCard(c)).join('');
-}
-
 function render() {
   const unlocked = Boolean(session);
   el('space-loading').hidden = unlocked;
@@ -91,7 +83,6 @@ function render() {
       el('member-badge').textContent = `当前成员：${displayName}`;
     }
     renderModules();
-    renderSystemCards();
   }
 }
 
