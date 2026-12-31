@@ -1,6 +1,6 @@
-import { parseJsonl, sortEvents } from './family-db.js?v=40';
-import { daysUntil, escapeHtml, nowTimeHm } from './family-ui.js?v=40';
-import { replayEventsByEntity } from './suite-bootstrap.js?v=40';
+import { parseJsonl, sortEvents } from './family-db.js?v=41';
+import { daysUntil, escapeHtml, nowTimeHm } from './family-ui.js?v=41';
+import { replayEventsByEntity } from './suite-bootstrap.js?v=41';
 
 const DASH_COLLAPSED_KEY = 'jz-family-dash-collapsed';
 

@@ -61,6 +61,65 @@ export function createToastController(elementId = 'toast') {
   };
 }
 
+const dialogStack = [];
+let dialogAutoSeq = 0;
+let popstateBound = false;
+let ignoreBackPopstate = false;
+let ignoreBackTimer = null;
+
+function getDialogToken(dialog) {
+  if (dialog.id) return dialog.id;
+  if (!dialog.dataset.famDialogToken) {
+    dialogAutoSeq += 1;
+    dialog.dataset.famDialogToken = `fam-dialog-${dialogAutoSeq}`;
+  }
+  return dialog.dataset.famDialogToken;
+}
+
+function isDialogOpen(dialog) {
+  return Boolean(dialog?.open || dialog?.hasAttribute?.('open'));
+}
+
+function handleDialogClosed(dialog) {
+  if (!dialog || isDialogOpen(dialog)) return;
+  const idx = dialogStack.findIndex((entry) => entry.dialog === dialog);
+  if (idx < 0) return;
+  const [entry] = dialogStack.splice(idx, 1);
+  if (entry.closedByPopstate) return;
+  if (
+    typeof history !== 'undefined'
+    && history.state?.__famDialog === entry.token
+    && typeof history.back === 'function'
+  ) {
+    ignoreBackPopstate = true;
+    clearTimeout(ignoreBackTimer);
+    ignoreBackTimer = setTimeout(() => { ignoreBackPopstate = false; }, 250);
+    history.back();
+  }
+}
+
+function ensurePopstateListener() {
+  if (popstateBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  popstateBound = true;
+  window.addEventListener('popstate', () => {
+    if (ignoreBackPopstate) {
+      ignoreBackPopstate = false;
+      clearTimeout(ignoreBackTimer);
+      return;
+    }
+    while (dialogStack.length) {
+      const top = dialogStack[dialogStack.length - 1];
+      if (!isDialogOpen(top.dialog)) {
+        dialogStack.pop();
+        continue;
+      }
+      top.closedByPopstate = true;
+      closeDialog(top.dialog);
+      break;
+    }
+  });
+}
+
 export function openDialog(dialog) {
   if (!dialog) return;
   if (!dialog.dataset.backdropBound) {
@@ -74,10 +133,24 @@ export function openDialog(dialog) {
     });
     dialog.dataset.backdropBound = '1';
   }
+  if (!dialog.dataset.closeBound) {
+    dialog.addEventListener('close', () => handleDialogClosed(dialog));
+    dialog.dataset.closeBound = '1';
+  }
+  const alreadyTracked = isDialogOpen(dialog) || dialogStack.some((entry) => entry.dialog === dialog);
   if (typeof dialog.showModal === 'function') {
     if (!dialog.open) dialog.showModal();
   } else {
     dialog.setAttribute('open', '');
+  }
+  if (!alreadyTracked) {
+    ensurePopstateListener();
+    const token = getDialogToken(dialog);
+    dialogStack.push({ dialog, token, closedByPopstate: false });
+    if (typeof history !== 'undefined' && typeof history.pushState === 'function') {
+      const baseState = history.state && typeof history.state === 'object' ? history.state : {};
+      history.pushState({ ...baseState, __famDialog: token }, '');
+    }
   }
 }
 
@@ -86,8 +159,9 @@ export function closeDialog(dialog) {
   if (typeof dialog.close === 'function' && dialog.open) {
     dialog.close();
   } else {
-    dialog.removeAttribute('open');
+    dialog.removeAttribute?.('open');
   }
+  handleDialogClosed(dialog);
 }
 
 export async function copyText(text) {

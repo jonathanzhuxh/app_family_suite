@@ -1,9 +1,9 @@
 /**
  * Shared domain CRUD/sync, local event replay, and encrypted vault domain helpers.
  */
-import { nowTimeHm } from './family-ui.js?v=40';
-import { readCachedDomainEvents, replayEventsByEntity } from './suite-bootstrap.js?v=40';
-import { decryptVaultField, encryptVaultField, isEncryptedField } from './vault-crypto.js?v=40';
+import { nowTimeHm } from './family-ui.js?v=41';
+import { readCachedDomainEvents, replayEventsByEntity } from './suite-bootstrap.js?v=41';
+import { decryptVaultField, encryptVaultField, isEncryptedField } from './vault-crypto.js?v=41';
 
 const META_KEYS = new Set(['id', 'entity', 'updated_at', 'updated_by', '_source', '_line']);
 
@@ -57,10 +57,20 @@ export function createDomainController({
     }
     setSyncStatus('syncing', '同步中…');
     try {
+      let flushed = 0;
+      if (typeof store.flushOutbox === 'function') {
+        const flushRes = await store.flushOutbox();
+        flushed = flushRes?.flushed || 0;
+        if (flushRes?.error) throw flushRes.error;
+      }
       const evs = await store.loadDomainShards(dirPrefix);
       await onSyncSuccess(evs);
       setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
-      if (!silent) toast(`${label}已同步`);
+      if (flushed > 0) {
+        toast(`${label}已同步（含 ${flushed} 条离线记录）`);
+      } else if (!silent) {
+        toast(`${label}已同步`);
+      }
       return true;
     } catch (err) {
       setSyncStatus('error', '同步失败');
@@ -81,10 +91,15 @@ export function createDomainController({
     setFormBusy(busyTarget, true);
     ctx.setSyncStatus('syncing', '保存中…');
     try {
-      await ctx.store.upsertShardEvents(`${dirPrefix}/${shardPrefix}.${ctx.member}.jsonl`, events, message);
+      const res = await ctx.store.upsertShardEvents(`${dirPrefix}/${shardPrefix}.${ctx.member}.jsonl`, events, message);
       await onOk();
-      ctx.setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
-      if (okToast) toast(okToast);
+      if (res?.queued) {
+        ctx.setSyncStatus('idle', `待同步 ${res.pendingCount} 条`);
+        toast('离线已暂存本地，联网后自动同步');
+      } else {
+        ctx.setSyncStatus('ok', `已保存 ${nowTimeHm()}`);
+        if (okToast) toast(okToast);
+      }
       return true;
     } catch (err) {
       ctx.setSyncStatus('error', '保存失败');

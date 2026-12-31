@@ -3,16 +3,18 @@
  * Handles session verification, role guard, FamilyGitHubStore initialization,
  * header rendering, SW registration, pre-auth flash concealment, and lock/pagehide cleanup.
  */
-import { clearSession, readSession } from './session.js?v=40';
-import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=40';
-import { accessPath } from './routes.js?v=40';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=40';
-import { FamilyGitHubStore, parseJsonl, sortEvents } from './family-db.js?v=40';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=40';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=40';
-import { createToastController, renderSuiteShellHeader, updateShellSyncButton } from './family-ui.js?v=40';
+import { clearSession, readSession } from './session.js?v=41';
+import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=41';
+import { accessPath } from './routes.js?v=41';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=41';
+import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=41';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=41';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=41';
+import { createToastController, nowTimeHm, renderSuiteShellHeader, updateShellSyncButton } from './family-ui.js?v=41';
 
 export { createToastController };
+
+let activeOnlineHandler = null;
 
 export function displayMemberName(code, contents = null) {
   if (code === 'family') return '全家';
@@ -158,11 +160,16 @@ export async function bootstrapSuiteModule({
   }
 
   const store = new FamilyGitHubStore(writeToken, session.member);
+  const hasToken = Boolean(writeToken);
   const displayName = memberDisplayName(session.contents, session.member);
   let locked = false;
 
   const lock = () => {
     locked = true;
+    if (activeOnlineHandler) {
+      window.removeEventListener('online', activeOnlineHandler);
+      activeOnlineHandler = null;
+    }
     try { onBeforeHide?.(); } catch {}
     clearSession();
     session?.rawKey.fill(0);
@@ -224,6 +231,37 @@ export async function bootstrapSuiteModule({
   const mainEl = document.getElementById('suite-main');
   if (mainEl) mainEl.hidden = false;
 
+  if (hasToken) {
+    const outboxToast = createToastController('toast');
+    const trySilentOutboxFlush = async () => {
+      if (!hasToken || locked) return;
+      try {
+        const count = await getOutboxCount();
+        if (!count || locked) return;
+        setSuiteSyncStatus('syncing', `正在同步 ${count} 条离线记录…`);
+        const res = await store.flushOutbox();
+        if (locked) return;
+        if (res?.flushed > 0 && !res?.pending) {
+          setSuiteSyncStatus('ok', `已同步 ${nowTimeHm()}`);
+          outboxToast(`已自动同步 ${res.flushed} 条离线记录`);
+        } else if (res?.offline) {
+          setSuiteSyncStatus('idle', `待同步 ${res.pending} 条`);
+        } else if (res?.error) {
+          setSuiteSyncStatus('error', '离线同步失败');
+        } else if (res?.flushed > 0) {
+          setSuiteSyncStatus('idle', `待同步 ${res.pending} 条`);
+          outboxToast(`已自动同步 ${res.flushed} 条，剩余 ${res.pending} 条待同步`);
+        }
+      } catch {
+        // Silent background flush should never throw unhandled rejections.
+      }
+    };
+    if (activeOnlineHandler) window.removeEventListener('online', activeOnlineHandler);
+    activeOnlineHandler = () => { trySilentOutboxFlush(); };
+    window.addEventListener('online', activeOnlineHandler);
+    trySilentOutboxFlush();
+  }
+
   return {
     member: session.member,
     role: child ? 'child' : 'parent',
@@ -231,7 +269,7 @@ export async function bootstrapSuiteModule({
     displayName,
     contents: session.contents,
     store,
-    hasToken: Boolean(writeToken),
+    hasToken,
     vaultFieldKey,
     lock,
     setSyncStatus: setSuiteSyncStatus,

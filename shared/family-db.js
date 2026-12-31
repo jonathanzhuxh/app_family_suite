@@ -1,8 +1,8 @@
 /**
  * Shared Family SQLite (sql.js WASM) + Conflict-Free GitHub Sync Engine.
  */
-import { FAMILY_OWNER, FAMILY_REPO, toBase64Utf8 } from './write-token.js?v=40';
-import { FINANCE_SCHEMA_SQL } from './family-schema.js?v=40';
+import { FAMILY_OWNER, FAMILY_REPO, toBase64Utf8 } from './write-token.js?v=41';
+import { FINANCE_SCHEMA_SQL } from './family-schema.js?v=41';
 
 export const CACHE_DB_NAME = 'jz-family-meta-cache-v2';
 export const DEFAULT_TS = '2026-12-14T13:15:00.000Z';
@@ -24,6 +24,7 @@ let sqlJsPromise = null;
 let cacheDbPromise = null;
 let cacheDbInstance = null;
 let legacyCleaned = false;
+let outboxFlushPromise = null;
 
 function fromBase64Utf8(b64) {
   const bin = atob(String(b64 || '').replace(/\s+/g, ''));
@@ -39,11 +40,12 @@ function openCacheDb() {
     try { indexedDB.deleteDatabase(LEGACY_CACHE_DB_NAME); } catch {}
   }
   cacheDbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(CACHE_DB_NAME, 1);
+    const req = indexedDB.open(CACHE_DB_NAME, 2);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', { keyPath: 'path' });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+      if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', { keyPath: 'qid', autoIncrement: true });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -86,6 +88,30 @@ const idbDeletePaths = (paths) => (paths.length
   ? idbReq('files', 'readwrite', (tx) => { const s = tx.objectStore('files'); paths.forEach((p) => s.delete(p)); }, false)
   : Promise.resolve(false));
 const idbGetByPrefix = (prefix) => idbReq('files', 'readonly', (tx) => tx.objectStore('files').getAll(IDBKeyRange.bound(prefix, `${prefix}\uffff`)), []);
+const idbGetAllOutbox = () => idbReq('outbox', 'readonly', (tx) => tx.objectStore('outbox').getAll(), []);
+const idbAddOutbox = (entry) => idbReq('outbox', 'readwrite', (tx) => tx.objectStore('outbox').add(entry), null);
+const idbDeleteOutbox = (qid) => idbReq('outbox', 'readwrite', (tx) => { tx.objectStore('outbox').delete(qid); }, false);
+
+export async function getOutboxCount() {
+  return idbReq('outbox', 'readonly', (tx) => tx.objectStore('outbox').count(), 0);
+}
+
+export function isNetworkError(err) {
+  if (typeof err?.status === 'number' && err.status >= 400 && err.status < 500) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  if (!err) return false;
+  if (err instanceof TypeError) return true;
+  if (err.name === 'AbortError' || err.name === 'TimeoutError') return true;
+  if (typeof err.status === 'number' && err.status >= 500) return true;
+  return false;
+}
+
+function cleanOutboxEvent(ev) {
+  const copy = { ...(ev || {}) };
+  delete copy._source;
+  delete copy._line;
+  return JSON.parse(JSON.stringify(copy));
+}
 
 export async function getCacheStats() {
   const records = await idbReq('files', 'readonly', (tx) => tx.objectStore('files').getAll(), []);
@@ -197,7 +223,11 @@ export class FamilyGitHubStore {
   async listDir(dirPath) {
     const res = await fetch(`${API_BASE}/${dirPath}?ref=main&_=${Date.now()}`, { headers: this.headers(), cache: 'no-store', credentials: 'omit' });
     if (res.status === 404) return [];
-    if (!res.ok) throw new Error(`读取目录 ${dirPath} 失败（HTTP ${res.status}）`);
+    if (!res.ok) {
+      const err = new Error(`读取目录 ${dirPath} 失败（HTTP ${res.status}）`);
+      err.status = res.status;
+      throw err;
+    }
     const data = await res.json();
     return Array.isArray(data) ? data : [];
   }
@@ -207,7 +237,11 @@ export class FamilyGitHubStore {
     if (knownSha && cached && cached.sha === knownSha) return { path: filePath, sha: cached.sha, text: cached.text, fromCache: true };
     const res = await fetch(`${API_BASE}/${filePath}?ref=main&_=${Date.now()}`, { headers: this.headers(), cache: 'no-store', credentials: 'omit' });
     if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`读取文件失败（HTTP ${res.status}）`);
+    if (!res.ok) {
+      const err = new Error(`读取文件失败（HTTP ${res.status}）`);
+      err.status = res.status;
+      throw err;
+    }
     const data = await res.json();
     const text = fromBase64Utf8(data.content || '');
     await idbPut('files', { path: filePath, sha: data.sha, text, updatedAt: Date.now() });
@@ -236,10 +270,12 @@ export class FamilyGitHubStore {
       credentials: 'omit',
       body: JSON.stringify({ message, content: toBase64Utf8(text), branch: 'main', ...(sha ? { sha } : {}) }),
     });
-    if (res.status === 409 || res.status === 422) { const err = new Error('CONFLICT'); err.code = 'CONFLICT'; throw err; }
+    if (res.status === 409 || res.status === 422) { const err = new Error('CONFLICT'); err.code = 'CONFLICT'; err.status = res.status; throw err; }
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
-      throw new Error(`同步写入失败（HTTP ${res.status}）${detail ? `: ${detail.slice(0, 100)}` : ''}`);
+      const err = new Error(`同步写入失败（HTTP ${res.status}）${detail ? `: ${detail.slice(0, 100)}` : ''}`);
+      err.status = res.status;
+      throw err;
     }
     const data = await res.json();
     const nextSha = data.content?.sha || null;
@@ -270,17 +306,20 @@ export class FamilyGitHubStore {
     if (res.status === 409 || res.status === 422) {
       const err = new Error('CONFLICT');
       err.code = 'CONFLICT';
+      err.status = res.status;
       throw err;
     }
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
-      throw new Error(`删除文件失败（HTTP ${res.status}）${detail ? `: ${detail.slice(0, 100)}` : ''}`);
+      const err = new Error(`删除文件失败（HTTP ${res.status}）${detail ? `: ${detail.slice(0, 100)}` : ''}`);
+      err.status = res.status;
+      throw err;
     }
     await idbDeletePaths([filePath]);
     return { deleted: true };
   }
 
-  async upsertShardEvents(filePath, newEvents, commitMessage, keyFn) {
+  async upsertShardEventsRaw(filePath, newEvents, commitMessage, keyFn) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const remote = await this.readFile(filePath);
       const merged = compactUserShard(remote ? parseJsonl(remote.text, filePath) : [], newEvents, keyFn);
@@ -288,6 +327,85 @@ export class FamilyGitHubStore {
       catch (err) { if (err.code !== 'CONFLICT' || attempt >= 2) throw err; }
     }
     throw new Error('同步写入发生多次冲突，请刷新后重试。');
+  }
+
+  async queueShardEvents(filePath, newEvents, commitMessage, keyFn) {
+    const cached = await idbGet('files', filePath);
+    const existing = cached?.text ? parseJsonl(cached.text, filePath) : [];
+    const cleanedEvents = (newEvents || []).map(cleanOutboxEvent);
+    const merged = compactUserShard(existing, cleanedEvents, keyFn);
+    await idbPut('files', {
+      path: filePath,
+      sha: cached?.sha || null,
+      text: serializeJsonl(merged),
+      updatedAt: Date.now(),
+    });
+    await idbAddOutbox({
+      filePath,
+      events: cleanedEvents,
+      commitMessage,
+      createdAt: Date.now(),
+    });
+    const pendingCount = await getOutboxCount();
+    return { queued: true, pendingCount };
+  }
+
+  async upsertShardEvents(filePath, newEvents, commitMessage, keyFnOrOpts = undefined, maybeOpts = {}) {
+    let keyFn;
+    let opts;
+    if (typeof keyFnOrOpts === 'function') {
+      keyFn = keyFnOrOpts;
+      opts = maybeOpts || {};
+    } else {
+      keyFn = undefined;
+      opts = keyFnOrOpts || {};
+    }
+    const { allowQueue = true } = opts;
+    try {
+      return await this.upsertShardEventsRaw(filePath, newEvents, commitMessage, keyFn);
+    } catch (err) {
+      if (allowQueue && isNetworkError(err)) {
+        return await this.queueShardEvents(filePath, newEvents, commitMessage, keyFn);
+      }
+      throw err;
+    }
+  }
+
+  async flushOutbox() {
+    if (outboxFlushPromise) return outboxFlushPromise;
+    outboxFlushPromise = (async () => {
+      const items = (await idbGetAllOutbox()).sort((a, b) => (a.qid || 0) - (b.qid || 0));
+      let flushed = 0;
+      if (!items.length) return { flushed: 0, pending: 0 };
+      if (!this.pat) {
+        return { flushed: 0, pending: items.length, error: new Error('缺少同步令牌') };
+      }
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        try {
+          await this.upsertShardEventsRaw(
+            item.filePath,
+            item.events || [],
+            item.commitMessage || 'chore(sync): flush outbox',
+          );
+          await idbDeleteOutbox(item.qid);
+          flushed += 1;
+        } catch (err) {
+          const pending = await getOutboxCount();
+          if (isNetworkError(err)) {
+            return { flushed, pending, offline: true };
+          }
+          return { flushed, pending, error: err };
+        }
+      }
+      const pending = await getOutboxCount();
+      return { flushed, pending };
+    })();
+    try {
+      return await outboxFlushPromise;
+    } finally {
+      outboxFlushPromise = null;
+    }
   }
 
   async updateJson(filePath, updaterFn, commitMessage) {
@@ -306,11 +424,41 @@ export class FamilyGitHubStore {
     const jsonlEntries = (await this.listDir(dirPath)).filter((e) => e.type === 'file' && e.name.endsWith('.jsonl'));
     const livePaths = new Set(jsonlEntries.map((e) => e.path));
     const prefix = dirPath.endsWith('/') ? dirPath : `${dirPath}/`;
-    const stalePaths = (await idbGetByPrefix(prefix)).filter((x) => x.path.endsWith('.jsonl') && !livePaths.has(x.path)).map((x) => x.path);
+    const pendingItems = (await idbGetAllOutbox())
+      .filter((item) => typeof item?.filePath === 'string' && item.filePath.startsWith(prefix))
+      .sort((a, b) => (a.qid || 0) - (b.qid || 0));
+    const pendingPaths = new Set(pendingItems.map((item) => item.filePath));
+    const stalePaths = (await idbGetByPrefix(prefix))
+      .filter((x) => x.path.endsWith('.jsonl') && !livePaths.has(x.path) && !pendingPaths.has(x.path))
+      .map((x) => x.path);
     if (stalePaths.length) await idbDeletePaths(stalePaths);
     const loaded = await Promise.all(jsonlEntries.map((e) => this.readFile(e.path, { knownSha: e.sha })));
     const events = [];
-    for (const file of loaded) if (file) events.push(...parseJsonl(file.text, file.path));
+    const loadedByPath = new Map();
+    for (const file of loaded) {
+      if (!file) continue;
+      loadedByPath.set(file.path, file);
+      events.push(...parseJsonl(file.text, file.path));
+    }
+    if (pendingItems.length) {
+      const pendingByPath = new Map();
+      let seq = 0;
+      for (const item of pendingItems) {
+        const list = pendingByPath.get(item.filePath) || [];
+        for (const ev of (item.events || [])) {
+          seq += 1;
+          events.push({ ...ev, _source: item.filePath, _line: 1e9 + seq });
+          list.push(ev);
+        }
+        pendingByPath.set(item.filePath, list);
+      }
+      for (const [filePath, list] of pendingByPath.entries()) {
+        const file = loadedByPath.get(filePath);
+        const base = file ? parseJsonl(file.text, filePath) : [];
+        const merged = compactUserShard(base, list);
+        await idbPut('files', { path: filePath, sha: file?.sha || null, text: serializeJsonl(merged), updatedAt: Date.now() });
+      }
+    }
     return sortEvents(events);
   }
 }
