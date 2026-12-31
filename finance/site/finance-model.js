@@ -10,8 +10,8 @@ import {
   fromMinor,
   minorScaleFor,
   toMinor,
-} from '/shared/family-enums.js?v=35';
-import { nowTimeHm, todayIso } from '/shared/family-ui.js?v=35';
+} from '/shared/family-enums.js?v=38';
+import { nowTimeHm, todayIso } from '/shared/family-ui.js?v=38';
 
 export {
   ACCOUNT_TYPE_SHORT,

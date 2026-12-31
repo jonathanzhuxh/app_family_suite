@@ -8,14 +8,14 @@
   function extractTitle(rawHtml) {
     try {
       var doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
-      return (doc && doc.title ? doc.title : '').trim() || '材料预览';
+      return (doc && doc.title ? doc.title : '').trim() || '看板预览';
     } catch (_) {
-      return '材料预览';
+      return '看板预览';
     }
   }
 
   function showError(msg) {
-    statusEl.textContent = String(msg || '加载材料失败');
+    statusEl.textContent = String(msg || '加载看板失败');
     statusEl.className = 'doc-viewer-status is-error';
     statusEl.hidden = false;
     frameEl.hidden = true;
@@ -45,6 +45,6 @@
   if (window.opener) {
     window.opener.postMessage({ type: 'doc-ready' }, window.location.origin);
   } else {
-    showError('请从 Family Tasks 页面点击「查看材料」打开此页。');
+    showError('请从 Family Suite 的 Boards 或 Tasks 页面点击预览打开此页。');
   }
 })();

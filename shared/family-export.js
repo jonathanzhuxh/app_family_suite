@@ -5,9 +5,9 @@
 import {
   assembleFinanceConfig, DEFAULT_TS, insertFinanceIntoDb, loadCachedFinanceDocs,
   loadSqlJs, parseJsonlCacheFiles, queryRows, replayFinanceTransactions, runBatch, sortEvents,
-} from './family-db.js?v=35';
-import { SCHEMA_DDL } from './family-schema.js?v=35';
-import { decryptVaultField, maskSensitiveIdentifier } from './vault-crypto.js?v=35';
+} from './family-db.js?v=38';
+import { SCHEMA_DDL } from './family-schema.js?v=38';
+import { decryptVaultField, maskSensitiveIdentifier } from './vault-crypto.js?v=38';
 
 export const EXPORT_DOMAIN_ORDER = Object.freeze(['vault', 'finance', 'storage', 'weather', 'tasks', 'wishlist', 'journal', 'health']);
 export const EXPORT_DOMAIN_LABELS = Object.freeze({
@@ -151,7 +151,17 @@ function insertHealthIntoDb(db, events) {
 
 const SIMPLE_DOMAIN_SPECS = {
   journal: ['journal', 'journal_entries', 'INSERT OR REPLACE INTO journal_entries (id, member, record_date, title, content, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'family', r.record_date || '', r.title || '', r.content || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
-  tasks: ['task', 'family_tasks', 'INSERT OR REPLACE INTO family_tasks (id, title, category, target_date, status, completed_date, doc_path, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.title || '', r.category || 'household', r.target_date || '', r.status || 'todo', r.completed_date || '', r.doc_path || '', r.note || '', r.updated_at, r.updated_by || 'Z']],
+  tasks: ['task', 'family_tasks', 'INSERT OR REPLACE INTO family_tasks (id, title, category, target_date, status, completed_date, doc_path, doc_paths, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => {
+    const rawList = Array.isArray(r.doc_paths) ? r.doc_paths : [];
+    const seen = new Set();
+    const list = [];
+    for (const item of [...rawList, r.doc_path]) {
+      const s = String(item || '').trim().replace(/^(?:tasks\/docs\/|boards\/)/, '');
+      if (s && !seen.has(s)) { seen.add(s); list.push(s); }
+    }
+    const primary = String(r.doc_path || '').trim().replace(/^(?:tasks\/docs\/|boards\/)/, '') || list[0] || '';
+    return [r.id, r.title || '', r.category || 'household', r.target_date || '', r.status || 'todo', r.completed_date || '', primary, JSON.stringify(list), r.note || '', r.updated_at, r.updated_by || 'Z'];
+  }],
   weather: ['weather', 'weather_events', 'INSERT OR REPLACE INTO weather_events (id, member, kind, points, title, note, record_date, resolved, resolve_note, resolved_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'J', r.kind || 'sunny', Math.trunc(Number(r.points ?? 1)), r.title || '', r.note || '', r.record_date || '', r.resolved ? 1 : 0, r.resolve_note || '', r.resolved_date || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
   wishlist: ['wish', 'wishlist_items', 'INSERT OR REPLACE INTO wishlist_items (id, member, category, title, location_url, status, note, completed_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'family', r.category || 'eat', r.title || '', r.location_url || '', r.status || 'open', r.note || '', r.completed_date || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
 };

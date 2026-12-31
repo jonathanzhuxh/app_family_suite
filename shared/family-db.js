@@ -1,8 +1,8 @@
 /**
  * Shared Family SQLite (sql.js WASM) + Conflict-Free GitHub Sync Engine.
  */
-import { FAMILY_OWNER, FAMILY_REPO, toBase64Utf8 } from './write-token.js?v=35';
-import { FINANCE_SCHEMA_SQL } from './family-schema.js?v=35';
+import { FAMILY_OWNER, FAMILY_REPO, toBase64Utf8 } from './write-token.js?v=38';
+import { FINANCE_SCHEMA_SQL } from './family-schema.js?v=38';
 
 export const CACHE_DB_NAME = 'jz-family-meta-cache-v2';
 export const DEFAULT_TS = '2026-12-14T13:15:00.000Z';
@@ -245,6 +245,39 @@ export class FamilyGitHubStore {
     const nextSha = data.content?.sha || null;
     if (nextSha) await idbPut('files', { path: filePath, sha: nextSha, text, updatedAt: Date.now() });
     return { sha: nextSha };
+  }
+
+  async deleteFile(filePath, message, sha = null) {
+    let targetSha = sha;
+    if (!targetSha) {
+      const remote = await this.readFile(filePath);
+      if (!remote) {
+        await idbDeletePaths([filePath]);
+        return { deleted: true };
+      }
+      targetSha = remote.sha;
+    }
+    const res = await fetch(`${API_BASE}/${filePath}`, {
+      method: 'DELETE',
+      headers: this.headers({ 'Content-Type': 'application/json' }),
+      credentials: 'omit',
+      body: JSON.stringify({ message, sha: targetSha, branch: 'main' }),
+    });
+    if (res.status === 404) {
+      await idbDeletePaths([filePath]);
+      return { deleted: true };
+    }
+    if (res.status === 409 || res.status === 422) {
+      const err = new Error('CONFLICT');
+      err.code = 'CONFLICT';
+      throw err;
+    }
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      throw new Error(`删除文件失败（HTTP ${res.status}）${detail ? `: ${detail.slice(0, 100)}` : ''}`);
+    }
+    await idbDeletePaths([filePath]);
+    return { deleted: true };
   }
 
   async upsertShardEvents(filePath, newEvents, commitMessage, keyFn) {

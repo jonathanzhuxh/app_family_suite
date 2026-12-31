@@ -14,17 +14,18 @@
   <link rel="icon" type="image/svg+xml" href="./assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./assets/home.css?v=37">
-  <link rel="stylesheet" href="./shared/style.css?v=35">
-  <link rel="stylesheet" href="./shared/family-shell.css?v=35">
-  <script type="module" src="./shared/app.js?v=37"></script>
+  <link rel="stylesheet" href="./assets/home.css?v=38">
+  <link rel="stylesheet" href="./shared/style.css?v=38">
+  <link rel="stylesheet" href="./shared/family-shell.css?v=38">
+  <link rel="stylesheet" href="./assets/home-dashboard.css?v=38">
+  <script type="module" src="./shared/app.js?v=38"></script>
 </head>
-<body class="family-project family-theme">
-  <main class="outer">
+<body class="family-project family-theme home-page">
+  <main class="outer home-outer">
     <p id="space-loading" class="family-loading project-shell-loading" role="status">加载中</p>
     <noscript>请启用 JavaScript，再前往<a href="/login/">登录</a>。</noscript>
 
-    <header id="space-header" class="profile-header no-divider" hidden>
+    <header id="space-header" class="profile-header no-divider home-header" hidden>
       <div class="family-avatar" aria-hidden="true">
         <svg viewBox="0 0 192 192" fill="none">
           <path d="M44 96L96 52L148 96" stroke="#b45309" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
@@ -42,21 +43,20 @@
       </nav>
     </header>
 
-    <div id="dashboard" hidden>
-      <section class="section-group">
-        <div class="group-header">
-          <h2 class="group-label">全部功能</h2>
-        </div>
-        <div id="module-grid" class="grid family-card-grid"></div>
-      </section>
+    <div id="dashboard" class="home-workbench" hidden>
+      <aside id="home-dashboard" class="home-dashboard-col" aria-label="今日概览"></aside>
 
-      <section class="section-group">
-        <div class="group-header">
-          <h2 class="group-label">系统管理</h2>
-        </div>
-        <div id="system-grid" class="grid family-card-grid"></div>
-        <p id="pending-changes" class="muted vault-notice" hidden>有未上传的家庭档案更改。<a href="/settings/?tab=security">前往安全设置下载上传</a></p>
-      </section>
+      <div class="home-modules-col">
+        <div id="module-groups"></div>
+
+        <section class="section-group">
+          <div class="group-header">
+            <h2 class="group-label">系统管理</h2>
+          </div>
+          <div id="system-grid" class="grid family-card-grid home-grid-3"></div>
+          <p id="pending-changes" class="muted vault-notice" hidden>有未上传的家庭档案更改。<a href="/settings/?tab=security">前往安全设置下载上传</a></p>
+        </section>
+      </div>
     </div>
   </main>
 </body>

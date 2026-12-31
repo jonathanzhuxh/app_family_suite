@@ -285,6 +285,7 @@ CREATE TABLE IF NOT EXISTS family_tasks (
   status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'done')),
   completed_date TEXT NOT NULL DEFAULT '',
   doc_path TEXT NOT NULL DEFAULT '',
+  doc_paths TEXT NOT NULL DEFAULT '[]',
   note TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL,
   updated_by TEXT NOT NULL DEFAULT 'Z' CHECK (updated_by IN ('Z', 'S', 'J'))

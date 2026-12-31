@@ -14,10 +14,10 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=35">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=35">
-  <link rel="stylesheet" href="./site/tasks.css?v=36">
-  <script type="module" src="./site/app.js?v=36"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=38">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=38">
+  <link rel="stylesheet" href="./site/tasks.css?v=38">
+  <script type="module" src="./site/app.js?v=38"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -28,12 +28,12 @@
         <button class="fam-tab active" data-tab="todo" role="tab" aria-selected="true" type="button">待办任务</button>
         <button class="fam-tab" data-tab="done" role="tab" aria-selected="false" type="button">已完成</button>
         <button class="fam-tab" data-tab="settings" role="tab" aria-selected="false" type="button">标签设置</button>
+        <a class="fam-tab tasks-cal-link" href="/calendar/">查看日历 →</a>
       </div>
     </div>
   </nav>
   <main id="suite-main" class="fam-container" hidden>
     <div id="tasks-main-view">
-      <section id="tasks-calendar-section" class="fam-card tasks-calendar-section" aria-label="任务月历"></section>
       <section class="tasks-radar-section" aria-label="联动提醒">
         <div id="radar-list" class="fam-list"></div>
       </section>
@@ -80,9 +80,11 @@
           <input id="f-date" class="fam-input" type="date">
         </div>
         <div class="fam-field fam-field-full">
-          <label for="f-doc-path">关联材料文件名（选填）</label>
-          <input id="f-doc-path" class="fam-input" placeholder="例如 aircon_clean.html" maxlength="120" autocomplete="off">
-          <p class="fam-field-hint">将自包含单文件 HTML 放到家庭私有数据仓库 <code>tasks/docs/</code> 目录，此处填写文件名即可直接预览。</p>
+          <div class="boards-field-head">
+            <label>关联决策看板（可多选）</label>
+            <a class="boards-manage-link" href="/boards/">前往 Boards 管理 →</a>
+          </div>
+          <div id="f-boards-list" class="boards-checklist"></div>
         </div>
         <div class="fam-field fam-field-full">
           <label for="f-note">备注</label>

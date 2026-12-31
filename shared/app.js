@@ -1,9 +1,12 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=35';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=35';
-import { clearSession, readSession } from './session.js?v=35';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=35';
-import { escapeHtml } from './family-ui.js?v=35';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=37';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=38';
+import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=38';
+import { clearSession, readSession } from './session.js?v=38';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=38';
+import { escapeHtml } from './family-ui.js?v=38';
+import { FamilyGitHubStore } from './family-db.js?v=38';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=38';
+import { createHomeDashboard } from './home-dashboard.js?v=38';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=38';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -14,6 +17,7 @@ let session = null;
 let expiryTimer = null;
 let ready = false;
 let generation = 0;
+let dashboardCtrl = null;
 
 const CARD_ICONS = Object.freeze({
   finance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M16 14h2"/></svg>',
@@ -21,13 +25,22 @@ const CARD_ICONS = Object.freeze({
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
   wishlist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.65 5.36 5.91.86-4.28 4.17 1.01 5.89L12 16.5l-5.29 2.78 1.01-5.89L3.44 9.22l5.91-.86Z"/></svg>',
   tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="m9 14 2 2 4-4"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></svg>',
+  boards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
   journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>',
   health: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M8 11h2l1.5-2.5L13 13l1.5-2H16"/></svg>',
   vault: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>',
   contact: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16.5a3.5 3.5 0 0 1 7 0"/><path d="M2 8h2"/><path d="M2 12h2"/><path d="M2 16h2"/></svg>',
+  guide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
   feedback: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4"/><path d="M12 14h.01"/></svg>',
 });
+
+const MODULE_GROUPS = Object.freeze([
+  { key: 'daily', label: '日常高频' },
+  { key: 'growth', label: '成长与互动' },
+  { key: 'docs', label: '资料与决策' },
+]);
 
 function legacyRoute() {
   return safeRoute(location.hash.slice(1));
@@ -50,11 +63,23 @@ function renderCard(item) {
 }
 
 function renderModules() {
-  const grid = el('module-grid');
-  if (!grid || !session) return;
+  const container = el('module-groups');
+  if (!container || !session) return;
   const child = isChildMember(session.member);
-  const modules = child ? FAMILY_MODULES.filter((m) => m.childAllowed) : FAMILY_MODULES;
-  grid.innerHTML = modules.map((m) => renderCard(m)).join('');
+  const allowed = child ? FAMILY_MODULES.filter((m) => m.childAllowed) : FAMILY_MODULES;
+
+  container.innerHTML = MODULE_GROUPS.map((g) => {
+    const items = allowed.filter((m) => m.group === g.key);
+    if (!items.length) return '';
+    const gridCls = items.length === 3 ? 'home-grid-3' : 'home-grid-2x2';
+    return `
+      <section class="section-group">
+        <div class="group-header">
+          <h2 class="group-label">${escapeHtml(g.label)}</h2>
+        </div>
+        <div class="grid family-card-grid ${gridCls}">${items.map((m) => renderCard(m)).join('')}</div>
+      </section>`;
+  }).join('');
 }
 
 function renderSystemCards() {
@@ -83,6 +108,8 @@ function render() {
 }
 
 function conceal() {
+  dashboardCtrl?.destroy();
+  dashboardCtrl = null;
   stopSeasonalFx();
   clearTimeout(expiryTimer);
   generation += 1;
@@ -116,6 +143,28 @@ async function checkPublication() {
   } finally {
     checkingPublication = false;
   }
+}
+
+async function startDashboard(opened) {
+  let writeToken = '';
+  try {
+    const tokenKey = await deriveFamilyTokenKey(opened.rawKey);
+    const loaded = await loadFamilyWriteToken(tokenKey);
+    writeToken = loaded.token || '';
+  } catch {
+    writeToken = '';
+  }
+  if (!session) return;
+  const store = new FamilyGitHubStore(writeToken, opened.member);
+  dashboardCtrl?.destroy();
+  dashboardCtrl = createHomeDashboard({
+    container: el('home-dashboard'),
+    store,
+    hasToken: Boolean(writeToken),
+    isChild: isChildMember(opened.member),
+    contents: opened.contents,
+  });
+  await dashboardCtrl.load();
 }
 
 async function init() {
@@ -161,6 +210,7 @@ async function init() {
       expiryTimer = setTimeout(lock, remaining);
     }
     render();
+    startDashboard(opened);
     maybePlaySeasonalFx();
   } catch {
     saved.rawKey.fill(0);

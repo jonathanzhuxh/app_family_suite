@@ -1,0 +1,178 @@
+/* Guide module styles for Kid mode, Parent module directory, FAQ, and Changelog. */
+
+.guide-preview-bar { margin-bottom: 16px; }
+
+/* Kid-friendly view */
+.kid-hero-card {
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.kid-hero-title {
+  margin: 0;
+  font: 700 20px/1.3 var(--font-display);
+  color: var(--heading);
+}
+.kid-hero-sub {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--body);
+}
+
+.kid-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+@media (min-width: 768px) {
+  .kid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.kid-guide-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kid-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kid-card-head .fam-card-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  font-weight: 700;
+  font-size: 16px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+}
+.kid-card-title {
+  margin: 0 0 4px;
+  font: 700 17px/1.3 var(--font-display);
+  color: var(--heading);
+}
+.kid-card-summary { margin: 0; font-size: 15px; color: var(--body); line-height: 1.7; }
+.kid-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14.5px;
+  color: var(--body);
+}
+.kid-tip {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.kid-card-foot { margin-top: auto; }
+
+.kid-tips-card { padding: 18px 20px; }
+.kid-tips-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14.5px;
+  color: var(--body);
+}
+
+/* Parent module cards */
+.guide-mod-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  .guide-mod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.guide-mod-card {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.guide-mod-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.guide-mod-title {
+  margin: 0 0 6px;
+  font: 700 16px/1.3 var(--font-display);
+  color: var(--heading);
+}
+.guide-mod-summary { margin: 0; font-size: 13.5px; color: var(--body); line-height: 1.65; }
+.guide-mod-actions {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--body);
+}
+.guide-mod-tip {
+  margin: auto 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* FAQ & Changelog */
+.guide-faq-list,
+.guide-changelog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 820px;
+}
+.guide-faq-item { padding: 14px 18px; }
+.guide-faq-q {
+  font: 600 15px/1.45 var(--font-sans);
+  color: var(--heading);
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.guide-faq-a {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+  color: var(--body);
+  line-height: 1.7;
+}
+
+.guide-rel-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.guide-rel-head { display: flex; align-items: center; gap: 10px; }
+.guide-rel-title { margin: 0; font: 700 16px/1.35 var(--font-display); color: var(--heading); }
+.guide-rel-items {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--body);
+  line-height: 1.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-mod-card { transition: none !important; }
+}

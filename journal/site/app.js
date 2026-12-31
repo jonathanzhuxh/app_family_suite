@@ -1,10 +1,10 @@
 import {
   bootstrapSuiteModule, displayMemberName, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=35';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=35';
+} from '/shared/suite-bootstrap.js?v=38';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=38';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=35';
+} from '/shared/family-ui.js?v=38';
 
 const toast = createToastController('toast');
 const state = { ctx: null, entries: [], editingId: null, initialSyncPending: false };
@@ -64,11 +64,11 @@ function render() {
   });
 }
 
-function openModal(row = null) {
+function openModal(row = null, prefillDate = '') {
   if (row && !canEditEntry(row)) return;
   state.editingId = row?.id || null;
   el('dlg-title').textContent = row ? '编辑日志' : '写日志';
-  el('f-date').value = row?.record_date || todayIso();
+  el('f-date').value = row?.record_date || prefillDate || todayIso();
   el('f-title').value = row?.title || '';
   el('f-content').value = row?.content || '';
   el('del-btn').classList.toggle('hidden', !row);
@@ -113,6 +113,16 @@ async function init() {
   state.entries = replayEventsByEntity(cached, 'journal');
   state.initialSyncPending = cached.length === 0;
   render();
+
+  try {
+    const params = new URLSearchParams(location.search);
+    if (params.get('new') === '1') {
+      const preDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : '';
+      history.replaceState(null, '', location.pathname);
+      openModal(null, preDate);
+    }
+  } catch {}
+
   try {
     await domain.syncRemote(cached.length > 0);
   } finally {

@@ -1,24 +1,23 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=35';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=35';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=35';
+} from '/shared/suite-bootstrap.js?v=38';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=38';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=38';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=35';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=35';
-import { renderTaskCalendar, shiftMonth, taskCalendarDate } from './calendar.js?v=36';
+} from '/shared/family-ui.js?v=38';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=38';
+import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=38';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
 const TASKS_CONFIG_PATH = 'tasks/config.json';
-const TASK_DOCS_PREFIX = 'tasks/docs/';
 const cloneDefaultCategories = () => TASK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }));
-const NOW = new Date();
 
 const state = {
   ctx: null,
   tasks: [],
+  boards: [],
   categories: cloneDefaultCategories(),
   configSha: null,
   draftCategories: [],
@@ -28,10 +27,6 @@ const state = {
   healthMedical: [],
   tab: 'todo',
   editingId: null,
-  calYear: NOW.getFullYear(),
-  calMonth: NOW.getMonth(),
-  selectedDate: '',
-  calCollapsed: false,
 };
 
 function normalizeCategories(rawList) {
@@ -57,6 +52,30 @@ function applyConfigFile(file) {
   } catch {}
 }
 
+function applyBoardsFile(file) {
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(file.text || '{}');
+    if (Array.isArray(parsed?.items)) state.boards = parsed.items;
+  } catch {}
+}
+
+function getTaskDocPaths(task) {
+  const out = [];
+  const seen = new Set();
+  const rawList = Array.isArray(task?.doc_paths) ? task.doc_paths : [];
+  for (const item of [...rawList, task?.doc_path]) {
+    const clean = sanitizeBoardFilename(item, { allowEmpty: true });
+    if (clean && !seen.has(clean)) { seen.add(clean); out.push(clean); }
+  }
+  return out;
+}
+
+function boardTitleFor(filename) {
+  const hit = state.boards.find((b) => b.filename === filename);
+  return hit?.title || filename;
+}
+
 function categoryLabel(value) {
   return state.categories.find((c) => c.value === value)?.label || labelFor(TASK_CATEGORY_LABELS, value);
 }
@@ -73,19 +92,32 @@ function renderCategorySelect(preferred = '') {
   selectEl.value = target;
 }
 
-function sanitizeDocPath(raw, { allowEmpty = true, notify = true } = {}) {
-  let s = String(raw ?? '').trim();
-  if (!s) {
-    if (allowEmpty) return '';
-    if (notify) toast('关联材料文件名不能为空', true);
-    return null;
+function renderBoardsChecklist(selectedPaths = []) {
+  const root = el('f-boards-list');
+  if (!root) return;
+  const selectedSet = new Set(selectedPaths);
+  const items = [...state.boards];
+  for (const f of selectedPaths) {
+    if (!items.some((b) => b.filename === f)) {
+      items.push({ filename: f, title: f, tags: ['未在索引'] });
+    }
   }
-  if (s.startsWith(TASK_DOCS_PREFIX)) s = s.slice(TASK_DOCS_PREFIX.length).trim();
-  if (!s || s.includes('..') || s.includes('\\') || s.includes('/') || /[\u0000-\u001f\u007f]/.test(s)) {
-    if (notify) toast('文件名不合法：请仅填写文件名（不可包含 /、\\、.. 或控制字符）', true);
-    return null;
+  if (!items.length) {
+    root.innerHTML = '<div class="fam-muted">暂无看板，可点击右上角「前往 Boards 管理」上传或新建。</div>';
+    return;
   }
-  return s;
+  root.innerHTML = items.map((b) => {
+    const checked = selectedSet.has(b.filename);
+    const tags = (b.tags || []).slice(0, 2).join(' · ');
+    return `
+      <label class="board-check-row">
+        <input type="checkbox" value="${escapeHtml(b.filename)}"${checked ? ' checked' : ''}>
+        <span class="board-check-main">
+          <span class="board-check-title">${escapeHtml(b.title || b.filename)}</span>
+          <span class="board-check-meta">${escapeHtml(b.filename)}${tags ? ` · ${escapeHtml(tags)}` : ''}</span>
+        </span>
+      </label>`;
+  }).join('');
 }
 
 const taskDomain = createDomainController({
@@ -178,7 +210,7 @@ function buildLinkedReminders() {
 
 function render() {
   const isSettings = state.tab === 'settings';
-  document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => {
+  document.querySelectorAll('#task-tabs .fam-tab[data-tab]').forEach((b) => {
     const active = b.dataset.tab === state.tab;
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', String(active));
@@ -196,57 +228,9 @@ function render() {
   }
 
   const isTodo = state.tab === 'todo';
-  renderTaskCalendar(el('tasks-calendar-section'), {
-    tasks: state.tasks,
-    year: state.calYear,
-    month: state.calMonth,
-    selectedDate: state.selectedDate,
-    collapsed: state.calCollapsed,
-    onPrevMonth: () => {
-      const next = shiftMonth(state.calYear, state.calMonth, -1);
-      state.calYear = next.year;
-      state.calMonth = next.month;
-      const prefix = `${next.year}-${String(next.month + 1).padStart(2, '0')}-`;
-      if (state.selectedDate && !state.selectedDate.startsWith(prefix)) state.selectedDate = '';
-      render();
-    },
-    onNextMonth: () => {
-      const next = shiftMonth(state.calYear, state.calMonth, 1);
-      state.calYear = next.year;
-      state.calMonth = next.month;
-      const prefix = `${next.year}-${String(next.month + 1).padStart(2, '0')}-`;
-      if (state.selectedDate && !state.selectedDate.startsWith(prefix)) state.selectedDate = '';
-      render();
-    },
-    onToday: () => {
-      const now = new Date();
-      state.calYear = now.getFullYear();
-      state.calMonth = now.getMonth();
-      render();
-    },
-    onToggleCollapse: () => {
-      state.calCollapsed = !state.calCollapsed;
-      render();
-    },
-    onSelectDate: (iso) => {
-      state.selectedDate = state.selectedDate === iso ? '' : iso;
-      if (state.selectedDate) {
-        const [y, m] = state.selectedDate.split('-').map(Number);
-        state.calYear = y;
-        state.calMonth = m - 1;
-      }
-      render();
-    },
-    onClearDate: () => {
-      state.selectedDate = '';
-      render();
-    },
-    onCreateForDate: (iso) => openModal(null, iso),
-  });
-
   const radarSection = document.querySelector('.tasks-radar-section');
-  radarSection?.classList.toggle('hidden', !isTodo || Boolean(state.selectedDate));
-  if (isTodo && !state.selectedDate) {
+  radarSection?.classList.toggle('hidden', !isTodo);
+  if (isTodo) {
     const reminders = buildLinkedReminders();
     el('radar-list').innerHTML = reminders.length ? reminders.map((it) => `
       <div class="fam-row-card task-card-linked">
@@ -260,14 +244,16 @@ function render() {
 
   const list = state.tasks
     .filter((t) => (state.tab === 'done' ? t.status === 'done' : t.status !== 'done'))
-    .filter((t) => (!state.selectedDate || taskCalendarDate(t) === state.selectedDate))
     .sort((a, b) => (a.target_date || '9999-12-31').localeCompare(b.target_date || '9999-12-31'));
 
   const listEl = el('task-list');
   listEl.innerHTML = list.length ? list.map((t) => {
     const d = t.status !== 'done' ? daysUntil(t.target_date) : null;
     const overdueBadge = d !== null && d < 0 ? `<span class="fam-badge fam-badge-danger">已逾期 ${-d} 天</span>` : (d === 0 ? '<span class="fam-badge fam-badge-warn">今日到期</span>' : '');
-    const docPath = sanitizeDocPath(t.doc_path, { allowEmpty: true, notify: false });
+    const docPaths = getTaskDocPaths(t);
+    const boardBtns = docPaths.map((fn) => (
+      `<button class="fam-btn fam-btn-sm task-board-btn" data-view-board="${escapeHtml(fn)}" type="button">${escapeHtml(boardTitleFor(fn))}</button>`
+    )).join('');
     return `
       <div class="fam-row-card">
         <div class="fam-row-main">
@@ -278,19 +264,18 @@ function render() {
             ${t.status === 'done' && t.completed_date ? `<span>完成于 ${escapeHtml(t.completed_date)}</span>` : ''}
             ${t.note ? `<span>${escapeHtml(t.note)}</span>` : ''}
           </div>
+          ${boardBtns ? `<div class="task-boards-row">${boardBtns}</div>` : ''}
         </div>
         <div class="fam-row-actions">
-          ${docPath ? `<button class="fam-btn fam-btn-sm" data-view-doc="${escapeHtml(t.id)}" type="button">查看材料</button>` : ''}
           <button class="fam-btn fam-btn-sm" data-toggle="${escapeHtml(t.id)}" type="button">${t.status === 'done' ? '恢复待办' : '标记完成'}</button>
           <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(t.id)}" type="button">编辑</button>
         </div>
       </div>`;
-  }).join('') : `<div class="fam-card fam-empty">${state.selectedDate ? `${escapeHtml(state.selectedDate)} 暂无${state.tab === 'done' ? '已完成' : '待办'}任务` : '暂无任务'}</div>`;
+  }).join('') : '<div class="fam-card fam-empty">暂无任务</div>';
 
-  listEl.querySelectorAll('[data-view-doc]').forEach((b) => b.addEventListener('click', () => {
-    const task = state.tasks.find((x) => x.id === b.dataset.viewDoc);
-    if (task) openDocPreview(task);
-  }));
+  listEl.querySelectorAll('[data-view-board]').forEach((b) => {
+    b.addEventListener('click', () => openBoardPreview(state.ctx.store, state.ctx.hasToken, b.dataset.viewBoard, toast));
+  });
   listEl.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => toggleTask(b.dataset.toggle)));
   listEl.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openModal(state.tasks.find((x) => x.id === b.dataset.edit))));
 }
@@ -312,14 +297,16 @@ async function syncAllDomains(silent = false) {
   }
   setSyncStatus('syncing', '同步中…');
   try {
-    const [cfgFile, taskEvs, storageEvs, vaultEvs, healthEvs] = await Promise.all([
+    const [cfgFile, boardsFile, taskEvs, storageEvs, vaultEvs, healthEvs] = await Promise.all([
       store.readFile(TASKS_CONFIG_PATH).catch(() => null),
+      store.readFile(BOARDS_INDEX_PATH).catch(() => null),
       store.loadDomainShards('tasks/events'),
       store.loadDomainShards('storage/events'),
       store.loadDomainShards('vault/events'),
       store.loadDomainShards('health/events'),
     ]);
     if (cfgFile) applyConfigFile(cfgFile);
+    if (boardsFile) applyBoardsFile(boardsFile);
     hydrateDomains(taskEvs, storageEvs, vaultEvs, healthEvs);
     render();
     setSyncStatus('ok', `已同步 ${nowTimeHm()}`);
@@ -334,9 +321,11 @@ async function toggleTask(id) {
   const t = state.tasks.find((x) => x.id === id);
   if (!t) return;
   const nextStatus = t.status === 'done' ? 'todo' : 'done';
+  const docPaths = getTaskDocPaths(t);
   await taskDomain.saveEvent(id, {
     ...t,
-    doc_path: t.doc_path || '',
+    doc_path: docPaths[0] || '',
+    doc_paths: docPaths,
     status: nextStatus,
     completed_date: nextStatus === 'done' ? todayIso() : '',
   });
@@ -349,58 +338,10 @@ function openModal(row = null, prefillDate = '') {
   renderCategorySelect(row?.category || state.categories[0]?.value || 'household');
   el('f-date').value = row?.target_date || prefillDate || '';
   el('f-status').value = row?.status || 'todo';
-  el('f-doc-path').value = row?.doc_path || '';
+  renderBoardsChecklist(getTaskDocPaths(row));
   el('f-note').value = row?.note || '';
   el('del-btn').classList.toggle('hidden', !row);
   openDialog(el('task-dialog'));
-}
-
-const pendingDocTabs = new Map();
-
-function flushDocTab(win) {
-  const entry = pendingDocTabs.get(win);
-  if (!entry || !entry.ready || !entry.payload) return;
-  pendingDocTabs.delete(win);
-  if (!win.closed) win.postMessage(entry.payload, window.location.origin);
-}
-
-function sendDocTabError(win, msg) {
-  const entry = pendingDocTabs.get(win);
-  if (entry) {
-    entry.payload = { type: 'doc-error', message: msg };
-    flushDocTab(win);
-  }
-  toast(msg, true);
-}
-
-async function openDocPreview(task) {
-  const docPath = sanitizeDocPath(task?.doc_path, { allowEmpty: false, notify: true });
-  if (!docPath) return;
-  const fullPath = `${TASK_DOCS_PREFIX}${docPath}`;
-  const win = window.open('/tasks/doc.html', '_blank');
-  if (!win) { toast('浏览器拦截了新标签页，请允许弹出窗口后重试', true); return; }
-  pendingDocTabs.set(win, { ready: false, payload: null });
-
-  try {
-    let file = null;
-    if (state.ctx.hasToken) {
-      file = await state.ctx.store.readFile(fullPath);
-    } else {
-      file = await state.ctx.store.readCachedFile(fullPath);
-      if (!file) throw new Error('尚未配置同步令牌且本地无缓存，请前往「数据同步」配置后重试');
-    }
-    if (!file || typeof file.text !== 'string') {
-      sendDocTabError(win, `未找到材料文件：${fullPath}（请确认已上传至家庭私有数据仓库）`);
-      return;
-    }
-    const entry = pendingDocTabs.get(win);
-    if (entry) {
-      entry.payload = { type: 'render-doc', html: file.text };
-      flushDocTab(win);
-    }
-  } catch (err) {
-    sendDocTabError(win, err?.message || '读取材料失败，请稍后重试');
-  }
 }
 
 function generateTagSlug(label, existingValues) {
@@ -525,16 +466,7 @@ async function init() {
   el('add-btn').hidden = false;
   renderCategorySelect();
 
-  window.addEventListener('message', (event) => {
-    if (event.origin !== window.location.origin || event.data?.type !== 'doc-ready') return;
-    const win = event.source;
-    const entry = win ? pendingDocTabs.get(win) : null;
-    if (!entry) return;
-    entry.ready = true;
-    flushDocTab(win);
-  });
-
-  document.querySelectorAll('#task-tabs .fam-tab').forEach((b) => {
+  document.querySelectorAll('#task-tabs .fam-tab[data-tab]').forEach((b) => {
     b.addEventListener('click', () => {
       state.tab = b.dataset.tab;
       if (state.tab === 'settings') {
@@ -565,8 +497,9 @@ async function init() {
     e.preventDefault();
     const title = el('f-title').value.trim();
     if (!title) { toast('请填写任务标题', true); return; }
-    const docPath = sanitizeDocPath(el('f-doc-path').value, { allowEmpty: true, notify: true });
-    if (docPath === null) return;
+    const docPaths = [...el('f-boards-list').querySelectorAll('input[type="checkbox"]:checked')]
+      .map((cb) => sanitizeBoardFilename(cb.value, { allowEmpty: false }))
+      .filter(Boolean);
     const existing = state.editingId ? state.tasks.find((x) => x.id === state.editingId) : null;
     const status = el('f-status').value === 'done' ? 'done' : 'todo';
     const completedDate = status === 'done'
@@ -578,22 +511,35 @@ async function init() {
       target_date: el('f-date').value,
       status,
       completed_date: completedDate,
-      doc_path: docPath,
+      doc_path: docPaths[0] || '',
+      doc_paths: docPaths,
       note: el('f-note').value.trim(),
     }, { busyTarget: el('task-form') });
     if (ok) closeDialog(el('task-dialog'));
   });
 
-  const [cachedCfg, ct, cs, cv, ch] = await Promise.all([
+  const [cachedCfg, cachedBoards, ct, cs, cv, ch] = await Promise.all([
     state.ctx.store.readCachedFile(TASKS_CONFIG_PATH),
+    state.ctx.store.readCachedFile(BOARDS_INDEX_PATH),
     readCachedDomainEvents(state.ctx.store, 'tasks/events'),
     readCachedDomainEvents(state.ctx.store, 'storage/events'),
     readCachedDomainEvents(state.ctx.store, 'vault/events'),
     readCachedDomainEvents(state.ctx.store, 'health/events'),
   ]);
   if (cachedCfg) applyConfigFile(cachedCfg);
+  if (cachedBoards) applyBoardsFile(cachedBoards);
   hydrateDomains(ct, cs, cv, ch);
   render();
+
+  try {
+    const params = new URLSearchParams(location.search);
+    if (params.get('new') === '1') {
+      const preDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : '';
+      history.replaceState(null, '', location.pathname);
+      openModal(null, preDate);
+    }
+  } catch {}
+
   await syncAllDomains(ct.length > 0 || cs.length > 0 || cv.length > 0 || ch.length > 0);
 }
 
