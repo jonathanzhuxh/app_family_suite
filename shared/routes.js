@@ -1,4 +1,4 @@
-import { createRouter } from '/shared/routes-core.js?v=42';
+import { createRouter } from '/shared/routes-core.js?v=43';
 
 export const FAMILY_MODULES = Object.freeze([
   // Row 1
@@ -16,9 +16,9 @@ export const FAMILY_MODULES = Object.freeze([
   // Row 4
   { slug: 'vault', title: 'Vault', subtitle: '再也不怕证件过期啦', path: '/vault/', childAllowed: false },
   { slug: 'contact', title: 'Contact', subtitle: '个人信息快速展示', path: '/contact/', childAllowed: false },
-  { slug: 'feedback', title: 'Feedback', subtitle: '遇到问题或 Bug，提交工单快速修复', path: '/feedback/', childAllowed: true },
+  { slug: 'feedback', title: 'Feedback', subtitle: '遇到bug来这里说', path: '/feedback/', childAllowed: true },
   // Row 5
-  { slug: 'settings', title: 'Settings', subtitle: '账号、安全、同步与备份都在这', path: '/settings/', childAllowed: true },
+  { slug: 'settings', title: 'Settings', subtitle: '账户安全和数据管理', path: '/settings/', childAllowed: true },
   { slug: 'guide', title: 'Guidance', subtitle: '不知道怎么用看这里', path: '/guide/', childAllowed: true },
 ]);
 

@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=42';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=42';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=42';
+} from '/shared/suite-bootstrap.js?v=43';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=43';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=43';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=42';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=42';
-import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=42';
+} from '/shared/family-ui.js?v=43';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=43';
+import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=43';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
