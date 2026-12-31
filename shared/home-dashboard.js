@@ -1,12 +1,19 @@
-import {
-  FamilyGitHubStore, parseJsonl, parseTsMs, sortEvents,
-} from './family-db.js?v=38';
-import { formatMinorMoney, fromMinor } from './family-enums.js?v=38';
-import { daysUntil, escapeHtml, nowTimeHm, todayIso } from './family-ui.js?v=38';
-import { replayEventsByEntity } from './suite-bootstrap.js?v=38';
+import { parseJsonl, sortEvents } from './family-db.js?v=39';
+import { fromMinor } from './family-enums.js?v=39';
+import { daysUntil, escapeHtml, nowTimeHm, todayIso } from './family-ui.js?v=39';
+import { replayEventsByEntity } from './suite-bootstrap.js?v=39';
 
 const HIDE_FINANCE_KEY = 'jz-family-hide-finance';
 const DASH_COLLAPSED_KEY = 'jz-family-dash-collapsed';
+
+const RAIN_WEIGHTS = Object.freeze({
+  rainy: 1,
+  moderate_rain: 2,
+  heavy_rain: 3,
+});
+
+const EYE_OPEN_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7C3.73 7.61 7.52 5 12 5s8.27 2.61 9.94 6.65a1 1 0 0 1 0 .7C20.27 16.39 16.48 19 12 19s-8.27-2.61-9.94-6.65Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_CLOSED_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 20 20"/><path d="M6.71 6.71C4.68 8.03 3.1 9.98 2.06 12.35a1 1 0 0 0 0 .7C3.73 17.09 7.52 19.7 12 19.7c1.99 0 3.84-.52 5.42-1.43"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.48 0 8.27 2.61 9.94 6.65a1 1 0 0 1 0 .7 15.9 15.9 0 0 1-2.5 4.02"/><path d="M14.12 14.12a3 3 0 0 1-4.24-4.24"/></svg>';
 
 function readBoolPref(key, fallback = false) {
   try { return localStorage.getItem(key) === '1'; } catch { return fallback; }
@@ -45,7 +52,6 @@ function computeMonthlyFinance(fxDoc, budgetsDoc, ledgerEvents, ym) {
   let expenseMinor = 0;
   let incomeMinor = 0;
   let budgetSpentMinor = 0;
-  let txCount = 0;
   for (const tx of replayFinanceLedger(ledgerEvents)) {
     if (!String(tx.tx_date || '').startsWith(ym)) continue;
     if (tx.kind !== 'expense' && tx.kind !== 'income') continue;
@@ -60,7 +66,6 @@ function computeMonthlyFinance(fxDoc, budgetsDoc, ledgerEvents, ym) {
     } else {
       incomeMinor += sgdMinor;
     }
-    txCount += 1;
   }
 
   let totalBudget = null;
@@ -70,79 +75,34 @@ function computeMonthlyFinance(fxDoc, budgetsDoc, ledgerEvents, ym) {
     if (!totalBudget || b.year_month === ym) totalBudget = b;
   }
   const budgetLimitMinor = totalBudget ? Math.round(Number(totalBudget.amount_sgd_minor || 0)) : 0;
-  return { expenseMinor, incomeMinor, budgetSpentMinor, budgetLimitMinor, txCount };
+  return { expenseMinor, incomeMinor, budgetSpentMinor, budgetLimitMinor };
 }
 
-function nextAnnualOccurrence(monthDay) {
-  if (!/^\d{2}-\d{2}$/.test(String(monthDay || ''))) return null;
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const yr = now.getFullYear();
-  let candidate = new Date(`${yr}-${monthDay}T00:00:00`);
-  if (Number.isNaN(candidate.getTime())) return null;
-  if (candidate.getTime() < now.getTime()) {
-    candidate = new Date(`${yr + 1}-${monthDay}T00:00:00`);
-  }
-  const iso = `${candidate.getFullYear()}-${monthDay}`;
-  const diff = Math.round((candidate.getTime() - now.getTime()) / 86400000);
-  return { iso, days: diff, year: candidate.getFullYear() };
+function formatWholeSgd(minor) {
+  const whole = Math.round(Number(minor || 0) / 100);
+  const abs = Math.abs(whole).toLocaleString('en-US');
+  return whole < 0 ? `-S$${abs}` : `S$${abs}`;
 }
 
-function buildUpcomingSchedule(dates, tasks, vaults, maxDays = 14) {
-  const items = [];
-  for (const d of dates || []) {
-    const occ = nextAnnualOccurrence(d.month_day);
-    if (!occ || occ.days > maxDays) continue;
-    const yr = Number(d.start_year);
-    const milestone = Number.isInteger(yr) && yr > 0 && occ.year >= yr
-      ? (d.kind === 'birthday' ? `${occ.year - yr} 岁` : `${occ.year - yr} 周年`)
-      : '';
-    items.push({
-      days: occ.days,
-      date: occ.iso,
-      kind: d.kind === 'birthday' ? '生日' : '纪念日',
-      tone: 'purple',
-      title: milestone ? `${d.title}（${milestone}）` : d.title,
-      href: '/calendar/',
-    });
+function countSunnyStars(events, member = 'J') {
+  let total = 0;
+  for (const w of events || []) {
+    if (!w || w.member !== member || w.kind !== 'sunny') continue;
+    total += Number(w.points || 1);
   }
-  for (const t of tasks || []) {
-    if (t.status === 'done' || !t.target_date) continue;
-    const diff = daysUntil(t.target_date);
-    if (diff === null || diff > maxDays) continue;
-    items.push({
-      days: diff,
-      date: t.target_date,
-      kind: diff < 0 ? '逾期' : '任务',
-      tone: diff < 0 ? 'danger' : 'blue',
-      title: t.title,
-      href: '/tasks/',
-    });
-  }
-  for (const v of vaults || []) {
-    if (!['id_doc', 'bank_card', 'contract'].includes(v.category) || !v.expiry_date) continue;
-    const diff = daysUntil(v.expiry_date);
-    if (diff === null || diff > maxDays) continue;
-    items.push({
-      days: diff,
-      date: v.expiry_date,
-      kind: '到期',
-      tone: diff <= 7 ? 'danger' : 'warn',
-      title: v.title,
-      href: '/vault/',
-    });
-  }
-  return items.sort((a, b) => a.days - b.days || String(a.date).localeCompare(String(b.date)));
+  return total;
 }
 
-function daysBadgeText(days) {
-  if (days < 0) return `逾期 ${-days} 天`;
-  if (days === 0) return '今天';
-  if (days === 1) return '明天';
-  return `${days} 天后`;
+function countRainDrops(events) {
+  let total = 0;
+  for (const w of events || []) {
+    if (!w || w.resolved) continue;
+    total += RAIN_WEIGHTS[w.kind] || 0;
+  }
+  return total;
 }
 
-export function createHomeDashboard({ container, store, hasToken, isChild, contents }) {
+export function createHomeDashboard({ container, store, hasToken, isChild }) {
   if (!container) return { load: async () => {}, destroy: () => {} };
 
   let destroyed = false;
@@ -152,27 +112,21 @@ export function createHomeDashboard({ container, store, hasToken, isChild, conte
   let collapsed = readBoolPref(DASH_COLLAPSED_KEY, false);
 
   const model = {
-    dates: [],
     weather: [],
     wishlist: [],
     tasks: [],
-    storage: [],
-    vaults: [],
-    finance: { expenseMinor: 0, incomeMinor: 0, budgetSpentMinor: 0, budgetLimitMinor: 0, txCount: 0 },
+    finance: { expenseMinor: 0, incomeMinor: 0, budgetSpentMinor: 0, budgetLimitMinor: 0 },
   };
 
   async function readCacheSnapshot() {
     const ym = todayIso().slice(0, 7);
     const basePromises = [
-      store.readCachedFile('calendar/dates.json'),
       store.readCachedPrefix('weather/events/'),
       store.readCachedPrefix('wishlist/events/'),
     ];
     if (!isChild) {
       basePromises.push(
         store.readCachedPrefix('tasks/events/'),
-        store.readCachedPrefix('storage/events/'),
-        store.readCachedPrefix('vault/events/'),
         store.readCachedFile('finance/config/fx_rates.json'),
         store.readCachedFile('finance/config/budgets.json'),
         store.readCachedPrefix(`finance/ledger/${ym}.`),
@@ -180,8 +134,7 @@ export function createHomeDashboard({ container, store, hasToken, isChild, conte
     }
     const res = await Promise.all(basePromises);
     if (destroyed) return false;
-    const [datesF, weatherFs, wishFs, taskFs = [], storageFs = [], vaultFs = [], fxF, budF, ledgerFs = []] = res;
-    if (datesF) model.dates = parseJsonSafe(datesF.text, {})?.items || [];
+    const [weatherFs, wishFs, taskFs = [], fxF, budF, ledgerFs = []] = res;
     const replay = (files, ent) => replayEventsByEntity(
       sortEvents(files.filter((f) => f.path.endsWith('.jsonl')).flatMap((f) => parseJsonl(f.text, f.path))),
       ent,
@@ -190,8 +143,6 @@ export function createHomeDashboard({ container, store, hasToken, isChild, conte
     model.wishlist = replay(wishFs, 'wish');
     if (!isChild) {
       model.tasks = replay(taskFs, 'task');
-      model.storage = replay(storageFs, 'item');
-      model.vaults = replay(vaultFs, 'vault_item');
       const ledgerEvs = sortEvents(ledgerFs.filter((f) => f.path.endsWith('.jsonl')).flatMap((f) => parseJsonl(f.text, f.path)));
       model.finance = computeMonthlyFinance(
         fxF ? parseJsonSafe(fxF.text, {}) : {},
@@ -200,7 +151,7 @@ export function createHomeDashboard({ container, store, hasToken, isChild, conte
         ym,
       );
     }
-    return Boolean(datesF || weatherFs.length || wishFs.length || taskFs.length || ledgerFs.length);
+    return Boolean(weatherFs.length || wishFs.length || taskFs.length || ledgerFs.length);
   }
 
   async function syncRemote() {
@@ -210,15 +161,12 @@ export function createHomeDashboard({ container, store, hasToken, isChild, conte
     const ym = todayIso().slice(0, 7);
     try {
       const reqs = [
-        store.readFile('calendar/dates.json').catch(() => null),
         store.loadDomainShards('weather/events'),
         store.loadDomainShards('wishlist/events'),
       ];
       if (!isChild) {
         reqs.push(
           store.loadDomainShards('tasks/events'),
-          store.loadDomainShards('storage/events'),
-          store.loadDomainShards('vault/events'),
           store.readFile('finance/config/fx_rates.json').catch(() => null),
           store.readFile('finance/config/budgets.json').catch(() => null),
           store.listDir('finance/ledger').then((entries) => {
@@ -229,14 +177,11 @@ export function createHomeDashboard({ container, store, hasToken, isChild, conte
       }
       const res = await Promise.all(reqs);
       if (destroyed) return;
-      const [datesF, weatherEvs, wishEvs, taskEvs = [], storageEvs = [], vaultEvs = [], fxF, budF, ledgerFiles = []] = res;
-      if (datesF) model.dates = parseJsonSafe(datesF.text, {})?.items || [];
+      const [weatherEvs, wishEvs, taskEvs = [], fxF, budF, ledgerFiles = []] = res;
       model.weather = replayEventsByEntity(weatherEvs, 'weather');
       model.wishlist = replayEventsByEntity(wishEvs, 'wish');
       if (!isChild) {
         model.tasks = replayEventsByEntity(taskEvs, 'task');
-        model.storage = replayEventsByEntity(storageEvs, 'item');
-        model.vaults = replayEventsByEntity(vaultEvs, 'vault_item');
         const ledgerEvs = sortEvents(ledgerFiles.filter(Boolean).flatMap((f) => parseJsonl(f.text, f.path)));
         model.finance = computeMonthlyFinance(
           fxF ? parseJsonSafe(fxF.text, {}) : {},
@@ -256,138 +201,131 @@ export function createHomeDashboard({ container, store, hasToken, isChild, conte
 
   function renderChildDashboard() {
     const jWeather = model.weather.filter((w) => w.member === 'J');
-    const stars = jWeather.filter((w) => w.kind === 'sunny').reduce((s, w) => s + Number(w.points || 1), 0);
-    const openRain = jWeather.filter((w) => w.kind !== 'sunny' && !w.resolved);
-    const jWishes = model.wishlist.filter((w) => w.member === 'J' && w.status !== 'done');
-
-    let nextEvent = null;
-    for (const d of model.dates) {
-      const occ = nextAnnualOccurrence(d.month_day);
-      if (occ && (!nextEvent || occ.days < nextEvent.days)) nextEvent = { ...occ, title: d.title };
-    }
+    const stars = countSunnyStars(jWeather, 'J');
+    const drops = countRainDrops(jWeather);
+    const jOpenWishes = model.wishlist.filter((w) => w.member === 'J' && w.status !== 'done');
 
     return `
-      <div class="dash-cards-child">
-        <a class="dash-card" href="/weather/">
+      <div class="dash-pair-grid">
+        <a class="dash-card dash-card-link" href="/weather/">
           <div class="dash-card-head">
             <span class="dash-card-title">我的晴雨表</span>
-            <span class="dash-badge dash-badge-accent">${stars} 颗星星</span>
+            <span class="dash-card-hint">前往查看 →</span>
           </div>
-          <p class="dash-card-main">艳阳高照累计 <strong>${stars}</strong> 星 · 待销案雨天 <strong>${openRain.length}</strong> 项</p>
-          ${openRain[0] ? `<p class="dash-card-sub">最近待销案：${escapeHtml(openRain[0].title)}</p>` : '<p class="dash-card-sub">表现很棒，继续保持！</p>'}
+          <div class="dash-child-stats">
+            <div class="dash-metric-box">
+              <span class="dash-metric-lbl">星星数</span>
+              <strong class="dash-metric-val is-accent">${stars}</strong>
+              <span class="dash-metric-sub">艳阳高照累计</span>
+            </div>
+            <div class="dash-metric-box" title="未销案雨天按权重统计：小雨 1、中雨 2、大雨 3">
+              <span class="dash-metric-lbl">雨滴数</span>
+              <strong class="dash-metric-val${drops > 0 ? ' is-warn' : ''}">${drops}</strong>
+              <span class="dash-metric-sub">未销案（小1/中2/大3）</span>
+            </div>
+          </div>
         </a>
-        <div class="dash-card">
+        <a class="dash-card dash-card-link" href="/wishlist/">
           <div class="dash-card-head">
-            <span class="dash-card-title">倒计时 &amp; 心愿</span>
-            <a class="dash-inline-link" href="/wishlist/">心愿单 →</a>
+            <span class="dash-card-title">我的心愿单</span>
+            <span class="dash-card-hint">前往查看 →</span>
           </div>
-          ${nextEvent ? `<p class="dash-card-main"><a class="dash-inline-link" href="/calendar/">${escapeHtml(nextEvent.title)}：<strong>${daysBadgeText(nextEvent.days)}</strong></a></p>` : '<p class="dash-card-main">暂无近期倒计时</p>'}
-          <p class="dash-card-sub">待实现心愿 ${jWishes.length} 个${jWishes[0] ? ` · ${escapeHtml(jWishes[0].title)}` : ''}</p>
-        </div>
+          <div class="dash-child-wish-body">
+            <div class="dash-metric-box">
+              <span class="dash-metric-lbl">心愿单数</span>
+              <strong class="dash-metric-val">${jOpenWishes.length}</strong>
+              <span class="dash-metric-sub">${jOpenWishes[0] ? `最新：${escapeHtml(jOpenWishes[0].title)}` : '待实现心愿'}</span>
+            </div>
+          </div>
+        </a>
       </div>`;
   }
 
   function renderParentDashboard() {
     const fin = model.finance;
-    const expStr = hideFinance ? 'S$ ••••' : formatMinorMoney(fin.expenseMinor, 'SGD');
-    const incStr = hideFinance ? '••••' : formatMinorMoney(fin.incomeMinor, 'SGD');
+    const expStr = hideFinance ? 'S$ ••••' : formatWholeSgd(fin.expenseMinor);
+    const incStr = hideFinance ? '••••' : formatWholeSgd(fin.incomeMinor);
     const hasBudget = fin.budgetLimitMinor > 0;
-    const budgetPct = hasBudget ? Math.min(100, Math.round((fin.budgetSpentMinor / fin.budgetLimitMinor) * 100)) : 0;
+    const rawPct = hasBudget ? Math.round((fin.budgetSpentMinor / fin.budgetLimitMinor) * 100) : 0;
+    const barPct = Math.min(100, Math.max(0, rawPct));
+    const overBudget = hasBudget && fin.budgetSpentMinor > fin.budgetLimitMinor;
 
-    const overdueTasks = model.tasks.filter((t) => t.status !== 'done' && t.target_date && (daysUntil(t.target_date) ?? 99) < 0).length;
     const soonTasks = model.tasks.filter((t) => {
       if (t.status === 'done' || !t.target_date) return false;
       const d = daysUntil(t.target_date);
       return d !== null && d >= 0 && d <= 7;
     }).length;
-    const lowStock = model.storage.filter((it) => {
-      const min = Number(it.low_threshold ?? 1);
-      return Number.isFinite(min) && min > 0 && (Number(it.stock || 0) + Number(it.opened || 0)) <= min;
-    }).length;
-    const expiringVault = model.vaults.filter((v) => {
-      if (!['id_doc', 'bank_card', 'contract'].includes(v.category) || !v.expiry_date) return false;
-      const d = daysUntil(v.expiry_date);
-      return d !== null && d <= 60;
-    }).length;
-    const alertTotal = overdueTasks + soonTasks + lowStock + expiringVault;
-
-    const openWishes = model.wishlist.filter((w) => w.status !== 'done');
-    const schedule = buildUpcomingSchedule(model.dates, model.tasks, model.vaults, 14);
-
-    const sunnyStars = model.weather.filter((w) => w.kind === 'sunny').reduce((s, w) => s + Number(w.points || 1), 0);
-    const pendingRain = model.weather.filter((w) => w.kind !== 'sunny' && !w.resolved);
-
-    const scheduleHtml = schedule.length
-      ? `<ul class="dash-mini-list">${schedule.slice(0, 5).map((s) => `
-          <li>
-            <a class="dash-mini-row" href="${escapeHtml(s.href)}">
-              <span class="dash-mini-title">${escapeHtml(s.title)}</span>
-              <span class="dash-pill tone-${escapeHtml(s.tone)}">${escapeHtml(daysBadgeText(s.days))}</span>
-            </a>
-          </li>`).join('')}</ul>`
-      : '<p class="dash-card-sub">未来 14 天暂无待办或到期提醒</p>';
-
-    const weatherHtml = pendingRain.length
-      ? `<ul class="dash-mini-list">${pendingRain.slice(0, 3).map((w) => {
-          const name = contents?.members?.[w.member]?.username || w.member;
-          return `
-            <li>
-              <a class="dash-mini-row" href="/weather/">
-                <span class="dash-mini-title">${escapeHtml(name)} · ${escapeHtml(w.title)}</span>
-                <span class="dash-pill tone-${w.resolve_status === 'pending' ? 'warn' : 'danger'}">${w.resolve_status === 'pending' ? '待批准' : '待销案'}</span>
-              </a>
-            </li>`;
-        }).join('')}</ul>`
-      : '<p class="dash-card-sub">全员晴天，暂无待销案雨天</p>';
+    const openWishes = model.wishlist.filter((w) => w.status !== 'done').length;
+    const jStars = countSunnyStars(model.weather, 'J');
+    const rainDrops = countRainDrops(model.weather);
 
     return `
-      <div class="dash-parent-grid">
-        <div class="dash-card dash-fin-card">
+      <div class="dash-pair-grid">
+        <section class="dash-card dash-fin-card" aria-label="本月收支">
           <div class="dash-card-head">
             <a class="dash-card-title dash-title-link" href="/finance/">本月收支（SGD）</a>
-            <button id="dash-toggle-fin" class="dash-eye-btn" type="button" aria-pressed="${String(hideFinance)}">${hideFinance ? '显示' : '隐藏'}</button>
+            <button
+              id="dash-toggle-fin"
+              class="dash-eye-btn"
+              type="button"
+              aria-pressed="${String(hideFinance)}"
+              aria-label="${hideFinance ? '显示本月收支金额' : '隐藏本月收支金额'}"
+              title="${hideFinance ? '显示金额' : '隐藏金额'}">
+              ${hideFinance ? EYE_CLOSED_SVG : EYE_OPEN_SVG}
+              <span>${hideFinance ? '显示' : '隐藏'}</span>
+            </button>
           </div>
-          <div class="dash-fin-row">
-            <strong class="dash-fin-val">${escapeHtml(expStr)}</strong>
-            <span class="dash-fin-inc">收入 ${escapeHtml(incStr)} · ${fin.txCount} 笔</span>
+          <a class="dash-fin-body" href="/finance/">
+            <div class="dash-fin-main">
+              <div class="dash-fin-col">
+                <span class="dash-fin-lbl">本月支出</span>
+                <strong class="dash-fin-val">${escapeHtml(expStr)}</strong>
+              </div>
+              <div class="dash-fin-col is-right">
+                <span class="dash-fin-lbl">本月收入</span>
+                <span class="dash-fin-inc">${escapeHtml(incStr)}</span>
+              </div>
+            </div>
+            ${hasBudget ? `
+              <div class="dash-budget-wrap">
+                <div class="dash-budget-bar" aria-label="总预算进度">
+                  <span class="${overBudget ? 'is-over' : ''}" style="width:${barPct}%"></span>
+                </div>
+                <div class="dash-budget-meta">
+                  <span>${hideFinance ? '预算进度' : `预算 ${escapeHtml(formatWholeSgd(fin.budgetLimitMinor))}`}</span>
+                  <span class="${overBudget ? 'is-over' : ''}">已用 ${rawPct}%</span>
+                </div>
+              </div>` : ''}
+          </a>
+        </section>
+
+        <section class="dash-card dash-dyn-card" aria-label="家庭动态">
+          <div class="dash-card-head">
+            <span class="dash-card-title">家庭动态</span>
           </div>
-          ${hasBudget ? `<div class="dash-budget-bar" aria-label="总预算进度"><span style="width:${budgetPct}%"></span></div>` : ''}
-        </div>
-
-        <div class="dash-kpi-strip">
-          <a class="dash-kpi-tile dash-kpi-fin-compact" href="/finance/">
-            <span class="dash-kpi-lbl">本月支出</span>
-            <strong class="dash-kpi-num">${escapeHtml(expStr)}</strong>
-          </a>
-          <a class="dash-kpi-tile" href="/tasks/">
-            <span class="dash-kpi-lbl">家务预警</span>
-            <strong class="dash-kpi-num${alertTotal > 0 ? ' is-warn' : ''}">${alertTotal}</strong>
-            <span class="dash-kpi-hint">任务 ${overdueTasks + soonTasks} · 补货 ${lowStock} · 证件 ${expiringVault}</span>
-          </a>
-          <a class="dash-kpi-tile" href="/wishlist/">
-            <span class="dash-kpi-lbl">心愿单</span>
-            <strong class="dash-kpi-num">${openWishes.length}</strong>
-            <span class="dash-kpi-hint">${openWishes[0] ? escapeHtml(openWishes[0].title) : '暂无待实现'}</span>
-          </a>
-        </div>
-
-        <div class="dash-focus-pair">
-          <section class="dash-card dash-focus-card">
-            <div class="dash-card-head">
-              <a class="dash-card-title dash-title-link" href="/calendar/">近期日程（14 天）</a>
-              <span class="dash-badge">${schedule.length} 项</span>
-            </div>
-            ${scheduleHtml}
-          </section>
-
-          <section class="dash-card dash-focus-card">
-            <div class="dash-card-head">
-              <a class="dash-card-title dash-title-link" href="/weather/">晴雨表动态</a>
-              <span class="dash-badge dash-badge-accent">累计 ${sunnyStars} 星</span>
-            </div>
-            ${weatherHtml}
-          </section>
-        </div>
+          <div class="dash-metrics-2x2">
+            <a class="dash-metric-tile" href="/tasks/">
+              <span class="dash-metric-lbl">临近任务</span>
+              <strong class="dash-metric-val${soonTasks > 0 ? ' is-accent' : ''}">${soonTasks}</strong>
+              <span class="dash-metric-sub">未来 7 天到期</span>
+            </a>
+            <a class="dash-metric-tile" href="/wishlist/">
+              <span class="dash-metric-lbl">心愿单</span>
+              <strong class="dash-metric-val">${openWishes}</strong>
+              <span class="dash-metric-sub">待实现心愿</span>
+            </a>
+            <a class="dash-metric-tile" href="/weather/">
+              <span class="dash-metric-lbl">星星数</span>
+              <strong class="dash-metric-val is-accent">${jStars}</strong>
+              <span class="dash-metric-sub">J 累计星星</span>
+            </a>
+            <a class="dash-metric-tile" href="/weather/" title="未销案雨天按权重统计：小雨 1、中雨 2、大雨 3">
+              <span class="dash-metric-lbl">雨滴数</span>
+              <strong class="dash-metric-val${rainDrops > 0 ? ' is-warn' : ''}">${rainDrops}</strong>
+              <span class="dash-metric-sub">未销案（小1/中2/大3）</span>
+            </a>
+          </div>
+        </section>
       </div>`;
   }
 

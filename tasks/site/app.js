@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=38';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=38';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=38';
+} from '/shared/suite-bootstrap.js?v=39';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=39';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=39';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=38';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=38';
-import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=38';
+} from '/shared/family-ui.js?v=39';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=39';
+import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=39';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -99,7 +99,7 @@ function renderBoardsChecklist(selectedPaths = []) {
   const items = [...state.boards];
   for (const f of selectedPaths) {
     if (!items.some((b) => b.filename === f)) {
-      items.push({ filename: f, title: f, tags: ['未在索引'] });
+      items.push({ filename: f, title: f });
     }
   }
   if (!items.length) {
@@ -108,13 +108,12 @@ function renderBoardsChecklist(selectedPaths = []) {
   }
   root.innerHTML = items.map((b) => {
     const checked = selectedSet.has(b.filename);
-    const tags = (b.tags || []).slice(0, 2).join(' · ');
     return `
       <label class="board-check-row">
         <input type="checkbox" value="${escapeHtml(b.filename)}"${checked ? ' checked' : ''}>
         <span class="board-check-main">
           <span class="board-check-title">${escapeHtml(b.title || b.filename)}</span>
-          <span class="board-check-meta">${escapeHtml(b.filename)}${tags ? ` · ${escapeHtml(tags)}` : ''}</span>
+          <span class="board-check-meta">${escapeHtml(b.filename)}</span>
         </span>
       </label>`;
   }).join('');
@@ -264,9 +263,9 @@ function render() {
             ${t.status === 'done' && t.completed_date ? `<span>完成于 ${escapeHtml(t.completed_date)}</span>` : ''}
             ${t.note ? `<span>${escapeHtml(t.note)}</span>` : ''}
           </div>
-          ${boardBtns ? `<div class="task-boards-row">${boardBtns}</div>` : ''}
         </div>
         <div class="fam-row-actions">
+          ${boardBtns}
           <button class="fam-btn fam-btn-sm" data-toggle="${escapeHtml(t.id)}" type="button">${t.status === 'done' ? '恢复待办' : '标记完成'}</button>
           <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(t.id)}" type="button">编辑</button>
         </div>

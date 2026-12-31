@@ -1,29 +1,11 @@
 /* Tasks-specific radar, multi-board checklist & tag-manager styles layered on /shared/family-ui.css. */
 
-.tasks-cal-link {
-  margin-left: auto;
-  text-decoration: none;
-  color: var(--accent);
-}
-.tasks-cal-link:hover {
-  color: var(--accent-hover);
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-}
-
 .tasks-radar-section { margin-bottom: 12px; }
 .fam-row-card.task-card-linked {
   background: var(--accent-soft);
   border-color: var(--accent-border);
 }
 .fam-row-card.task-card-linked:hover { border-color: var(--accent); }
-
-.task-boards-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
 .task-board-btn {
   border-color: var(--accent-border);
   background: var(--accent-soft);

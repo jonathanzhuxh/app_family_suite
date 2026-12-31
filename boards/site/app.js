@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=38';
-import { setFormBusy } from '/shared/suite-domain.js?v=38';
+} from '/shared/suite-bootstrap.js?v=39';
+import { setFormBusy } from '/shared/suite-domain.js?v=39';
 import {
   closeDialog, createToastController, el, escapeHtml, nowTimeHm, openDialog,
-} from '/shared/family-ui.js?v=38';
+} from '/shared/family-ui.js?v=39';
 import {
   BOARDS_DIR, BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename,
-} from './preview.js?v=38';
+} from './preview.js?v=39';
 
 const toast = createToastController('toast');
 const state = {
@@ -15,7 +15,6 @@ const state = {
   boards: [],
   tasks: [],
   search: '',
-  tagFilter: 'all',
   uploadMode: 'create',
   targetBoardId: null,
   editingMetaId: null,
@@ -80,47 +79,13 @@ function suggestFilename(title, fileObjName = '') {
   return `board_${Date.now().toString(36)}.html`;
 }
 
-function parseTagsInput(raw) {
-  const out = [];
-  const seen = new Set();
-  for (const part of String(raw || '').split(/[,，]/)) {
-    const t = part.trim();
-    if (t && !seen.has(t)) { seen.add(t); out.push(t); }
-  }
-  return out;
-}
-
-function renderTagFilters() {
-  const bar = el('boards-tags-bar');
-  if (!bar) return;
-  const tagSet = new Set();
-  for (const b of state.boards) {
-    for (const t of b.tags || []) if (t) tagSet.add(t);
-  }
-  const tags = ['all', ...tagSet];
-  if (state.tagFilter !== 'all' && !tagSet.has(state.tagFilter)) state.tagFilter = 'all';
-  bar.innerHTML = tags.map((t) => {
-    const active = state.tagFilter === t;
-    return `<button class="fam-tab${active ? ' active' : ''}" data-tag="${escapeHtml(t)}" type="button">${t === 'all' ? '全部标签' : escapeHtml(t)}</button>`;
-  }).join('');
-
-  bar.querySelectorAll('[data-tag]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.tagFilter = btn.dataset.tag;
-      render();
-    });
-  });
-}
-
 function render() {
-  renderTagFilters();
   const q = state.search.trim().toLowerCase();
   const linkedMap = buildLinkedTaskMap();
   const filtered = [...state.boards]
-    .filter((b) => state.tagFilter === 'all' || (b.tags || []).includes(state.tagFilter))
     .filter((b) => {
       if (!q) return true;
-      const hay = `${b.title || ''} ${b.filename || ''} ${b.note || ''} ${(b.tags || []).join(' ')}`.toLowerCase();
+      const hay = `${b.title || ''} ${b.filename || ''} ${b.note || ''}`.toLowerCase();
       return hay.includes(q);
     })
     .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
@@ -133,7 +98,6 @@ function render() {
 
   grid.innerHTML = filtered.map((b) => {
     const linked = linkedMap.get(b.filename) || [];
-    const tagsHtml = (b.tags || []).map((t) => `<span class="fam-badge fam-badge-accent">${escapeHtml(t)}</span>`).join('');
     const updatedDay = String(b.updated_at || '').slice(0, 10);
     return `
       <article class="fam-card board-card">
@@ -147,7 +111,6 @@ function render() {
           </div>
           ${linked.length ? `<a class="fam-badge fam-badge-success board-linked-badge" href="/tasks/">关联 ${linked.length} 项任务</a>` : ''}
         </div>
-        ${tagsHtml ? `<div class="board-card-tags">${tagsHtml}</div>` : ''}
         ${b.note ? `<p class="board-card-note">${escapeHtml(b.note)}</p>` : ''}
         <div class="board-card-actions">
           <button class="fam-btn fam-btn-sm" data-preview="${escapeHtml(b.filename)}" type="button">预览</button>
@@ -210,7 +173,6 @@ function openUploadModal(mode = 'create', board = null) {
   el('f-board-filename').value = isUpdate ? board.filename : '';
   el('f-board-filename').readOnly = isUpdate;
   el('upload-meta-extra').classList.toggle('hidden', isUpdate);
-  el('f-board-tags').value = isUpdate ? (board.tags || []).join(', ') : '';
   el('f-board-note').value = isUpdate ? (board.note || '') : '';
   openDialog(el('board-upload-dialog'));
 }
@@ -219,7 +181,6 @@ function openMetaModal(board) {
   if (!board) return;
   state.editingMetaId = board.id;
   el('m-board-title').value = board.title || '';
-  el('m-board-tags').value = (board.tags || []).join(', ');
   el('m-board-note').value = board.note || '';
   openDialog(el('board-meta-dialog'));
 }
@@ -286,7 +247,7 @@ async function submitUpload(e) {
           items[i] = {
             ...items[i],
             title,
-            ...(state.uploadMode === 'create' ? { tags: parseTagsInput(el('f-board-tags').value), note: el('f-board-note').value.trim() } : {}),
+            ...(state.uploadMode === 'create' ? { note: el('f-board-note').value.trim() } : {}),
             updated_at: nowIso,
             updated_by: state.ctx.member,
           };
@@ -295,7 +256,6 @@ async function submitUpload(e) {
             id: targetId,
             filename,
             title,
-            tags: parseTagsInput(el('f-board-tags').value),
             note: el('f-board-note').value.trim(),
             updated_at: nowIso,
             updated_by: state.ctx.member,
@@ -341,7 +301,6 @@ async function submitMeta(e) {
           items[i] = {
             ...items[i],
             title,
-            tags: parseTagsInput(el('m-board-tags').value),
             note: el('m-board-note').value.trim(),
             updated_at: nowIso,
             updated_by: state.ctx.member,

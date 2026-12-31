@@ -1,12 +1,12 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=38';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=38';
-import { clearSession, readSession } from './session.js?v=38';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=38';
-import { escapeHtml } from './family-ui.js?v=38';
-import { FamilyGitHubStore } from './family-db.js?v=38';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=38';
-import { createHomeDashboard } from './home-dashboard.js?v=38';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=38';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=39';
+import { accessPath, FAMILY_APPS, FAMILY_MODULES, FAMILY_SYSTEM_CARDS, safeRoute } from './routes.js?v=39';
+import { clearSession, readSession } from './session.js?v=39';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=39';
+import { escapeHtml } from './family-ui.js?v=39';
+import { FamilyGitHubStore } from './family-db.js?v=39';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=39';
+import { createHomeDashboard } from './home-dashboard.js?v=39';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=39';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -36,12 +36,6 @@ const CARD_ICONS = Object.freeze({
   feedback: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4"/><path d="M12 14h.01"/></svg>',
 });
 
-const MODULE_GROUPS = Object.freeze([
-  { key: 'daily', label: '日常高频' },
-  { key: 'growth', label: '成长与互动' },
-  { key: 'docs', label: '资料与决策' },
-]);
-
 function legacyRoute() {
   return safeRoute(location.hash.slice(1));
 }
@@ -67,19 +61,13 @@ function renderModules() {
   if (!container || !session) return;
   const child = isChildMember(session.member);
   const allowed = child ? FAMILY_MODULES.filter((m) => m.childAllowed) : FAMILY_MODULES;
-
-  container.innerHTML = MODULE_GROUPS.map((g) => {
-    const items = allowed.filter((m) => m.group === g.key);
-    if (!items.length) return '';
-    const gridCls = items.length === 3 ? 'home-grid-3' : 'home-grid-2x2';
-    return `
-      <section class="section-group">
-        <div class="group-header">
-          <h2 class="group-label">${escapeHtml(g.label)}</h2>
-        </div>
-        <div class="grid family-card-grid ${gridCls}">${items.map((m) => renderCard(m)).join('')}</div>
-      </section>`;
-  }).join('');
+  container.innerHTML = `
+    <section class="section-group">
+      <div class="group-header">
+        <h2 class="group-label">全部功能</h2>
+      </div>
+      <div class="grid family-card-grid home-grid-3">${allowed.map((m) => renderCard(m)).join('')}</div>
+    </section>`;
 }
 
 function renderSystemCards() {

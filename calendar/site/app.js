@@ -1,14 +1,15 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=38';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=38';
-import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/shared/family-enums.js?v=38';
+} from '/shared/suite-bootstrap.js?v=39';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=39';
+import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/shared/family-enums.js?v=39';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=38';
+} from '/shared/family-ui.js?v=39';
 import {
-  buildMonthCells, collectEventsByDate, milestoneLabelForYear, renderCalendarGrid, shiftMonth,
-} from './grid.js?v=38';
+  buildMonthCells, buildWeekDays, cleanIsoDate, collectEventsByDate, milestoneLabelForYear,
+  parseIsoLocal, renderCalendarGrid, renderWeekView, renderYearView, shiftIsoDays, shiftMonth,
+} from './grid.js?v=39';
 
 const DATES_PATH = 'calendar/dates.json';
 const KIND_LABELS = Object.freeze({
@@ -24,6 +25,7 @@ const NOW = new Date();
 const state = {
   ctx: null,
   tab: 'month',
+  view: 'month', // 'week' | 'month' | 'year' | 'agenda'
   year: NOW.getFullYear(),
   month: NOW.getMonth(),
   selectedDate: todayIso(),
@@ -169,6 +171,44 @@ function formatDayRel(iso) {
   return '';
 }
 
+function nextAnnualOccurrence(monthDay) {
+  if (!/^\d{2}-\d{2}$/.test(String(monthDay || ''))) return null;
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const yr = now.getFullYear();
+  let cand = new Date(`${yr}-${monthDay}T00:00:00`);
+  if (Number.isNaN(cand.getTime())) return null;
+  if (cand.getTime() < now.getTime()) {
+    cand = new Date(`${yr + 1}-${monthDay}T00:00:00`);
+  }
+  const iso = `${cand.getFullYear()}-${monthDay}`;
+  const days = Math.round((cand.getTime() - now.getTime()) / 86400000);
+  return { iso, days, year: cand.getFullYear() };
+}
+
+function jumpToDateInMonth(iso) {
+  const clean = cleanIsoDate(iso);
+  if (!clean) return;
+  const d = parseIsoLocal(clean);
+  state.selectedDate = clean;
+  state.year = d.getFullYear();
+  state.month = d.getMonth();
+  state.view = 'month';
+  render();
+}
+
+async function toggleTaskById(taskId) {
+  const t = state.tasks.find((x) => x.id === taskId);
+  if (!t || state.ctx.isChild) return;
+  const nextStatus = t.status === 'done' ? 'todo' : 'done';
+  await taskToggleDomain.saveEvent(t.id, {
+    ...t,
+    doc_path: t.doc_path || '',
+    status: nextStatus,
+    completed_date: nextStatus === 'done' ? todayIso() : '',
+  });
+}
+
 function renderDetailItem(ev) {
   const { layer, item } = ev;
   if (layer === 'dates') {
@@ -272,19 +312,206 @@ function renderDetailPanel(eventsByDate) {
   card.querySelector('#quick-add-date-btn')?.addEventListener('click', () => {
     openDateModal(null, iso.slice(5, 10), Number(iso.slice(0, 4)));
   });
-
   card.querySelectorAll('[data-toggle-task]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const t = state.tasks.find((x) => x.id === btn.dataset.toggleTask);
-      if (!t) return;
-      const nextStatus = t.status === 'done' ? 'todo' : 'done';
-      await taskToggleDomain.saveEvent(t.id, {
-        ...t,
-        doc_path: t.doc_path || '',
-        status: nextStatus,
-        completed_date: nextStatus === 'done' ? todayIso() : '',
+    btn.addEventListener('click', () => toggleTaskById(btn.dataset.toggleTask));
+  });
+}
+
+function buildAgendaGroups() {
+  const isChild = state.ctx.isChild;
+  const overdue = [];
+  const todayList = [];
+  const next30 = [];
+  const later = [];
+  const importantDates = [];
+  const pastJournals = [];
+  const pastHealth = [];
+
+  const pushTimed = (entry) => {
+    if (entry.days < 0) overdue.push(entry);
+    else if (entry.days === 0) todayList.push(entry);
+    else if (entry.days <= 30) next30.push(entry);
+    else later.push(entry);
+  };
+
+  if (state.layers.dates) {
+    for (const d of state.dates) {
+      const occ = nextAnnualOccurrence(d.month_day);
+      if (!occ) continue;
+      const ms = milestoneLabelForYear(d, occ.year);
+      const entry = {
+        iso: occ.iso,
+        days: occ.days,
+        layer: 'dates',
+        tone: d.kind === 'birthday' ? 'birthday' : 'date',
+        badge: KIND_LABELS[d.kind] || '重要日子',
+        title: ms ? `${d.title}（${ms}）` : d.title,
+        note: d.note || '',
+        href: null,
+      };
+      importantDates.push(entry);
+      if (occ.days === 0) todayList.push(entry);
+    }
+  }
+
+  if (state.layers.journal) {
+    for (const j of state.journals) {
+      const iso = cleanIsoDate(j.record_date);
+      if (!iso) continue;
+      const diff = daysUntil(iso);
+      if (diff === null) continue;
+      const entry = {
+        iso,
+        days: diff,
+        layer: 'journal',
+        tone: 'journal',
+        badge: 'Journal',
+        title: j.title || '成长日志',
+        note: j.content ? j.content.slice(0, 80) : '',
+        href: '/journal/',
+      };
+      if (diff < 0) pastJournals.push(entry);
+      else pushTimed(entry);
+    }
+  }
+
+  if (!isChild && state.layers.tasks) {
+    for (const t of state.tasks) {
+      if (t.status === 'done') continue;
+      const iso = cleanIsoDate(t.target_date);
+      if (!iso) continue;
+      const diff = daysUntil(iso);
+      if (diff === null) continue;
+      pushTimed({
+        iso,
+        days: diff,
+        layer: 'tasks',
+        taskId: t.id,
+        tone: diff < 0 ? 'task-overdue' : 'task',
+        badge: diff < 0 ? '已逾期任务' : 'Tasks 待办',
+        title: t.title || '未命名任务',
+        note: t.note || '',
+        href: '/tasks/',
       });
-    });
+    }
+  }
+
+  if (!isChild && state.layers.vault) {
+    for (const v of state.vaults) {
+      if (!['id_doc', 'bank_card', 'contract'].includes(v.category)) continue;
+      const iso = cleanIsoDate(v.expiry_date);
+      if (!iso) continue;
+      const diff = daysUntil(iso);
+      if (diff === null) continue;
+      pushTimed({
+        iso,
+        days: diff,
+        layer: 'vault',
+        tone: diff < 0 ? 'task-overdue' : 'vault',
+        badge: `Vault · ${labelFor(VAULT_CATEGORY_LABELS, v.category)}`,
+        title: `${v.title} 到期`,
+        note: v.note || '',
+        href: '/vault/',
+      });
+    }
+  }
+
+  if (!isChild && state.layers.health) {
+    for (const h of state.medical) {
+      const iso = cleanIsoDate(h.record_date);
+      if (!iso) continue;
+      const diff = daysUntil(iso);
+      if (diff === null) continue;
+      const entry = {
+        iso,
+        days: diff,
+        layer: 'health',
+        tone: 'health',
+        badge: `Health · ${labelFor(HEALTH_RECORD_TYPE_LABELS, h.record_type, '医疗')}`,
+        title: h.item || '医疗记录',
+        note: [h.clinic, h.note].filter(Boolean).join(' · '),
+        href: '/health/',
+      };
+      if (diff < 0) pastHealth.push(entry);
+      else pushTimed(entry);
+    }
+  }
+
+  const byAsc = (a, b) => a.days - b.days || a.iso.localeCompare(b.iso);
+  const byDesc = (a, b) => b.iso.localeCompare(a.iso);
+  overdue.sort(byAsc);
+  todayList.sort(byAsc);
+  next30.sort(byAsc);
+  later.sort(byAsc);
+  importantDates.sort(byAsc);
+  pastJournals.sort(byDesc);
+  pastHealth.sort(byDesc);
+
+  return [
+    { key: 'overdue', label: '已逾期', tone: 'danger', items: overdue },
+    { key: 'today', label: '今日', tone: 'accent', items: todayList },
+    { key: 'next30', label: '未来 30 天', tone: 'default', items: next30 },
+    { key: 'later', label: '更远', tone: 'default', items: later },
+    { key: 'dates', label: '重要日子', tone: 'purple', items: importantDates },
+    { key: 'past-journal', label: '成长日记回顾', tone: 'default', items: pastJournals },
+    { key: 'past-health', label: '往期医疗记录', tone: 'default', items: pastHealth },
+  ].filter((g) => g.items.length > 0);
+}
+
+function renderAgendaView(container) {
+  if (!container) return;
+  const groups = buildAgendaGroups();
+  const totalCount = groups.reduce((s, g) => s + g.items.length, 0);
+
+  const bodyHtml = groups.length ? groups.map((g) => `
+    <section class="cal-agenda-group">
+      <div class="cal-agenda-group-head">
+        <h3 class="cal-agenda-group-title${g.tone === 'danger' ? ' is-danger' : ''}">${escapeHtml(g.label)}</h3>
+        <span class="fam-badge">${g.items.length}</span>
+      </div>
+      <div class="cal-agenda-list">
+        ${g.items.map((it) => {
+          const rel = it.days === 0 ? '今天' : (it.days < 0 ? `逾期 ${-it.days} 天` : `${it.days} 天后`);
+          const relCls = it.days < 0 && it.layer !== 'journal' && it.layer !== 'health'
+            ? 'fam-badge-danger'
+            : (it.days === 0 ? 'fam-badge-accent' : '');
+          const dateBadge = (it.layer === 'journal' || it.layer === 'health') && it.days < 0
+            ? it.iso
+            : `${it.iso} · ${rel}`;
+          return `
+            <article class="cal-agenda-row tone-${escapeHtml(it.tone)}">
+              <div class="cal-agenda-main">
+                <div class="cal-agenda-meta">
+                  <span class="fam-badge fam-mono ${relCls}">${escapeHtml(dateBadge)}</span>
+                  <span class="fam-badge">${escapeHtml(it.badge)}</span>
+                </div>
+                <h4 class="cal-agenda-title">${escapeHtml(it.title)}</h4>
+                ${it.note ? `<p class="cal-agenda-note">${escapeHtml(it.note)}</p>` : ''}
+              </div>
+              <div class="cal-agenda-actions">
+                ${it.taskId ? `<button class="fam-btn fam-btn-sm" data-agenda-toggle="${escapeHtml(it.taskId)}" type="button">标记完成</button>` : ''}
+                <button class="fam-btn fam-btn-sm" data-agenda-jump="${escapeHtml(it.iso)}" type="button">查看当天</button>
+              </div>
+            </article>`;
+        }).join('')}
+      </div>
+    </section>`).join('') : '<div class="cal-detail-empty">当前筛选图层下暂无记录，可开启上方图层或新增日程。</div>';
+
+  container.innerHTML = `
+    <div class="cal-header">
+      <div class="cal-title-group">
+        <h2 class="cal-title">日程与任务清单</h2>
+        <span class="cal-summary">共 ${totalCount} 条显示中</span>
+      </div>
+    </div>
+    <div class="cal-agenda-wrap">${bodyHtml}</div>
+  `;
+
+  container.querySelectorAll('[data-agenda-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => toggleTaskById(btn.dataset.agendaToggle));
+  });
+  container.querySelectorAll('[data-agenda-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => jumpToDateInMonth(btn.dataset.agendaJump));
   });
 }
 
@@ -346,7 +573,95 @@ function render() {
     return;
   }
 
+  document.querySelectorAll('#cal-view-switch [data-cal-view]').forEach((b) => {
+    const active = b.dataset.calView === state.view;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+
   renderLayerChips();
+
+  const workbench = el('cal-workbench');
+  const gridCard = el('cal-grid-card');
+  const detailCard = el('cal-detail-card');
+  const showDetail = state.view === 'month';
+  workbench?.classList.toggle('is-single', !showDetail);
+  detailCard?.classList.toggle('hidden', !showDetail);
+
+  if (state.view === 'week') {
+    const weekDays = buildWeekDays(state.selectedDate);
+    const eventsByDate = collectEventsByDate({
+      cells: weekDays,
+      layers: state.layers,
+      dates: state.dates,
+      journals: state.journals,
+      tasks: state.tasks,
+      vaults: state.vaults,
+      medical: state.medical,
+      isChild: state.ctx.isChild,
+    });
+    renderWeekView(gridCard, {
+      anchorDate: state.selectedDate,
+      eventsByDate,
+      onPrevWeek: () => {
+        state.selectedDate = shiftIsoDays(state.selectedDate, -7);
+        const d = parseIsoLocal(state.selectedDate);
+        state.year = d.getFullYear();
+        state.month = d.getMonth();
+        render();
+      },
+      onNextWeek: () => {
+        state.selectedDate = shiftIsoDays(state.selectedDate, 7);
+        const d = parseIsoLocal(state.selectedDate);
+        state.year = d.getFullYear();
+        state.month = d.getMonth();
+        render();
+      },
+      onThisWeek: () => {
+        const now = new Date();
+        state.selectedDate = todayIso(now);
+        state.year = now.getFullYear();
+        state.month = now.getMonth();
+        render();
+      },
+      onOpenDate: (iso) => jumpToDateInMonth(iso),
+    });
+    return;
+  }
+
+  if (state.view === 'year') {
+    const eventsByDate = collectEventsByDate({
+      years: [state.year],
+      layers: state.layers,
+      dates: state.dates,
+      journals: state.journals,
+      tasks: state.tasks,
+      vaults: state.vaults,
+      medical: state.medical,
+      isChild: state.ctx.isChild,
+    });
+    renderYearView(gridCard, {
+      year: state.year,
+      selectedDate: state.selectedDate,
+      eventsByDate,
+      onPrevYear: () => { state.year -= 1; render(); },
+      onNextYear: () => { state.year += 1; render(); },
+      onThisYear: () => { state.year = new Date().getFullYear(); render(); },
+      onSelectMonth: (m) => {
+        state.month = m;
+        state.view = 'month';
+        render();
+      },
+      onSelectDate: (iso) => jumpToDateInMonth(iso),
+    });
+    return;
+  }
+
+  if (state.view === 'agenda') {
+    renderAgendaView(gridCard);
+    return;
+  }
+
   const cells = buildMonthCells(state.year, state.month);
   const eventsByDate = collectEventsByDate({
     cells,
@@ -359,7 +674,7 @@ function render() {
     isChild: state.ctx.isChild,
   });
 
-  renderCalendarGrid(el('cal-grid-card'), {
+  renderCalendarGrid(gridCard, {
     year: state.year,
     month: state.month,
     selectedDate: state.selectedDate,
@@ -464,6 +779,13 @@ async function init() {
   document.querySelectorAll('#cal-tabs .fam-tab').forEach((b) => {
     b.addEventListener('click', () => {
       state.tab = b.dataset.tab;
+      render();
+    });
+  });
+
+  document.querySelectorAll('#cal-view-switch [data-cal-view]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.view = b.dataset.calView;
       render();
     });
   });

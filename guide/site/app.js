@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule } from '/shared/suite-bootstrap.js?v=38';
-import { createToastController, el, escapeHtml } from '/shared/family-ui.js?v=38';
+import { bootstrapSuiteModule } from '/shared/suite-bootstrap.js?v=39';
+import { createToastController, el, escapeHtml } from '/shared/family-ui.js?v=39';
 import {
-  CHANGELOG_RELEASES, KID_GUIDE_CARDS, KID_SAFETY_TIPS, PARENT_FAQS, PARENT_MODULE_GUIDES,
-} from './guide-data.js?v=38';
+  CHANGELOG_RELEASES, KID_GUIDE_CARDS, KID_SAFETY_TIPS, PARENT_MODULE_GUIDES,
+} from './guide-data.js?v=39';
 
 const toast = createToastController('toast');
 const state = {
@@ -72,14 +72,6 @@ function renderParentModules() {
     </article>`).join('')}</div>`;
 }
 
-function renderParentFaq() {
-  return `<div class="guide-faq-list">${PARENT_FAQS.map((item, idx) => `
-    <details class="fam-card guide-faq-item"${idx === 0 ? ' open' : ''}>
-      <summary class="guide-faq-q">${escapeHtml(item.q)}</summary>
-      <p class="guide-faq-a">${escapeHtml(item.a)}</p>
-    </details>`).join('')}</div>`;
-}
-
 function renderChangelog() {
   return `<div class="guide-changelog-list">${CHANGELOG_RELEASES.map((rel) => `
     <article class="fam-card guide-rel-card">
@@ -125,9 +117,7 @@ function render() {
 
   el('guide-search-bar').classList.toggle('hidden', state.tab !== 'modules');
   const contentEl = el('guide-content');
-  if (state.tab === 'faq') contentEl.innerHTML = renderParentFaq();
-  else if (state.tab === 'changelog') contentEl.innerHTML = renderChangelog();
-  else contentEl.innerHTML = renderParentModules();
+  contentEl.innerHTML = state.tab === 'changelog' ? renderChangelog() : renderParentModules();
 }
 
 async function init() {

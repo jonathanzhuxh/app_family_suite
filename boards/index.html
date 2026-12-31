@@ -14,10 +14,10 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=38">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=38">
-  <link rel="stylesheet" href="./site/boards.css?v=38">
-  <script type="module" src="./site/app.js?v=38"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=39">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=39">
+  <link rel="stylesheet" href="./site/boards.css?v=39">
+  <script type="module" src="./site/app.js?v=39"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -37,7 +37,6 @@
       </div>
     </div>
 
-    <div id="boards-tags-bar" class="boards-tags-bar" role="group" aria-label="按标签筛选"></div>
     <div id="boards-grid" class="boards-grid"></div>
   </main>
 
@@ -65,16 +64,8 @@
           <input id="f-board-filename" class="fam-input fam-mono" placeholder="如 travel_plan.html" pattern="^[A-Za-z0-9][A-Za-z0-9._-]*\.html$" maxlength="80" required>
         </div>
         <div class="fam-field fam-field-full" id="upload-meta-extra">
-          <div class="fam-form-grid">
-            <div class="fam-field fam-field-full">
-              <label for="f-board-tags">分类标签（逗号分隔，选填）</label>
-              <input id="f-board-tags" class="fam-input" placeholder="例如：教育育儿, 新加坡, 决策" maxlength="120">
-            </div>
-            <div class="fam-field fam-field-full">
-              <label for="f-board-note">备注说明（选填）</label>
-              <textarea id="f-board-note" class="fam-textarea" maxlength="240"></textarea>
-            </div>
-          </div>
+          <label for="f-board-note">备注说明（选填）</label>
+          <textarea id="f-board-note" class="fam-textarea" maxlength="240"></textarea>
         </div>
       </div>
       <div class="fam-dialog-footer">
@@ -93,10 +84,6 @@
         <div class="fam-field fam-field-full">
           <label for="m-board-title">看板标题</label>
           <input id="m-board-title" class="fam-input" maxlength="80" required>
-        </div>
-        <div class="fam-field fam-field-full">
-          <label for="m-board-tags">分类标签（逗号分隔，选填）</label>
-          <input id="m-board-tags" class="fam-input" maxlength="120">
         </div>
         <div class="fam-field fam-field-full">
           <label for="m-board-note">备注说明（选填）</label>

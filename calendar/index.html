@@ -14,10 +14,10 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/shared/family-shell.css?v=38">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=38">
-  <link rel="stylesheet" href="./site/calendar.css?v=38">
-  <script type="module" src="./site/app.js?v=38"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=39">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=39">
+  <link rel="stylesheet" href="./site/calendar.css?v=39">
+  <script type="module" src="./site/app.js?v=39"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -25,17 +25,25 @@
   <nav id="calSubnav" class="fam-sticky-subnav" aria-label="Calendar 栏目" hidden>
     <div class="fam-sticky-subnav-inner">
       <div class="fam-subnav" id="cal-tabs" role="tablist" aria-label="Calendar 视图">
-        <button class="fam-tab active" data-tab="month" role="tab" aria-selected="true" type="button">月历视图</button>
+        <button class="fam-tab active" data-tab="month" role="tab" aria-selected="true" type="button">家庭日历</button>
         <button class="fam-tab" data-tab="dates" role="tab" aria-selected="false" type="button">重要日子</button>
       </div>
     </div>
   </nav>
 
   <main id="suite-main" class="fam-container cal-main" hidden>
-    <section id="cal-month-view" aria-label="家庭月历">
-      <div id="cal-layers" class="cal-layers-bar" role="group" aria-label="日历图层筛选"></div>
-      <div class="cal-workbench">
-        <section id="cal-grid-card" class="fam-card cal-grid-card" aria-label="月历网格"></section>
+    <section id="cal-month-view" aria-label="家庭日历">
+      <div class="cal-top-bar">
+        <div id="cal-layers" class="cal-layers-bar" role="group" aria-label="日历图层筛选"></div>
+        <div id="cal-view-switch" class="fam-seg cal-view-switch" role="tablist" aria-label="日历视图切换">
+          <button class="fam-seg-btn" data-cal-view="week" role="tab" aria-selected="false" type="button">周</button>
+          <button class="fam-seg-btn active" data-cal-view="month" role="tab" aria-selected="true" type="button">月</button>
+          <button class="fam-seg-btn" data-cal-view="year" role="tab" aria-selected="false" type="button">年</button>
+          <button class="fam-seg-btn" data-cal-view="agenda" role="tab" aria-selected="false" type="button">任务</button>
+        </div>
+      </div>
+      <div id="cal-workbench" class="cal-workbench">
+        <section id="cal-grid-card" class="fam-card cal-grid-card" aria-label="日历视图内容"></section>
         <aside id="cal-detail-card" class="fam-card cal-detail-card" aria-label="选中日期详情"></aside>
       </div>
     </section>

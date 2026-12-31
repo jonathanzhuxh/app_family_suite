@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=38';
-import { createVaultDomain } from '/shared/suite-domain.js?v=38';
-import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=38';
-import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=38';
-import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=38';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=39';
+import { createVaultDomain } from '/shared/suite-domain.js?v=39';
+import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=39';
+import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=39';
+import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=39';
 
 const toast = createToastController('toast');
 const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card', 'contract']);
@@ -44,6 +44,51 @@ function render() {
   const items = vaultDomain.vaultState.items;
   const decryptedMap = vaultDomain.vaultState.decryptedMap;
   const legacyItems = items.filter((it) => it.identifier && !isEncryptedField(it.identifier));
+
+  const idDocCount = items.filter((it) => it.category === 'id_doc').length;
+  const bankCardCount = items.filter((it) => it.category === 'bank_card').length;
+  const contractCount = items.filter((it) => it.category === 'contract').length;
+  const expiringCount = items.filter((it) => isExpiringStatus(it.expiry_date)).length;
+
+  const kpiEl = el('vault-kpis');
+  if (kpiEl) {
+    const kpiCards = [
+      { key: 'id_doc', label: '证件数', value: idDocCount, active: state.cat === 'id_doc' && state.statusFilter === 'all', warn: false },
+      { key: 'bank_card', label: '银行卡数', value: bankCardCount, active: state.cat === 'bank_card' && state.statusFilter === 'all', warn: false },
+      { key: 'contract', label: '合同数', value: contractCount, active: state.cat === 'contract' && state.statusFilter === 'all', warn: false },
+      { key: 'expiring', label: '即将到期数', value: expiringCount, active: state.statusFilter === 'expiring', warn: expiringCount > 0 },
+    ];
+    kpiEl.innerHTML = kpiCards.map((k) => `
+      <button
+        class="fam-kpi-card fam-kpi-card-btn${k.active ? ' is-selected' : ''}"
+        data-kpi="${k.key}"
+        type="button"
+        aria-pressed="${String(k.active)}">
+        <span class="fam-kpi-label">${k.label}</span>
+        <strong class="fam-kpi-value${k.warn && !k.active ? ' fam-text-danger' : ''}">${k.value}</strong>
+      </button>`).join('');
+    kpiEl.querySelectorAll('[data-kpi]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.kpi;
+        if (k === 'expiring') {
+          if (state.statusFilter === 'expiring' && state.cat === 'all') {
+            state.statusFilter = 'all';
+          } else {
+            state.cat = 'all';
+            state.statusFilter = 'expiring';
+          }
+        } else if (state.cat === k && state.statusFilter === 'all') {
+          state.cat = 'all';
+        } else {
+          state.cat = k;
+          state.statusFilter = 'all';
+        }
+        const statusEl = el('status-filter');
+        if (statusEl) statusEl.value = state.statusFilter;
+        render();
+      });
+    });
+  }
 
   const banner = el('encrypt-banner');
   if (legacyItems.length > 0 && state.ctx?.vaultFieldKey) {
