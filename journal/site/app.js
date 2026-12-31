@@ -1,10 +1,10 @@
 import {
   bootstrapSuiteModule, displayMemberName, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=44';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=44';
+} from '/shared/suite-bootstrap.js?v=45';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=45';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=44';
+} from '/shared/family-ui.js?v=45';
 
 const toast = createToastController('toast');
 const state = { ctx: null, entries: [], editingId: null, initialSyncPending: false };

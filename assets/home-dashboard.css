@@ -190,7 +190,8 @@
   .home-page .fam-compact-card {
     height: 100px;
     min-height: 100px;
-    padding: 10px 12px;
+    padding: 12px 14px;
+    gap: 7px;
     align-items: flex-start;
     justify-content: center;
     text-align: left;
@@ -199,18 +200,24 @@
   .home-page .fam-card-head {
     flex-direction: row;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
+    gap: 10px;
+    margin-bottom: 0;
+    width: 100%;
+    min-width: 0;
   }
   .home-page .fam-card-icon {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 9px;
   }
-  .home-page .fam-card-icon svg { width: 15px; height: 15px; }
+  .home-page .fam-card-icon svg { width: 19px; height: 19px; }
   .home-page .fam-compact-card .proj-title {
-    font-size: 13.5px;
-    line-height: 1.25;
+    font-size: 15.5px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .home-page .fam-compact-card .proj-desc {
     display: -webkit-box;
@@ -231,11 +238,11 @@
   .dash-kpi-card {
     height: 100px;
     min-height: 100px;
-    padding: 10px 12px;
-    gap: 2px;
+    padding: 12px 14px;
+    gap: 3px;
     overflow: hidden;
   }
-  .dash-metric-val { font-size: 20px; line-height: 1.15; }
+  .dash-metric-val { font-size: 22px; line-height: 1.15; }
   .dash-kpi-grid.is-child .dash-metric-sub { display: none; }
 }
 
