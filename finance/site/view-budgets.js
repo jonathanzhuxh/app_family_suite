@@ -1,11 +1,11 @@
 // Budgets view + Other settings view (per-member default expense prefs & FX rates).
-import { el } from '/shared/family-ui.js?v=43';
+import { el } from '/shared/family-ui.js?v=44';
 import {
   evaluateBudgets,
   formatMinorMoney,
   minorScaleFor,
   txToSgdMinor,
-} from './finance-model.js?v=43';
+} from './finance-model.js?v=44';
 import {
   formatAccountOption,
   getAllTransactions,
@@ -17,7 +17,7 @@ import {
   state,
   toast,
   updateFinanceConfig,
-} from './state-sync.js?v=43';
+} from './state-sync.js?v=44';
 
 let onOpenBudget = null;
 export function setBudgetsOpenHandler(fn) {
