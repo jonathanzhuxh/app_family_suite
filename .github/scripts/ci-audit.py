@@ -101,8 +101,8 @@ VOID_HTML_TAGS = {
     "link", "meta", "param", "source", "track", "wbr",
 }
 FORBIDDEN_TOPBAR_LOCK_IDS = {"lock-btn", "career-lock", "lockBtn"}
-EXCLUDED_SUITE_LAYOUT_FILES = {"index.html", "boards/doc.html"}
-EXCLUDED_SUITE_LAYOUT_PREFIXES = ("login/", "recovery/")
+EXCLUDED_SUITE_LAYOUT_FILES = {"index.html", "modules/boards/doc.html"}
+EXCLUDED_SUITE_LAYOUT_PREFIXES = ("login/", "recovery/", "auth/login/", "auth/recovery/")
 
 
 class SuiteTopBarAuditParser(HTMLParser):
@@ -537,7 +537,7 @@ def check_rule_7_html_sec_links(root: Path, kind: str, files: list[Path], res: A
             res.fail(rule, f"{rel} missing Content-Security-Policy meta tag")
         else:
             is_offline_doc_viewer = (
-                rel.as_posix() == "boards/doc.html"
+                rel.as_posix() == "modules/boards/doc.html"
                 and "connect-src 'none'" in csp
                 and "'unsafe-eval'" not in csp
                 and 'sandbox="allow-scripts"' in txt

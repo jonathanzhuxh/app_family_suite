@@ -1,20 +1,20 @@
 import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, random, removeMemberPasskey, unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=55';
-import { accessPath } from './routes.js?v=55';
-import { clearSession, readSession } from './session.js?v=55';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=55';
+} from './vault.js?v=57';
+import { accessPath } from './routes.js?v=57';
+import { clearSession, readSession } from './session.js?v=57';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=57';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=55';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=55';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=55';
-import { exportFamilySqlite } from './family-export.js?v=55';
-import { exportFamilyMarkdown } from './family-export-md.js?v=55';
-import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=55';
-import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=55';
+} from './write-token.js?v=57';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=57';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=57';
+import { exportFamilySqlite } from './family-export.js?v=57';
+import { exportFamilyMarkdown } from './family-export-md.js?v=57';
+import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=57';
+import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=57';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');
@@ -292,7 +292,7 @@ async function showUnlocked(opened, started, expires, persistent) {
     avatarUrl: avatars[opened.member] || '',
     onSync: refreshSettingsState,
     onLock: lock,
-    settingsHref: '/settings/',
+    settingsHref: '/modules/settings/',
   });
 
   const remaining = Math.max(0, expires - Date.now());

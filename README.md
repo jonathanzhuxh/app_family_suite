@@ -2,7 +2,7 @@
 
 面向家庭日常协作与成长管理的纯静态 Web 应用套件，独立托管于 `family.jonathanzhuxh.com` 单 PWA 体系下。
 
-## 核心模块（11 大业务模块 + 系统管理）
+## 核心模块（12 大业务模块 + 3 个系统支持入口）
 
 - **Finance**：多币种家庭账本、净资产、预算报表与整数最小货币单位记账（仅家长可见）。
 - **Tasks**：家庭待办与证件到期、疫苗提醒、库存低阈值自动联动，支持多选关联 Boards 决策看板。
@@ -11,11 +11,20 @@
 - **Weather**：家庭晴雨表（晴天好评、小雨踩雷、雨过天晴销案）。
 - **Journal**：家庭生活与成长日志（孩子仅可编辑自己发布的记录）。
 - **Wishlist**：想吃、想玩、想买、想去心愿单（支持孩子提交心愿，家长管理拔草）。
+- **Outings**：亲子出游常去地点沉淀（支持室内/户外/雨天友好筛选、餐饮备选与游玩贴士、`+1 去过` 打卡，儿童只读、家长读写）。
 - **Health**：Jerry 生长曲线（WHO）、双城疫苗接种与就医用药记录（仅家长可见）。
 - **Boards**：专题决策 HTML 看板管理中心，支持网页直接上传/粘贴 HTML 并在安全沙箱预览（仅家长可见）。
 - **Vault**：全家证件与银行卡管理（号码由客户端加密存储，默认掩码显示，严禁 CVV、PIN 或原图；仅家长可见）。
 - **Contact**：家庭常用联系信息与登记资料管理（客户端 AES-GCM-256 加密存储，解锁后支持一键复制，仅家长可见）。
-- **Guide / Settings / Feedback**：离线使用指南（含儿童精简版与升级日志）、账号安全与同步导出、问题反馈工单。
+- **Guidance / Feedback / Settings**：离线使用指南（含儿童精简版与升级日志）、问题反馈工单、账号安全与同步导出。
+
+## 目录结构
+
+- `frame/`：统一框架底座、鉴权、路由（`/modules/<slug>/`、`/auth/{login,recovery}/`）与公共 UI 组件。
+- `modules/`：15 个业务与系统支持模块（`boards`、`calendar`、`contact`、`feedback`、`finance`、`guide`、`health`、`journal`、`outings`、`settings`、`storage`、`tasks`、`vault`、`weather`、`wishlist`）。
+- `auth/`：登录（`auth/login/`）与档案初始化/恢复（`auth/recovery/`）。
+- `assets/`：图标、首页样式与主题资源。
+- `vendor/`：离线依赖（如 `sql-wasm.*`）。
 
 ## 架构与安全
 

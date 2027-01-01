@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#b45309">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Guide · Family Suite">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Guide · Family Suite</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/frame/family-shell.css?v=57">
+  <link rel="stylesheet" href="/frame/family-ui.css?v=57">
+  <link rel="stylesheet" href="./site/guide.css?v=57">
+  <script type="module" src="./site/app.js?v=57"></script>
+</head>
+<body class="family-project fam-body">
+  <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
+  <header id="suite-header" hidden></header>
+  <nav id="guideSubnav" class="fam-sticky-subnav" aria-label="Guide 栏目" hidden>
+    <div class="fam-sticky-subnav-inner">
+      <div class="fam-subnav" id="guide-tabs" role="tablist" aria-label="使用指南栏目">
+        <button class="fam-tab active" data-tab="modules" role="tab" aria-selected="true" type="button">模块指南</button>
+        <button class="fam-tab" data-tab="changelog" role="tab" aria-selected="false" type="button">升级日志</button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="suite-main" class="fam-container guide-main" hidden>
+    <div id="parent-preview-bar" class="fam-alert-banner guide-preview-bar hidden" role="note">
+      <span id="preview-bar-text">当前为家长完整版使用指南</span>
+      <button id="toggle-kid-preview" class="fam-btn fam-btn-sm" type="button">预览小朋友视角</button>
+    </div>
+
+    <section id="guide-kid-view" class="hidden" aria-label="小朋友使用指南"></section>
+
+    <section id="guide-parent-view" class="hidden" aria-label="家长使用指南">
+      <div id="guide-content"></div>
+    </section>
+  </main>
+
+  <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>
+  <div id="toast" class="fam-toast hidden" role="status"></div>
+</body>
+</html>

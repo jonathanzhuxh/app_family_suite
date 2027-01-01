@@ -203,7 +203,7 @@ export async function copyText(text) {
   }
 }
 
-import { renderAvatarHtml } from './avatars.js?v=55';
+import { renderAvatarHtml } from './avatars.js?v=57';
 
 const ROLE_LABELS = Object.freeze({ Z: '家长 · 管理员', S: '家长', J: '小朋友' });
 
@@ -226,7 +226,7 @@ function formatSyncMeta(kind, text) {
   return { state, sub };
 }
 
-function buildUserMenuHtml({ member = '', displayName = '', avatarUrl = '', hasSync = false, settingsHref = '/settings/' }) {
+function buildUserMenuHtml({ member = '', displayName = '', avatarUrl = '', hasSync = false, settingsHref = '/modules/settings/' }) {
   const label = String(displayName || member || '成员').trim();
   const roleLabel = ROLE_LABELS[member] || '家庭成员';
   return `
@@ -290,7 +290,7 @@ function buildUserMenuHtml({ member = '', displayName = '', avatarUrl = '', hasS
     </div>`;
 }
 
-function bindUserMenuEvents(container, { onSync = null, onLock = null, settingsHref = '/settings/' }, signal) {
+function bindUserMenuEvents(container, { onSync = null, onLock = null, settingsHref = '/modules/settings/' }, signal) {
   const wrap = container.querySelector('.suite-user-wrap');
   const userBtn = container.querySelector('#suite-user-btn');
   const menu = container.querySelector('#suite-user-menu');
@@ -325,7 +325,7 @@ function bindUserMenuEvents(container, { onSync = null, onLock = null, settingsH
   container.querySelector('#suite-menu-settings')?.addEventListener('click', (e) => {
     setOpen(false);
     const curNorm = location.pathname.replace(/\/index\.html$/, '/');
-    const targetNorm = String(settingsHref || '/settings/').split('?')[0];
+    const targetNorm = String(settingsHref || '/modules/settings/').split('?')[0];
     if (curNorm === targetNorm) {
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -361,7 +361,7 @@ export function renderSuiteUserMenu(container, opts = {}) {
     avatarUrl = '',
     onSync = null,
     onLock = null,
-    settingsHref = '/settings/',
+    settingsHref = '/modules/settings/',
   } = opts;
   container.innerHTML = buildUserMenuHtml({
     member,
@@ -540,7 +540,7 @@ export function renderSuiteShellHeader(container, {
   displayName = '',
   avatarUrl = '',
   onLock = null,
-  settingsHref = '/settings/',
+  settingsHref = '/modules/settings/',
   search = null,
 } = {}) {
   if (!container) return;

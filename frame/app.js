@@ -1,13 +1,13 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=55';
-import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=55';
-import { clearSession, readSession } from './session.js?v=55';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=55';
-import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=55';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=55';
-import { FamilyGitHubStore } from './family-db.js?v=55';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=55';
-import { createHomeDashboard } from './home-dashboard.js?v=55';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=55';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=57';
+import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=57';
+import { clearSession, readSession } from './session.js?v=57';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=57';
+import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=57';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=57';
+import { FamilyGitHubStore } from './family-db.js?v=57';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=57';
+import { createHomeDashboard } from './home-dashboard.js?v=57';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=57';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -92,11 +92,11 @@ function render() {
       avatarUrl: cachedAvatars[session.member] || '',
       onSync: () => dashboardCtrl?.refresh(),
       onLock: lock,
-      settingsHref: '/settings/',
+      settingsHref: '/modules/settings/',
     });
     const pendingLink = el('pending-changes')?.querySelector('a');
     if (pendingLink) {
-      pendingLink.href = session.member === 'Z' ? '/settings/?tab=admin' : '/settings/?tab=profile';
+      pendingLink.href = session.member === 'Z' ? '/modules/settings/?tab=admin' : '/modules/settings/?tab=profile';
     }
     renderModules();
   }
@@ -182,7 +182,7 @@ async function init() {
   }
   const route = legacyRoute();
   if (route === 'settings') {
-    location.replace('/settings/');
+    location.replace('/modules/settings/');
     return;
   }
   const saved = await readSession();
@@ -230,7 +230,7 @@ async function init() {
 
 window.addEventListener('hashchange', () => {
   const route = legacyRoute();
-  if (route === 'settings') location.replace('/settings/');
+  if (route === 'settings') location.replace('/modules/settings/');
   else if (FAMILY_APPS.has(route)) location.replace(FAMILY_APPS.get(route));
 });
 window.addEventListener('pagehide', conceal);

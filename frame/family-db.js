@@ -1,18 +1,18 @@
 /**
  * Shared Family SQLite (sql.js WASM) + Conflict-Free GitHub Sync Engine.
  */
-import { FAMILY_OWNER, FAMILY_REPO, toBase64Utf8 } from './write-token.js?v=55';
-import { FINANCE_SCHEMA_SQL } from './family-schema.js?v=55';
+import { FAMILY_OWNER, FAMILY_REPO, toBase64Utf8 } from './write-token.js?v=57';
+import { FINANCE_SCHEMA_SQL } from './family-schema.js?v=57';
 
 export const CACHE_DB_NAME = 'jz-family-meta-cache-v2';
 export const DEFAULT_TS = '2026-12-14T13:15:00.000Z';
 export const FINANCE_CONFIG_SHARDS = Object.freeze({
-  meta: 'finance/config/meta.json',
-  fx_rates: 'finance/config/fx_rates.json',
-  accounts: 'finance/config/accounts.json',
-  categories: 'finance/config/categories.json',
-  recurring: 'finance/config/recurring.json',
-  budgets: 'finance/config/budgets.json',
+  meta: 'modules/finance/config/meta.json',
+  fx_rates: 'modules/finance/config/fx_rates.json',
+  accounts: 'modules/finance/config/accounts.json',
+  categories: 'modules/finance/config/categories.json',
+  recurring: 'modules/finance/config/recurring.json',
+  budgets: 'modules/finance/config/budgets.json',
 });
 
 const LEGACY_CACHE_DB_NAME = 'jz-family-meta-cache-v1';

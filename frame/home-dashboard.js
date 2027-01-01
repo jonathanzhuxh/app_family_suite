@@ -1,6 +1,6 @@
-import { parseJsonl, sortEvents } from './family-db.js?v=55';
-import { daysUntil } from './family-ui.js?v=55';
-import { replayEventsByEntity } from './suite-bootstrap.js?v=55';
+import { parseJsonl, sortEvents } from './family-db.js?v=57';
+import { daysUntil } from './family-ui.js?v=57';
+import { replayEventsByEntity } from './suite-bootstrap.js?v=57';
 
 const RAIN_WEIGHTS = Object.freeze({
   rainy: 1,
@@ -40,11 +40,11 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
 
   async function readCacheSnapshot() {
     const basePromises = [
-      store.readCachedPrefix('weather/events/'),
-      store.readCachedPrefix('wishlist/events/'),
+      store.readCachedPrefix('modules/weather/events/'),
+      store.readCachedPrefix('modules/wishlist/events/'),
     ];
     if (!isChild) {
-      basePromises.push(store.readCachedPrefix('tasks/events/'));
+      basePromises.push(store.readCachedPrefix('modules/tasks/events/'));
     }
     const res = await Promise.all(basePromises);
     if (destroyed) return false;
@@ -71,11 +71,11 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
     onSyncState?.('syncing', '同步中…');
     try {
       const reqs = [
-        store.loadDomainShards('weather/events'),
-        store.loadDomainShards('wishlist/events'),
+        store.loadDomainShards('modules/weather/events'),
+        store.loadDomainShards('modules/wishlist/events'),
       ];
       if (!isChild) {
-        reqs.push(store.loadDomainShards('tasks/events'));
+        reqs.push(store.loadDomainShards('modules/tasks/events'));
       }
       const res = await Promise.all(reqs);
       if (destroyed) return;
@@ -102,17 +102,17 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
 
     return `
       <div class="dash-kpi-grid is-child">
-        <a class="dash-kpi-card" href="/wishlist/">
+        <a class="dash-kpi-card" href="/modules/wishlist/">
           <span class="dash-metric-lbl">心愿单</span>
           <strong class="dash-metric-val">${jOpenWishes}</strong>
           <span class="dash-metric-sub">待实现心愿</span>
         </a>
-        <a class="dash-kpi-card" href="/weather/">
+        <a class="dash-kpi-card" href="/modules/weather/">
           <span class="dash-metric-lbl">星星</span>
           <strong class="dash-metric-val is-accent">${stars}</strong>
           <span class="dash-metric-sub">累计星星</span>
         </a>
-        <a class="dash-kpi-card" href="/weather/" title="未销案雨天按权重统计：小雨 1、中雨 2、大雨 3">
+        <a class="dash-kpi-card" href="/modules/weather/" title="未销案雨天按权重统计：小雨 1、中雨 2、大雨 3">
           <span class="dash-metric-lbl">雨滴</span>
           <strong class="dash-metric-val${drops > 0 ? ' is-warn' : ''}">${drops}</strong>
           <span class="dash-metric-sub">雨还在下</span>
@@ -132,22 +132,22 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
 
     return `
       <div class="dash-kpi-grid">
-        <a class="dash-kpi-card" href="/tasks/">
+        <a class="dash-kpi-card" href="/modules/tasks/">
           <span class="dash-metric-lbl">临近任务</span>
           <strong class="dash-metric-val${soonTasks > 0 ? ' is-accent' : ''}">${soonTasks}</strong>
           <span class="dash-metric-sub">未来 7 天到期</span>
         </a>
-        <a class="dash-kpi-card" href="/wishlist/">
+        <a class="dash-kpi-card" href="/modules/wishlist/">
           <span class="dash-metric-lbl">心愿单</span>
           <strong class="dash-metric-val">${openWishes}</strong>
           <span class="dash-metric-sub">待实现心愿</span>
         </a>
-        <a class="dash-kpi-card" href="/weather/">
+        <a class="dash-kpi-card" href="/modules/weather/">
           <span class="dash-metric-lbl">星星</span>
           <strong class="dash-metric-val is-accent">${jStars}</strong>
           <span class="dash-metric-sub">累计星星</span>
         </a>
-        <a class="dash-kpi-card" href="/weather/" title="未销案雨天按权重统计：小雨 1、中雨 2、大雨 3">
+        <a class="dash-kpi-card" href="/modules/weather/" title="未销案雨天按权重统计：小雨 1、中雨 2、大雨 3">
           <span class="dash-metric-lbl">雨滴</span>
           <strong class="dash-metric-val${rainDrops > 0 ? ' is-warn' : ''}">${rainDrops}</strong>
           <span class="dash-metric-sub">雨还在下</span>

@@ -5,9 +5,9 @@
 import {
   assembleFinanceConfig, DEFAULT_TS, insertFinanceIntoDb, loadCachedFinanceDocs,
   loadSqlJs, parseJsonlCacheFiles, queryRows, replayFinanceTransactions, runBatch, sortEvents,
-} from './family-db.js?v=55';
-import { SCHEMA_DDL } from './family-schema.js?v=55';
-import { decryptVaultField, maskSensitiveIdentifier } from './vault-crypto.js?v=55';
+} from './family-db.js?v=57';
+import { SCHEMA_DDL } from './family-schema.js?v=57';
+import { decryptVaultField, maskSensitiveIdentifier } from './vault-crypto.js?v=57';
 
 export const EXPORT_DOMAIN_ORDER = Object.freeze(['vault', 'finance', 'storage', 'weather', 'tasks', 'wishlist', 'outings', 'journal', 'health']);
 export const EXPORT_DOMAIN_LABELS = Object.freeze({
@@ -36,29 +36,29 @@ export function buildFilename(scope, ext) {
 }
 
 async function loadDomainData(store, domain) {
-  const prefix = `${domain}/`;
+  const prefix = `modules/${domain}/`;
   if (store?.pat) {
     try {
       if (domain === 'finance') {
-        const [docs, events] = await Promise.all([store.loadConfigDir('finance/config'), store.loadDomainShards('finance/ledger')]);
+        const [docs, events] = await Promise.all([store.loadConfigDir('modules/finance/config'), store.loadDomainShards('modules/finance/ledger')]);
         return { config: assembleFinanceConfig(docs), events, fromCache: false };
       }
       if (domain === 'storage') {
-        const [cfgFile, events] = await Promise.all([store.readFile('storage/config.json'), store.loadDomainShards('storage/events')]);
+        const [cfgFile, events] = await Promise.all([store.readFile('modules/storage/config.json'), store.loadDomainShards('modules/storage/events')]);
         return { config: cfgFile ? JSON.parse(cfgFile.text) : {}, events, fromCache: false };
       }
-      return { events: await store.loadDomainShards(`${domain}/events`), fromCache: false };
+      return { events: await store.loadDomainShards(`modules/${domain}/events`), fromCache: false };
     } catch {}
   }
   const cached = await store.readCachedPrefix(prefix);
   if (domain === 'finance') {
-    return { config: assembleFinanceConfig(loadCachedFinanceDocs(cached).docs), events: parseJsonlCacheFiles(cached, 'finance/ledger/'), fromCache: true };
+    return { config: assembleFinanceConfig(loadCachedFinanceDocs(cached).docs), events: parseJsonlCacheFiles(cached, 'modules/finance/ledger/'), fromCache: true };
   }
   if (domain === 'storage') {
-    const cfgFile = cached.find((f) => f.path === 'storage/config.json');
-    return { config: cfgFile ? JSON.parse(cfgFile.text) : {}, events: parseJsonlCacheFiles(cached, 'storage/events/'), fromCache: true };
+    const cfgFile = cached.find((f) => f.path === 'modules/storage/config.json');
+    return { config: cfgFile ? JSON.parse(cfgFile.text) : {}, events: parseJsonlCacheFiles(cached, 'modules/storage/events/'), fromCache: true };
   }
-  return { events: parseJsonlCacheFiles(cached, `${domain}/events/`), fromCache: true };
+  return { events: parseJsonlCacheFiles(cached, `modules/${domain}/events/`), fromCache: true };
 }
 
 export async function fetchDomainBundle(store, domains, onProgress) {
@@ -157,10 +157,10 @@ const SIMPLE_DOMAIN_SPECS = {
     const seen = new Set();
     const list = [];
     for (const item of [...rawList, r.doc_path]) {
-      const s = String(item || '').trim().replace(/^(?:tasks\/docs\/|boards\/)/, '');
+      const s = String(item || '').trim().replace(/^(?:tasks\/docs\/|modules\/boards\/|boards\/)/, '');
       if (s && !seen.has(s)) { seen.add(s); list.push(s); }
     }
-    const primary = String(r.doc_path || '').trim().replace(/^(?:tasks\/docs\/|boards\/)/, '') || list[0] || '';
+    const primary = String(r.doc_path || '').trim().replace(/^(?:tasks\/docs\/|modules\/boards\/|boards\/)/, '') || list[0] || '';
     return [r.id, r.title || '', r.category || 'household', r.target_date || '', r.status || 'todo', r.completed_date || '', primary, JSON.stringify(list), r.note || '', r.updated_at, r.updated_by || 'Z'];
   }],
   weather: ['weather', 'weather_events', 'INSERT OR REPLACE INTO weather_events (id, member, kind, points, title, note, record_date, resolved, resolve_note, resolved_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'J', r.kind || 'sunny', Math.trunc(Number(r.points ?? 1)), r.title || '', r.note || '', r.record_date || '', r.resolved ? 1 : 0, r.resolve_note || '', r.resolved_date || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],

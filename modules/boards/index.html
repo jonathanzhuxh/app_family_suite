@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#b45309">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Boards · Family Suite">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Boards · Family Suite</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/frame/family-shell.css?v=57">
+  <link rel="stylesheet" href="/frame/family-ui.css?v=57">
+  <link rel="stylesheet" href="./site/boards.css?v=57">
+  <script type="module" src="./site/app.js?v=57"></script>
+</head>
+<body class="family-project fam-body">
+  <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
+  <header id="suite-header" hidden></header>
+
+  <main id="suite-main" class="fam-container" hidden>
+    <div id="boards-grid" class="boards-grid"></div>
+  </main>
+
+  <button id="upload-board-btn" class="fam-fab" type="button" aria-label="上传或新建看板" title="上传或新建看板" hidden>+</button>
+
+  <dialog id="board-upload-dialog" class="fam-dialog" aria-labelledby="upload-dlg-title">
+    <form id="board-upload-form" method="dialog" class="fam-dialog-form">
+      <h2 id="upload-dlg-title" class="fam-section-title">上传 / 新建看板</h2>
+      <div class="fam-form-grid">
+        <div class="fam-field fam-field-full">
+          <div id="board-dropzone" class="board-dropzone" tabindex="0">
+            <input id="f-board-file" class="board-file-input" type="file" accept=".html,.htm,text/html" aria-label="选择 HTML 文件">
+            <p class="board-dropzone-title">拖拽单个自包含 .html 文件到此处，或点击选择文件</p>
+            <p id="board-file-status" class="fam-field-hint">也可在下方直接粘贴完整 HTML 源码</p>
+          </div>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-board-html">HTML 源码</label>
+          <textarea id="f-board-html" class="fam-textarea fam-textarea-lg fam-mono" placeholder="<!doctype html>..." required></textarea>
+        </div>
+        <div class="fam-field">
+          <label for="f-board-title">看板标题</label>
+          <input id="f-board-title" class="fam-input" maxlength="80" required>
+        </div>
+        <div class="fam-field">
+          <label for="f-board-filename">文件名（英文 .html）</label>
+          <input id="f-board-filename" class="fam-input fam-mono" placeholder="如 travel_plan.html" pattern="^[A-Za-z0-9][A-Za-z0-9._-]*\.html$" maxlength="80" required>
+        </div>
+        <div class="fam-field fam-field-full" id="upload-meta-extra">
+          <label for="f-board-note">备注说明（选填）</label>
+          <textarea id="f-board-note" class="fam-textarea" maxlength="240"></textarea>
+        </div>
+      </div>
+      <div class="fam-dialog-footer">
+        <div class="fam-dialog-actions">
+          <button id="cancel-upload-btn" class="fam-btn" type="button">取消</button>
+          <button class="fam-btn fam-btn-primary" type="submit">保存并提交</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="board-meta-dialog" class="fam-dialog" aria-labelledby="meta-dlg-title">
+    <form id="board-meta-form" method="dialog" class="fam-dialog-form">
+      <h2 id="meta-dlg-title" class="fam-section-title">编辑看板信息</h2>
+      <div class="fam-form-grid">
+        <div class="fam-field fam-field-full">
+          <label for="m-board-title">看板标题</label>
+          <input id="m-board-title" class="fam-input" maxlength="80" required>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="m-board-note">备注说明（选填）</label>
+          <textarea id="m-board-note" class="fam-textarea" maxlength="240"></textarea>
+        </div>
+      </div>
+      <div class="fam-dialog-footer">
+        <div class="fam-dialog-actions">
+          <button id="cancel-meta-btn" class="fam-btn" type="button">取消</button>
+          <button class="fam-btn fam-btn-primary" type="submit">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>
+  <div id="toast" class="fam-toast hidden" role="status"></div>
+</body>
+</html>
