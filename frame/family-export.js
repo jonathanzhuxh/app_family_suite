@@ -5,9 +5,9 @@
 import {
   assembleFinanceConfig, DEFAULT_TS, insertFinanceIntoDb, loadCachedFinanceDocs,
   loadSqlJs, parseJsonlCacheFiles, queryRows, replayFinanceTransactions, runBatch, sortEvents,
-} from './family-db.js?v=53';
-import { SCHEMA_DDL } from './family-schema.js?v=53';
-import { decryptVaultField, maskSensitiveIdentifier } from './vault-crypto.js?v=53';
+} from './family-db.js?v=54';
+import { SCHEMA_DDL } from './family-schema.js?v=54';
+import { decryptVaultField, maskSensitiveIdentifier } from './vault-crypto.js?v=54';
 
 export const EXPORT_DOMAIN_ORDER = Object.freeze(['vault', 'finance', 'storage', 'weather', 'tasks', 'wishlist', 'outings', 'journal', 'health']);
 export const EXPORT_DOMAIN_LABELS = Object.freeze({
@@ -165,7 +165,7 @@ const SIMPLE_DOMAIN_SPECS = {
   }],
   weather: ['weather', 'weather_events', 'INSERT OR REPLACE INTO weather_events (id, member, kind, points, title, note, record_date, resolved, resolve_note, resolved_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'J', r.kind || 'sunny', Math.trunc(Number(r.points ?? 1)), r.title || '', r.note || '', r.record_date || '', r.resolved ? 1 : 0, r.resolve_note || '', r.resolved_date || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
   wishlist: ['wish', 'wishlist_items', 'INSERT OR REPLACE INTO wishlist_items (id, member, category, title, location_url, status, note, completed_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'family', r.category || 'eat', r.title || '', r.location_url || '', r.status || 'open', r.note || '', r.completed_date || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
-  outings: ['outing', 'outings_places', 'INSERT OR REPLACE INTO outings_places (id, name, environment, area, rain_friendly, cost_type, rating, visit_count, last_visited, map_url, note, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.name || '', r.environment || 'outdoor', r.area || '', r.rain_friendly ? 1 : 0, r.cost_type || 'free', Math.trunc(Number(r.rating ?? 4)), Math.trunc(Number(r.visit_count ?? 1)), r.last_visited || '', r.map_url || '', r.note || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
+  outings: ['outing', 'outings_places', 'INSERT OR REPLACE INTO outings_places (id, name, environment, rain_friendly, cost_type, rating, visit_count, last_visited, dining_note, note, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.name || '', r.environment || 'outdoor', r.rain_friendly ? 1 : 0, r.cost_type || 'free', Math.trunc(Number(r.rating ?? 4)), Math.trunc(Number(r.visit_count ?? 1)), r.last_visited || '', r.dining_note || '', r.note || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
 };
 
 export async function exportFamilySqlite(store, scope = 'all', { onProgress, SQL: providedSql, includeRawVaultIds = false, vaultFieldKey = null } = {}) {

@@ -59,10 +59,11 @@
   color: var(--accent-hover);
 }
 
-.outings-map-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.outings-note-label {
+  display: inline-block;
+  margin-right: 6px;
+  font-weight: 600;
+  color: var(--heading);
 }
 
 @media (max-width: 767px) {

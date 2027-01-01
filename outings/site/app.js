@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/frame/suite-bootstrap.js?v=53';
-import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=53';
+} from '/frame/suite-bootstrap.js?v=54';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=54';
 import {
   labelFor, OUTING_COST_LABELS, OUTING_COST_OPTIONS, OUTING_ENV_LABELS, OUTING_ENV_OPTIONS,
-} from '/frame/family-enums.js?v=53';
+} from '/frame/family-enums.js?v=54';
 import {
   closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog, todayIso,
-} from '/frame/family-ui.js?v=53';
+} from '/frame/family-ui.js?v=54';
 
 const toast = createToastController('toast');
 const state = {
@@ -36,11 +36,6 @@ const domain = createDomainController({
     render();
   },
 });
-
-function safeMapUrl(raw) {
-  const s = String(raw || '').trim();
-  return /^https?:\/\//i.test(s) ? s : '';
-}
 
 function clampRating(val) {
   const n = Math.round(Number(val ?? 4));
@@ -104,7 +99,7 @@ function render() {
     if (state.cost !== 'all' && cost !== state.cost) return false;
     return matchesSearch([
       p.name,
-      p.area,
+      p.dining_note,
       p.note,
       labelFor(OUTING_ENV_LABELS, env),
       labelFor(OUTING_COST_LABELS, cost),
@@ -125,7 +120,6 @@ function render() {
     const env = p.environment || 'outdoor';
     const cost = p.cost_type || 'free';
     const visits = Math.max(0, Math.trunc(Number(p.visit_count ?? 1)));
-    const mapHref = safeMapUrl(p.map_url);
     return `
       <div class="fam-row-card fam-row-card-top">
         <div class="fam-row-main">
@@ -137,12 +131,11 @@ function render() {
             <span class="fam-badge ${cost === 'free' ? 'outings-badge-free' : 'outings-badge-paid'}">${escapeHtml(labelFor(OUTING_COST_LABELS, cost))}</span>
           </div>
           <div class="fam-row-meta">
-            ${p.area ? `<span>${escapeHtml(p.area)}</span>` : ''}
             <span>去过 ${visits} 次</span>
             ${p.last_visited ? `<span>最近 ${escapeHtml(p.last_visited)}</span>` : ''}
-            ${mapHref ? `<a class="outings-map-link" href="${escapeHtml(mapHref)}" target="_blank" rel="noopener noreferrer">打开地图 ↗</a>` : ''}
           </div>
-          ${p.note ? `<p class="outings-note">${escapeHtml(p.note)}</p>` : ''}
+          ${p.dining_note ? `<p class="outings-note"><span class="outings-note-label">餐饮备选</span>${escapeHtml(p.dining_note)}</p>` : ''}
+          ${p.note ? `<p class="outings-note"><span class="outings-note-label">游玩贴士</span>${escapeHtml(p.note)}</p>` : ''}
         </div>
         ${state.ctx.isChild ? '' : `
           <div class="fam-row-actions">
@@ -187,11 +180,10 @@ function openModal(row = null) {
     ? row.cost_type
     : (OUTING_COST_LABELS[state.cost] ? state.cost : 'free');
   el('f-rating').value = String(clampRating(row?.rating ?? 4));
-  el('f-area').value = row?.area || '';
   el('f-visits').value = String(Math.max(0, Math.trunc(Number(row?.visit_count ?? 1))));
   el('f-last-visited').value = row?.last_visited || (row ? '' : todayIso());
   el('f-rain').checked = Boolean(row ? row.rain_friendly : state.env === 'rain');
-  el('f-url').value = row?.map_url || '';
+  el('f-dining').value = row?.dining_note || '';
   el('f-note').value = row?.note || '';
   el('del-btn').classList.toggle('hidden', !row);
   openDialog(el('outing-dialog'));
@@ -204,7 +196,7 @@ async function init() {
     parentOnly: false,
     onSync: () => domain.syncRemote(false),
     search: {
-      placeholder: '搜索地点名称、区域、贴士或雨天友好…',
+      placeholder: '搜索地点名称、餐饮备选、贴士或雨天友好…',
       ariaLabel: '搜索溜娃去处',
       value: state.search,
       onInput: (val) => {
@@ -251,24 +243,18 @@ async function init() {
       e.preventDefault();
       const name = el('f-name').value.trim();
       if (!name) { toast('请填写地点名称', true); return; }
-      const rawUrl = el('f-url').value.trim();
-      if (rawUrl && !safeMapUrl(rawUrl)) {
-        toast('地图链接需以 http:// 或 https:// 开头', true);
-        return;
-      }
       const visitRaw = Number(el('f-visits').value);
       const visitCount = Number.isFinite(visitRaw) ? Math.max(0, Math.trunc(visitRaw)) : 1;
       const existing = state.editingId ? state.places.find((x) => x.id === state.editingId) : null;
       const ok = await domain.saveEvent(state.editingId || uid('out'), {
         name,
         environment: OUTING_ENV_LABELS[el('f-env').value] ? el('f-env').value : 'outdoor',
-        area: el('f-area').value.trim(),
         rain_friendly: el('f-rain').checked ? 1 : 0,
         cost_type: OUTING_COST_LABELS[el('f-cost').value] ? el('f-cost').value : 'free',
         rating: clampRating(el('f-rating').value),
         visit_count: visitCount,
         last_visited: el('f-last-visited').value.trim(),
-        map_url: rawUrl,
+        dining_note: el('f-dining').value.trim(),
         note: el('f-note').value.trim(),
         created_by: existing?.created_by || state.ctx.member,
       }, { busyTarget: el('outing-form') });

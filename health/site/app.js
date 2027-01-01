@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/frame/suite-bootstrap.js?v=53';
-import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=53';
-import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/frame/family-enums.js?v=53';
+} from '/frame/suite-bootstrap.js?v=54';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=54';
+import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/frame/family-enums.js?v=54';
 import {
   closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog, todayIso,
-} from '/frame/family-ui.js?v=53';
-import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=53';
-import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=53';
+} from '/frame/family-ui.js?v=54';
+import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=54';
+import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=54';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -315,8 +315,8 @@ function openModal(mode, row = null, opts = {}) {
     el('dlg-title').textContent = row ? '编辑身高体重' : '新增身高体重';
     el('form-fields').innerHTML = `
       <div class="fam-field"><label for="f-date">日期</label><input id="f-date" class="fam-input" type="date" value="${escapeHtml(row?.record_date || todayIso())}" required></div>
-      <div class="fam-field"><label for="f-h">身高 (cm)</label><input id="f-h" class="fam-input" type="number" step="0.1" min="20" max="220" value="${escapeHtml(row?.height_cm ?? '')}"></div>
-      <div class="fam-field"><label for="f-w">体重 (kg)</label><input id="f-w" class="fam-input" type="number" step="0.01" min="0.5" max="150" value="${escapeHtml(row?.weight_kg ?? '')}"></div>
+      <div class="fam-field"><label for="f-h">身高 (cm)</label><input id="f-h" class="fam-input" type="number" inputmode="decimal" step="0.1" min="20" max="220" value="${escapeHtml(row?.height_cm ?? '')}"></div>
+      <div class="fam-field"><label for="f-w">体重 (kg)</label><input id="f-w" class="fam-input" type="number" inputmode="decimal" step="0.01" min="0.5" max="150" value="${escapeHtml(row?.weight_kg ?? '')}"></div>
       <div class="fam-field fam-field-full"><label for="f-note">备注</label><input id="f-note" class="fam-input" value="${escapeHtml(row?.note || '')}"></div>
     `;
   } else if (mode === 'vaccine') {

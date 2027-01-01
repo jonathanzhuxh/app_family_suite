@@ -14,10 +14,10 @@
   <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/frame/family-shell.css?v=53">
-  <link rel="stylesheet" href="/frame/family-ui.css?v=53">
-  <link rel="stylesheet" href="./site/outings.css?v=53">
-  <script type="module" src="./site/app.js?v=53"></script>
+  <link rel="stylesheet" href="/frame/family-shell.css?v=54">
+  <link rel="stylesheet" href="/frame/family-ui.css?v=54">
+  <link rel="stylesheet" href="./site/outings.css?v=54">
+  <script type="module" src="./site/app.js?v=54"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -79,14 +79,10 @@
           </select>
         </div>
         <div class="fam-field">
-          <label for="f-area">区域与距离（可选）</label>
-          <input id="f-area" class="fam-input" maxlength="80" placeholder="例如：东海岸 · 驾车 15 分钟">
-        </div>
-        <div class="fam-field">
           <label for="f-visits">去过次数</label>
-          <input id="f-visits" class="fam-input" type="number" min="0" max="999" step="1" value="1">
+          <input id="f-visits" class="fam-input" type="number" inputmode="numeric" min="0" max="999" step="1" value="1">
         </div>
-        <div class="fam-field">
+        <div class="fam-field fam-field-full">
           <label for="f-last-visited">最近去过日期（可选）</label>
           <input id="f-last-visited" class="fam-input" type="date">
         </div>
@@ -97,8 +93,8 @@
           </label>
         </div>
         <div class="fam-field fam-field-full">
-          <label for="f-url">地图链接（可选）</label>
-          <input id="f-url" class="fam-input" type="url" placeholder="https://maps.google.com/...">
+          <label for="f-dining">餐饮备选（可选）</label>
+          <textarea id="f-dining" class="fam-textarea" placeholder="例如：周边好吃的餐厅、食阁、儿童友好餐馆或需要提前预约的店"></textarea>
         </div>
         <div class="fam-field fam-field-full">
           <label for="f-note">游玩贴士（可选）</label>
