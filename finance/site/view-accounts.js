@@ -1,12 +1,12 @@
 // Accounts & Net Worth view with drag-and-drop ordering, minor-unit precision,
 // deduplicated currency labels, and human-readable member display names.
-import { el } from '/shared/family-ui.js?v=45';
+import { el } from '/shared/family-ui.js?v=46';
 import {
   ACCOUNT_TYPES,
   formatMinorMoney,
   summarizeNetWorth,
-} from './finance-model.js?v=45';
-import { wireSimpleGridDrag } from './drag-reorder.js?v=45';
+} from './finance-model.js?v=46';
+import { wireSimpleGridDrag } from './drag-reorder.js?v=46';
 import {
   getAccountBalances,
   getAccountMap,
@@ -16,7 +16,7 @@ import {
   state,
   triggerSwitchTab,
   updateFinanceConfig,
-} from './state-sync.js?v=45';
+} from './state-sync.js?v=46';
 
 let onOpenAccount = null;
 export function setAccountsOpenHandler(fn) {

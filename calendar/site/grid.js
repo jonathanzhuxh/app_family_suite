@@ -1,4 +1,4 @@
-import { daysUntil, escapeHtml, todayIso } from '/shared/family-ui.js?v=45';
+import { daysUntil, escapeHtml, todayIso } from '/shared/family-ui.js?v=46';
 
 export const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}/;

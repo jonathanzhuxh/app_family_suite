@@ -1,12 +1,13 @@
 // Ledger view renderer with full filter DOM sync, __uncat__ support,
 // filtered KPIs, 100-row pagination, and clickable balance_update rows.
-import { el } from '/shared/family-ui.js?v=45';
+import { el } from '/shared/family-ui.js?v=46';
 import {
   TX_KIND_LABELS,
+  computeBalanceUpdateDeltas,
   evaluateBudgets,
   formatMinorMoney,
   txToSgdMinor,
-} from './finance-model.js?v=45';
+} from './finance-model.js?v=46';
 import {
   getAccountMap,
   getAllTransactions,
@@ -17,7 +18,7 @@ import {
   node,
   populateMemberSelect,
   state,
-} from './state-sync.js?v=45';
+} from './state-sync.js?v=46';
 
 let onOpenTx = null;
 export function setLedgerOpenTxHandler(fn) {
@@ -80,6 +81,7 @@ export function renderLedgerView() {
   const accMap = getAccountMap();
   const catMap = getCategoryMap();
   const allTxs = getAllTransactions();
+  const balanceDeltas = computeBalanceUpdateDeltas(allTxs);
 
   const periodTxs = state.ledgerAllMonths
     ? allTxs
@@ -239,6 +241,7 @@ export function renderLedgerView() {
       const amountCol = node('div', 'tx-amount-col');
       let amtText = formatMinorMoney(tx.amount_minor, tx.currency, { fxScaleMap });
       let amtClass = 'tx-amount';
+      let subText = '';
       if (tx.kind === 'expense') {
         amtText = `-${amtText}`;
         amtClass += ' amount-expense';
@@ -247,11 +250,28 @@ export function renderLedgerView() {
         amtClass += ' amount-income';
       } else if (tx.kind === 'transfer') {
         amtClass += ' amount-transfer';
+      } else if (tx.kind === 'balance_update') {
+        const info = balanceDeltas.get(tx.id);
+        const targetLabel = formatMinorMoney(tx.amount_minor, tx.currency, { fxScaleMap });
+        if (info && !info.isInitial) {
+          amtText = formatMinorMoney(info.deltaMinor, tx.currency, { fxScaleMap, signed: true });
+          amtClass += info.deltaMinor > 0
+            ? ' amount-income'
+            : info.deltaMinor < 0
+              ? ' amount-expense'
+              : ' amount-balance';
+          subText = `至 ${targetLabel}`;
+        } else {
+          amtClass += ' amount-balance';
+          subText = '初始余额';
+        }
       } else {
         amtClass += ' amount-balance';
       }
       amountCol.appendChild(node('span', amtClass, amtText));
-      if (tx.kind === 'transfer' && tx.to_currency && tx.to_currency !== tx.currency && tx.to_amount_minor != null) {
+      if (subText) {
+        amountCol.appendChild(node('span', 'tx-amount-sub', subText));
+      } else if (tx.kind === 'transfer' && tx.to_currency && tx.to_currency !== tx.currency && tx.to_amount_minor != null) {
         amountCol.appendChild(node('span', 'tx-amount-sub', `→ ${formatMinorMoney(tx.to_amount_minor, tx.to_currency, { fxScaleMap })}`));
       } else if (String(tx.currency).toUpperCase() !== 'SGD') {
         const sgdMinor = txToSgdMinor(tx, fxMap, fxScaleMap);

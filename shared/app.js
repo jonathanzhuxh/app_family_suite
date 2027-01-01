@@ -1,12 +1,12 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=45';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, safeRoute } from './routes.js?v=45';
-import { clearSession, readSession } from './session.js?v=45';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=45';
-import { escapeHtml } from './family-ui.js?v=45';
-import { FamilyGitHubStore } from './family-db.js?v=45';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=45';
-import { createHomeDashboard } from './home-dashboard.js?v=45';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=45';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=46';
+import { accessPath, FAMILY_APPS, FAMILY_MODULES, safeRoute } from './routes.js?v=46';
+import { clearSession, readSession } from './session.js?v=46';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=46';
+import { escapeHtml } from './family-ui.js?v=46';
+import { FamilyGitHubStore } from './family-db.js?v=46';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=46';
+import { createHomeDashboard } from './home-dashboard.js?v=46';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=46';
 
 const el = (id) => document.getElementById(id);
 let vault = null;

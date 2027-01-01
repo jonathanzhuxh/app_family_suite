@@ -10,8 +10,8 @@ import {
   fromMinor,
   minorScaleFor,
   toMinor,
-} from '/shared/family-enums.js?v=45';
-import { nowTimeHm, todayIso } from '/shared/family-ui.js?v=45';
+} from '/shared/family-enums.js?v=46';
+import { nowTimeHm, todayIso } from '/shared/family-ui.js?v=46';
 
 export {
   ACCOUNT_TYPE_SHORT,
@@ -258,3 +258,55 @@ export function buildCategoryMatrix(transactions, categoryMap, fxMap, fxScaleMap
 
   return { months, rows, totals, grandTotal, nonFixedTotals, nonFixedGrandTotal, hasFixed };
 }
+
+function cmpAsc(a, b) {
+  const sa = String(a ?? '');
+  const sb = String(b ?? '');
+  return sa < sb ? -1 : sa > sb ? 1 : 0;
+}
+
+export function computeBalanceUpdateDeltas(allTxs) {
+  const sorted = [...(allTxs || [])].sort((a, b) => (
+    cmpAsc(a.tx_date, b.tx_date)
+    || cmpAsc(a.tx_time || '00:00', b.tx_time || '00:00')
+    || cmpAsc(a.updated_at, b.updated_at)
+    || cmpAsc(a.id, b.id)
+  ));
+
+  const running = new Map();
+  const hasPrior = new Set();
+  const deltas = new Map();
+
+  for (const tx of sorted) {
+    const amt = Math.round(Number(tx?.amount_minor || 0));
+    const accId = tx?.account_id;
+    if (!accId) continue;
+
+    if (tx.kind === 'income') {
+      running.set(accId, (running.get(accId) ?? 0) + amt);
+      hasPrior.add(accId);
+    } else if (tx.kind === 'expense') {
+      running.set(accId, (running.get(accId) ?? 0) - amt);
+      hasPrior.add(accId);
+    } else if (tx.kind === 'transfer') {
+      const toAccId = tx.to_account_id;
+      if (toAccId && toAccId !== accId) {
+        const toAmt = tx.to_amount_minor != null ? Math.round(Number(tx.to_amount_minor)) : amt;
+        running.set(accId, (running.get(accId) ?? 0) - amt);
+        running.set(toAccId, (running.get(toAccId) ?? 0) + toAmt);
+        hasPrior.add(accId);
+        hasPrior.add(toAccId);
+      }
+    } else if (tx.kind === 'balance_update') {
+      const isInitial = !hasPrior.has(accId);
+      const prevMinor = isInitial ? 0 : (running.get(accId) ?? 0);
+      const deltaMinor = amt - prevMinor;
+      deltas.set(tx.id, { prevMinor, targetMinor: amt, deltaMinor, isInitial });
+      running.set(accId, amt);
+      hasPrior.add(accId);
+    }
+  }
+
+  return deltas;
+}
+
