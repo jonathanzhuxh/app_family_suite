@@ -1,6 +1,6 @@
-import { parseJsonl, sortEvents } from './family-db.js?v=58';
-import { daysUntil } from './family-ui.js?v=58';
-import { replayEventsByEntity } from './suite-bootstrap.js?v=58';
+import { parseJsonl, sortEvents } from './family-db.js?v=59';
+import { daysUntil } from './family-ui.js?v=59';
+import { replayEventsByEntity } from './suite-bootstrap.js?v=59';
 
 const RAIN_WEIGHTS = Object.freeze({
   rainy: 1,

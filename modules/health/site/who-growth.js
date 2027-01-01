@@ -1,6 +1,6 @@
 // WHO Child Growth Standards (0-60m) & WHO 2007 Reference (61-72m) for Boys.
 // Pure zero-dependency inline SVG chart (DESIGN.md minimalist grid + tap-friendly readout).
-import { escapeHtml } from '/frame/family-ui.js?v=58';
+import { escapeHtml } from '/frame/family-ui.js?v=59';
 
 export const WHO_BOYS_HEIGHT = [
   { m: 0, p15: 47.9, p50: 49.9, p85: 51.8 },

@@ -3,18 +3,18 @@
  * Handles session verification, role guard, FamilyGitHubStore initialization,
  * header rendering, SW registration, pre-auth flash concealment, and lock/pagehide cleanup.
  */
-import { clearSession, readSession } from './session.js?v=58';
-import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=58';
-import { accessPath } from './routes.js?v=58';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=58';
-import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=58';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=58';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=58';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=58';
+import { clearSession, readSession } from './session.js?v=59';
+import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=59';
+import { accessPath } from './routes.js?v=59';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=59';
+import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=59';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=59';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=59';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=59';
 import {
   createToastController, nowTimeHm, renderSuiteShellHeader, setSuiteHeaderSearch,
   syncSuiteHeaderSearch, updateShellSyncButton, updateSuiteShellAvatar,
-} from './family-ui.js?v=58';
+} from './family-ui.js?v=59';
 
 export { createToastController };
 
@@ -80,6 +80,45 @@ export function setSuiteSyncStatus(kind, text) {
   updateShellSyncButton('suite-sync-btn', kind, text);
 }
 
+let swUpdateBound = false;
+
+function showSwUpdateToast() {
+  if (document.getElementById('sw-update-toast') || !document.body) return;
+  const bar = document.createElement('div');
+  bar.id = 'sw-update-toast';
+  bar.className = 'sw-update-toast';
+  bar.setAttribute('role', 'status');
+  bar.setAttribute('aria-live', 'polite');
+  const label = document.createElement('span');
+  label.textContent = '已更新到新版';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'sw-update-btn';
+  btn.textContent = '立即刷新';
+  btn.addEventListener('click', () => location.reload());
+  bar.append(label, btn);
+  document.body.appendChild(bar);
+}
+
+export function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  if (!swUpdateBound) {
+    swUpdateBound = true;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) showSwUpdateToast();
+    });
+  }
+  navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+    .then((reg) => {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) reg.update().catch(() => {});
+      });
+    })
+    .catch(() => {});
+}
+
 export async function bootstrapSuiteModule({
   route,
   title,
@@ -89,9 +128,7 @@ export async function bootstrapSuiteModule({
   onBeforeHide = null,
   search = null,
 }) {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-  }
+  registerServiceWorker();
 
   const saved = await readSession();
   if (!saved) {

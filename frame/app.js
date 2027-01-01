@@ -1,13 +1,14 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=58';
-import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=58';
-import { clearSession, readSession } from './session.js?v=58';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=58';
-import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=58';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=58';
-import { FamilyGitHubStore } from './family-db.js?v=58';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=58';
-import { createHomeDashboard } from './home-dashboard.js?v=58';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=58';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=59';
+import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=59';
+import { clearSession, readSession } from './session.js?v=59';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=59';
+import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=59';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=59';
+import { FamilyGitHubStore } from './family-db.js?v=59';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=59';
+import { createHomeDashboard } from './home-dashboard.js?v=59';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=59';
+import { registerServiceWorker } from './suite-bootstrap.js?v=59';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -177,9 +178,7 @@ async function startDashboard(opened) {
 }
 
 async function init() {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-  }
+  registerServiceWorker();
   const route = legacyRoute();
   if (route === 'settings') {
     location.replace('/modules/settings/');
