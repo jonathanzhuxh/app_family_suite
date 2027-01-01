@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=46';
-import { setFormBusy } from '/shared/suite-domain.js?v=46';
+} from '/shared/suite-bootstrap.js?v=47';
+import { setFormBusy } from '/shared/suite-domain.js?v=47';
 import {
   closeDialog, createToastController, el, escapeHtml, nowTimeHm, openDialog,
-} from '/shared/family-ui.js?v=46';
+} from '/shared/family-ui.js?v=47';
 import {
   BOARDS_DIR, BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename,
-} from './preview.js?v=46';
+} from './preview.js?v=47';
 
 const toast = createToastController('toast');
 const state = {
@@ -365,13 +365,22 @@ async function init() {
     title: 'Boards',
     parentOnly: true,
     onSync: () => syncAll(false),
+    search: {
+      placeholder: '搜索看板标题、文件名或备注…',
+      ariaLabel: '搜索看板',
+      value: state.search,
+      onInput: (val) => {
+        state.search = val || '';
+        render();
+      },
+      onClear: () => {
+        state.search = '';
+        render();
+      },
+    },
   });
   if (!state.ctx) return;
 
-  el('boards-search')?.addEventListener('input', (e) => {
-    state.search = e.target.value || '';
-    render();
-  });
   el('upload-board-btn')?.addEventListener('click', () => openUploadModal('create'));
   el('cancel-upload-btn')?.addEventListener('click', () => closeDialog(el('board-upload-dialog')));
   el('cancel-meta-btn')?.addEventListener('click', () => closeDialog(el('board-meta-dialog')));

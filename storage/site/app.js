@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=46';
-import { closeDialog, copyText, el, escapeHtml, nowTimeHm, openDialog } from '/shared/family-ui.js?v=46';
-import { sortEvents } from '/shared/family-db.js?v=46';
+} from '/shared/suite-bootstrap.js?v=47';
+import { closeDialog, copyText, el, escapeHtml, nowTimeHm, openDialog } from '/shared/family-ui.js?v=47';
+import { sortEvents } from '/shared/family-db.js?v=47';
 
 const DEFAULT_CATEGORIES = ['纸品', '清洁', '洗衣', '饮料', '护理', '洗浴', '厨房', '宠物', '药品', '口腔'];
 const toast = createToastController('toast');
@@ -395,11 +395,31 @@ function renderAll() {
   renderActiveView();
 }
 
+function getSearchConfig() {
+  return {
+    placeholder: '搜索物品或分类…',
+    ariaLabel: '搜索物品或分类',
+    value: state.searchQuery,
+    onInput: (val) => {
+      clearTimeout(state.searchDebounceTimer);
+      state.searchDebounceTimer = setTimeout(() => {
+        state.searchQuery = val;
+        renderActiveView();
+      }, 150);
+    },
+    onClear: () => {
+      clearTimeout(state.searchDebounceTimer);
+      state.searchQuery = '';
+      renderActiveView();
+    },
+  };
+}
+
 function switchTab(tabName) {
   const nextTab = ['inventory', 'restock', 'no-restock', 'settings'].includes(tabName) ? tabName : 'inventory';
   state.activeTab = nextTab;
   const isSettings = nextTab === 'settings';
-  el('storageSearchBar')?.classList.toggle('hidden', isSettings);
+  state.ctx?.setHeaderSearch(isSettings ? null : getSearchConfig());
   el('storage-kpis')?.classList.toggle('hidden', isSettings);
   if (el('add-btn')) el('add-btn').hidden = isSettings;
   document.querySelectorAll('.view-section').forEach((sec) => sec.classList.add('hidden'));
@@ -505,15 +525,6 @@ function bindEvents() {
     });
   }
 
-  const searchInput = el('searchInput');
-  const applySearch = (val) => { state.searchQuery = val; renderActiveView(); };
-  searchInput?.addEventListener('input', (e) => {
-    if (e.isComposing) return;
-    clearTimeout(state.searchDebounceTimer);
-    state.searchDebounceTimer = setTimeout(() => applySearch(e.target.value), 150);
-  });
-  searchInput?.addEventListener('compositionend', (e) => { clearTimeout(state.searchDebounceTimer); applySearch(e.target.value); });
-
   el('addCategoryForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = el('newCategoryInput');
@@ -590,6 +601,7 @@ async function init() {
       clearTimeout(state.syncDebounceTimer);
       if (state.pendingEvents.length && state.ctx?.hasToken) flushEvents({ silent: true });
     },
+    search: getSearchConfig(),
   });
   if (!state.ctx) return;
   el('storageSubnav').hidden = false;

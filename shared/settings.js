@@ -1,50 +1,62 @@
 import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, random, removeMemberPasskey, unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=46';
-import { accessPath } from './routes.js?v=46';
-import { clearSession, readSession } from './session.js?v=46';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=46';
+} from './vault.js?v=47';
+import { accessPath } from './routes.js?v=47';
+import { clearSession, readSession } from './session.js?v=47';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=47';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=46';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=46';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats } from './family-db.js?v=46';
-import { exportFamilySqlite } from './family-export.js?v=46';
-import { exportFamilyMarkdown } from './family-export-md.js?v=46';
+} from './write-token.js?v=47';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=47';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=47';
+import { exportFamilySqlite } from './family-export.js?v=47';
+import { exportFamilyMarkdown } from './family-export-md.js?v=47';
+import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=47';
+import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=47';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');
 const partnerForm = el('partner-form');
 const writeTokenForm = el('write-token-form');
 const canUsePasskey = Boolean(window.PublicKeyCredential && navigator.credentials);
-const TAB_LABELS = Object.freeze({ account: '账号管理', security: '安全设置', sync: '数据同步' });
+const TAB_LABELS = Object.freeze({ profile: '用户设置', security: '数据安全', admin: '管理员' });
 
 let vault = null, publishedVault = null, vaultBase = null, checkingPublication = false;
-let session = null, sessionPersistent = false, sessionExpires = 0, activeTab = 'account';
-let writeTokenKey = null, activeWriteToken = '', writeTokenSource = '', pendingWriteTokenBox = null;
+let session = null, sessionPersistent = false, sessionExpires = 0, activeTab = 'profile';
+let writeTokenKey = null, activeWriteToken = '', writeTokenSource = '', pendingWriteTokenBox = null, tokenChecked = false;
+let avatars = readCachedAvatars(), avatarFeedback = '', avatarSynced = false;
 let expiryTimer = null, pendingPasskey = null, ready = false, busy = false, generation = 0;
 
-const normalizeTab = (rawTab, child = false) => {
-  const valid = ['account', 'security', 'sync'].includes(rawTab) ? rawTab : 'account';
-  return child && valid === 'sync' ? 'account' : valid;
+const isAdminMember = (member) => member === 'Z';
+
+const normalizeTab = (rawTab, member = '') => {
+  const admin = isAdminMember(member);
+  if (rawTab === 'account') return 'profile';
+  if (rawTab === 'sync') {
+    if (admin) return 'admin';
+    return isChildMember(member) ? 'profile' : 'security';
+  }
+  if (rawTab === 'admin') return admin ? 'admin' : 'profile';
+  if (rawTab === 'security') return 'security';
+  return 'profile';
 };
 
 function readTabFromUrl() {
-  try { return new URLSearchParams(location.search).get('tab') || 'account'; } catch { return 'account'; }
+  try { return new URLSearchParams(location.search).get('tab') || 'profile'; } catch { return 'profile'; }
 }
 
 function setActiveTab(tab, { updateUrl = true } = {}) {
-  const child = Boolean(session && isChildMember(session.member));
-  activeTab = normalizeTab(tab, child);
-  for (const key of ['account', 'security', 'sync']) {
+  const admin = Boolean(session && isAdminMember(session.member));
+  activeTab = normalizeTab(tab, session?.member || '');
+  for (const key of ['profile', 'security', 'admin']) {
     const panel = el(`panel-${key}`);
-    if (panel) panel.hidden = key !== activeTab || (child && key === 'sync');
+    if (panel) panel.hidden = key !== activeTab || (key === 'admin' && !admin);
   }
   document.querySelectorAll('#settings-tabs .fam-tab').forEach((btn) => {
     const key = btn.dataset.tab;
-    if (key === 'sync') btn.hidden = child;
+    if (key === 'admin') btn.hidden = !admin;
     const active = key === activeTab;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
@@ -86,8 +98,11 @@ function formatBytes(bytes) {
 async function refreshCacheStats() {
   const node = el('cache-stats');
   if (!node) return;
-  const { count, totalBytes } = await getCacheStats();
-  node.textContent = count > 0 ? `已缓存 ${count} 个分片文件，共 ${formatBytes(totalBytes)}` : '本机暂无同步缓存（首次打开各模块后会自动写入）';
+  const [{ count, totalBytes }, outboxCount] = await Promise.all([getCacheStats(), getOutboxCount()]);
+  const cachePart = count > 0
+    ? `已缓存 ${count} 个分片文件，共 ${formatBytes(totalBytes)}`
+    : '本机暂无同步缓存（打开各模块后会自动写入）';
+  node.textContent = `${cachePart} · 待同步队列 ${outboxCount} 条`;
 }
 
 function downloadBlob(filename, blob) {
@@ -102,6 +117,31 @@ function downloadBlob(filename, blob) {
 const saveLocal = () => saveLocalVault(vault, vaultBase);
 const hasLocalChanges = () => Boolean(vault && archiveFingerprint(vault) !== vaultBase);
 const displayNameFor = (member) => memberDisplayName(session?.contents, member);
+
+function renderAvatarPanel() {
+  if (!session) return;
+  const myName = displayNameFor(session.member);
+  const avatarUrl = avatars[session.member] || '';
+  const preview = el('avatar-preview');
+  if (preview) preview.innerHTML = renderAvatarHtml(session.member, myName, avatarUrl, 'suite-avatar-lg');
+  if (el('avatar-display-name')) el('avatar-display-name').textContent = myName;
+  const resetBtn = el('avatar-reset-btn');
+  if (resetBtn) resetBtn.disabled = busy || !avatarUrl;
+
+  const noteEl = el('avatar-status');
+  if (noteEl) {
+    let msg = avatarFeedback;
+    let connected = avatarSynced;
+    if (!msg && tokenChecked && !activeWriteToken) {
+      msg = '未配置家庭回写令牌，自定义头像仅保存在本机。';
+      connected = false;
+    }
+    noteEl.hidden = !msg;
+    noteEl.textContent = msg;
+    noteEl.toggleAttribute('data-connected', Boolean(msg && connected));
+  }
+  updateSuiteShellAvatar(el('settings-header'), session.member, myName, avatarUrl);
+}
 
 function renderWriteToken() {
   const stateEl = el('write-token-state');
@@ -172,19 +212,34 @@ function render() {
   if (el('settings-subnav')) el('settings-subnav').hidden = !unlocked;
   el('settings').hidden = !unlocked;
   if (!unlocked) return;
-  const myName = displayNameFor(session.member), child = isChildMember(session.member), pendingVault = hasLocalChanges();
+
+  const myName = displayNameFor(session.member);
+  const child = isChildMember(session.member);
+  const admin = isAdminMember(session.member);
+  const pendingVault = hasLocalChanges();
+
   el('account-name').value = session.contents.members?.[session.member]?.username ?? myName;
   el('own-password-title').textContent = `修改我的密码（${myName}）`;
-  if (el('partner-panel')) el('partner-panel').hidden = child;
-  if (el('write-token-panel')) el('write-token-panel').hidden = child;
-  if (!child) renderPartnerSelector();
+  if (el('export-panel')) el('export-panel').hidden = child;
+  if (el('partner-panel')) el('partner-panel').hidden = !admin;
+  if (el('write-token-panel')) el('write-token-panel').hidden = !admin;
+  if (el('vault-admin-panel')) el('vault-admin-panel').hidden = !admin;
+  if (admin) renderPartnerSelector();
+
   if (el('account-vault-notice')) el('account-vault-notice').hidden = !pendingVault;
-  el('publish-note').hidden = !pendingVault;
+  if (el('account-vault-notice-text')) {
+    el('account-vault-notice-text').textContent = admin
+      ? '检测到未上传的家庭档案更改，请前往「管理员」或直接下载新版 vault.json 并上传至仓库根目录。'
+      : '检测到未上传的家庭档案更改，请联系管理员同步，或下载新版 vault.json 上传以同步到其他设备。';
+  }
+  if (el('publish-note')) el('publish-note').hidden = !pendingVault;
+
   setActiveTab(activeTab, { updateUrl: false });
+  renderAvatarPanel();
   renderSessionSecurity(myName);
   renderPasskeys();
   renderWriteToken();
-  if (!child) refreshCacheStats();
+  refreshCacheStats();
 }
 
 function conceal() {
@@ -193,8 +248,28 @@ function conceal() {
   session?.rawKey.fill(0);
   session = null; sessionExpires = 0; writeTokenKey = null;
   activeWriteToken = ''; writeTokenSource = ''; pendingWriteTokenBox = null; pendingPasskey = null;
+  tokenChecked = false; avatarFeedback = ''; avatarSynced = false;
   passwordForm?.reset(); partnerForm?.reset(); writeTokenForm?.reset();
   setExportStatus(); status(); render();
+}
+
+async function refreshSettingsState() {
+  if (!session) return;
+  updateShellSyncButton('suite-user-sync', 'syncing', '同步中…');
+  try {
+    await checkPublication();
+    if (activeWriteToken) {
+      const store = new FamilyGitHubStore(activeWriteToken, session.member);
+      avatars = await loadAvatars(store, true);
+      renderAvatarPanel();
+    }
+    await refreshCacheStats();
+    updateShellSyncButton('suite-user-sync', 'ok', `已同步 ${nowTimeHm()}`);
+    status('已刷新最新档案与同步状态。');
+  } catch {
+    updateShellSyncButton('suite-user-sync', 'error', '刷新失败');
+    status('刷新状态失败，请检查网络连接。', true);
+  }
 }
 
 async function showUnlocked(opened, started, expires, persistent) {
@@ -202,12 +277,30 @@ async function showUnlocked(opened, started, expires, persistent) {
   session = opened;
   sessionPersistent = Boolean(persistent);
   sessionExpires = Number(expires || 0);
-  activeTab = normalizeTab(readTabFromUrl(), isChildMember(opened.member));
+  activeTab = normalizeTab(readTabFromUrl(), opened.member);
+  avatars = readCachedAvatars();
+  tokenChecked = false;
+  avatarFeedback = '';
+  avatarSynced = false;
+
+  const myName = displayNameFor(opened.member);
+  renderSuiteShellHeader(el('settings-header'), {
+    title: 'Settings',
+    homeHref: '/',
+    member: opened.member,
+    displayName: myName,
+    avatarUrl: avatars[opened.member] || '',
+    onSync: refreshSettingsState,
+    onLock: lock,
+    settingsHref: '/settings/',
+  });
+
   const remaining = Math.max(0, expires - Date.now());
   if (remaining < 2147483647) expiryTimer = setTimeout(lock, remaining);
   status();
   setActiveTab(activeTab, { updateUrl: true });
   render();
+
   try {
     const key = await deriveFamilyTokenKey(opened.rawKey);
     if (started !== generation) return;
@@ -216,26 +309,80 @@ async function showUnlocked(opened, started, expires, persistent) {
     if (started !== generation) return;
     activeWriteToken = loaded.token;
     writeTokenSource = loaded.source;
+    tokenChecked = true;
     renderWriteToken();
-  } catch {}
+    renderAvatarPanel();
+    if (activeWriteToken) {
+      const store = new FamilyGitHubStore(activeWriteToken, opened.member);
+      const remoteAvatars = await loadAvatars(store, true);
+      if (started !== generation) return;
+      avatars = remoteAvatars;
+      renderAvatarPanel();
+    }
+  } catch {
+    tokenChecked = true;
+    renderAvatarPanel();
+  }
 }
 
 async function run(callback, fallback) {
   if (busy) return;
   busy = true;
-  const controls = [...document.querySelectorAll('button, input, select')];
+  const controls = [...document.querySelectorAll('#settings button, #settings input, #settings select')];
+  const prevDisabled = new Map(controls.map((n) => [n, n.disabled]));
   controls.forEach((n) => { n.disabled = true; });
   status();
   const started = generation;
   try { await callback(started); }
   catch (err) { if (started === generation) status(err?.userMessage || err?.message || fallback, true); }
-  finally { busy = false; controls.forEach((n) => { n.disabled = false; }); }
+  finally {
+    busy = false;
+    controls.forEach((n) => { n.disabled = Boolean(prevDisabled.get(n)); });
+    renderAvatarPanel();
+  }
 }
 
 const extensionOutput = (cred) => {
   const first = cred?.getClientExtensionResults().prf?.results?.first;
   return first ? new Uint8Array(first) : null;
 };
+
+el('avatar-upload-btn')?.addEventListener('click', () => {
+  if (!busy) el('avatar-file-input')?.click();
+});
+
+el('avatar-file-input')?.addEventListener('change', (event) => {
+  const input = event.target;
+  const file = input?.files?.[0];
+  if (input) input.value = '';
+  if (!file || !session) return;
+  run(async (started) => {
+    const dataUrl = await compressAvatarFile(file);
+    if (started !== generation) return;
+    const store = activeWriteToken ? new FamilyGitHubStore(activeWriteToken, session.member) : null;
+    const res = await saveMemberAvatar(store, session.member, dataUrl);
+    if (started !== generation) return;
+    avatars = res.avatars;
+    avatarSynced = res.synced;
+    avatarFeedback = res.synced ? '✓ 头像已裁剪压缩并同步至全家设备' : '已裁剪压缩并保存在本机（配置令牌后可跨设备同步）';
+    renderAvatarPanel();
+    status(avatarFeedback);
+  }, '头像上传或压缩失败，请更换图片后重试。');
+});
+
+el('avatar-reset-btn')?.addEventListener('click', () => {
+  if (!session || busy || !avatars[session.member]) return;
+  run(async (started) => {
+    const store = activeWriteToken ? new FamilyGitHubStore(activeWriteToken, session.member) : null;
+    const res = await saveMemberAvatar(store, session.member, '');
+    if (started !== generation) return;
+    avatars = res.avatars;
+    avatarSynced = res.synced;
+    avatarFeedback = res.synced ? '✓ 已恢复默认首字母头像并同步' : '已恢复默认首字母头像（本机生效）';
+    renderAvatarPanel();
+    status(avatarFeedback);
+  }, '恢复默认头像失败，请重试。');
+});
 
 el('enroll')?.addEventListener('click', () => {
   run(async (started) => {
@@ -290,7 +437,7 @@ el('account-download-vault')?.addEventListener('click', handleDownloadVault);
 
 writeTokenForm?.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (!session) return;
+  if (!session || !isAdminMember(session.member)) return;
   const input = el('write-token-input'), pat = input.value.trim();
   if (!pat) return;
   run(async (started) => {
@@ -302,7 +449,9 @@ writeTokenForm?.addEventListener('submit', (event) => {
       if (started !== generation) return;
       activeWriteToken = pat; writeTokenSource = result.shared ? 'remote' : 'local';
       pendingWriteTokenBox = result.shared ? null : result.box; input.value = '';
+      tokenChecked = true;
       renderWriteToken();
+      renderAvatarPanel();
       status(result.shared
         ? `家庭回写令牌已保存（${result.masked}），并已加密同步至所有家庭设备。`
         : `家庭回写令牌已在本设备验证并保存（${result.masked}）。因令牌遵循最小权限仅授权家庭私有数据仓库，请点击「下载 write-token.enc.json」并上传至 app_family_suite 仓库根目录，其他家庭成员即可自动免配共享。`);
@@ -315,18 +464,20 @@ writeTokenForm?.addEventListener('submit', (event) => {
 });
 
 el('clear-write-token')?.addEventListener('click', () => {
-  if (!session || busy || !window.confirm('清除本设备的家庭回写令牌？')) return;
+  if (!session || !isAdminMember(session.member) || busy || !window.confirm('清除本设备的家庭回写令牌？')) return;
   run(async (started) => {
     await clearFamilyWriteToken();
     if (started !== generation) return;
     activeWriteToken = ''; writeTokenSource = ''; pendingWriteTokenBox = null;
-    writeTokenForm?.reset(); renderWriteToken();
+    writeTokenForm?.reset(); renderWriteToken(); renderAvatarPanel();
     status('已清除本设备的家庭回写令牌。');
   }, '清除失败。');
 });
 
 el('download-write-token')?.addEventListener('click', () => {
-  if (pendingWriteTokenBox) downloadJson('write-token.enc.json', pendingWriteTokenBox);
+  if (session && isAdminMember(session.member) && pendingWriteTokenBox) {
+    downloadJson('write-token.enc.json', pendingWriteTokenBox);
+  }
 });
 
 async function runExport(format) {
@@ -354,7 +505,7 @@ el('export-sqlite-btn')?.addEventListener('click', () => runExport('sqlite'));
 el('export-md-btn')?.addEventListener('click', () => runExport('md'));
 
 el('clear-cache-btn')?.addEventListener('click', () => {
-  if (!session || busy || isChildMember(session.member) || !window.confirm('清除本机 IndexedDB 同步缓存？不会影响登录状态或回写令牌。')) return;
+  if (!session || busy || !window.confirm('清除本机 IndexedDB 同步缓存？不会影响登录状态、回写令牌或待同步队列。')) return;
   run(async (started) => {
     await clearFamilyCache();
     if (started !== generation) return;
@@ -386,7 +537,7 @@ el('partner-member')?.addEventListener('change', () => {
 
 partnerForm?.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (!session || isChildMember(session.member)) return;
+  if (!session || !isAdminMember(session.member)) return;
   const target = selectedTargetMember(), username = el('partner-username').value.normalize('NFC').trim(), pw = el('partner-password').value;
   run(async (started) => {
     try {

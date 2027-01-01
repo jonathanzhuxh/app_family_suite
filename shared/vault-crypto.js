@@ -3,7 +3,7 @@
  * Derived via HKDF-SHA256 from the existing Family Suite vault rawKey so vault.json and PAT stay untouched.
  * Wire format: enc:v1:<iv_base64url>:<ciphertext_base64url>
  */
-import { decode, encode, random } from './vault.js?v=46';
+import { decode, encode, random } from './vault.js?v=47';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });

@@ -3,14 +3,18 @@
  * Handles session verification, role guard, FamilyGitHubStore initialization,
  * header rendering, SW registration, pre-auth flash concealment, and lock/pagehide cleanup.
  */
-import { clearSession, readSession } from './session.js?v=46';
-import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=46';
-import { accessPath } from './routes.js?v=46';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=46';
-import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=46';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=46';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=46';
-import { createToastController, nowTimeHm, renderSuiteShellHeader, updateShellSyncButton } from './family-ui.js?v=46';
+import { clearSession, readSession } from './session.js?v=47';
+import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=47';
+import { accessPath } from './routes.js?v=47';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=47';
+import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=47';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=47';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=47';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=47';
+import {
+  createToastController, nowTimeHm, renderSuiteShellHeader, setSuiteHeaderSearch,
+  syncSuiteHeaderSearch, updateShellSyncButton, updateSuiteShellAvatar,
+} from './family-ui.js?v=47';
 
 export { createToastController };
 
@@ -83,6 +87,7 @@ export async function bootstrapSuiteModule({
   needVaultKey = false,
   onSync = null,
   onBeforeHide = null,
+  search = null,
 }) {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
@@ -217,13 +222,27 @@ export async function bootstrapSuiteModule({
     if (event.persisted && locked) location.reload();
   });
 
+  const cachedAvatars = readCachedAvatars();
   const headerEl = document.getElementById('suite-header');
   renderSuiteShellHeader(headerEl, {
     title,
-    displayName,
     homeHref: '/',
     onSync,
+    member: session.member,
+    displayName,
+    avatarUrl: cachedAvatars[session.member] || '',
+    onLock: lock,
+    settingsHref: '/settings/',
+    search,
   });
+
+  if (hasToken) {
+    loadAvatars(store, hasToken).then((avatars) => {
+      if (!locked) {
+        updateSuiteShellAvatar(headerEl, session.member, displayName, avatars[session.member] || '');
+      }
+    }).catch(() => {});
+  }
 
   const loadingEl = document.getElementById('suite-loading');
   if (loadingEl) loadingEl.hidden = true;
@@ -273,5 +292,7 @@ export async function bootstrapSuiteModule({
     vaultFieldKey,
     lock,
     setSyncStatus: setSuiteSyncStatus,
+    setHeaderSearch: (nextSearch) => setSuiteHeaderSearch(headerEl, nextSearch),
+    syncHeaderSearch: (val) => syncSuiteHeaderSearch(val),
   };
 }

@@ -2,8 +2,8 @@
  * Family Suite vault storage adapter and structural fingerprint helper.
  * Wraps the shared vault-store-core with the jz-family-vault-v1 localStorage key.
  */
-import { parseVault } from './vault.js?v=46';
-import { createVaultStore } from '/shared/vault-store-core.js?v=46';
+import { parseVault } from './vault.js?v=47';
+import { createVaultStore } from '/shared/vault-store-core.js?v=47';
 
 export function fingerprint(vault) {
   if (!vault) return null;

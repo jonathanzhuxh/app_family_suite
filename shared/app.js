@@ -1,12 +1,13 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=46';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, safeRoute } from './routes.js?v=46';
-import { clearSession, readSession } from './session.js?v=46';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=46';
-import { escapeHtml } from './family-ui.js?v=46';
-import { FamilyGitHubStore } from './family-db.js?v=46';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=46';
-import { createHomeDashboard } from './home-dashboard.js?v=46';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=46';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=47';
+import { accessPath, FAMILY_APPS, FAMILY_MODULES, safeRoute } from './routes.js?v=47';
+import { clearSession, readSession } from './session.js?v=47';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=47';
+import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=47';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=47';
+import { FamilyGitHubStore } from './family-db.js?v=47';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=47';
+import { createHomeDashboard } from './home-dashboard.js?v=47';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=47';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -79,8 +80,18 @@ function render() {
   el('pending-changes').hidden = !unlocked || !hasLocalChanges();
   if (unlocked) {
     const displayName = memberDisplayName(session.contents, session.member);
-    if (el('member-badge')) {
-      el('member-badge').textContent = `当前成员：${displayName}`;
+    const cachedAvatars = readCachedAvatars();
+    renderSuiteUserMenu(el('family-nav'), {
+      member: session.member,
+      displayName,
+      avatarUrl: cachedAvatars[session.member] || '',
+      onSync: () => dashboardCtrl?.refresh(),
+      onLock: lock,
+      settingsHref: '/settings/',
+    });
+    const pendingLink = el('pending-changes')?.querySelector('a');
+    if (pendingLink) {
+      pendingLink.href = session.member === 'Z' ? '/settings/?tab=admin' : '/settings/?tab=profile';
     }
     renderModules();
   }
@@ -134,14 +145,28 @@ async function startDashboard(opened) {
     writeToken = '';
   }
   if (!session) return;
+  const hasToken = Boolean(writeToken);
   const store = new FamilyGitHubStore(writeToken, opened.member);
+  if (hasToken) {
+    loadAvatars(store, true).then((avatars) => {
+      if (session) {
+        updateSuiteShellAvatar(
+          el('family-nav'),
+          opened.member,
+          memberDisplayName(opened.contents, opened.member),
+          avatars[opened.member] || '',
+        );
+      }
+    }).catch(() => {});
+  }
   dashboardCtrl?.destroy();
   dashboardCtrl = createHomeDashboard({
     container: el('home-dashboard'),
     store,
-    hasToken: Boolean(writeToken),
+    hasToken,
     isChild: isChildMember(opened.member),
     contents: opened.contents,
+    onSyncState: (kind, text) => updateShellSyncButton('suite-user-sync', kind, text),
   });
   await dashboardCtrl.load();
 }
@@ -198,7 +223,6 @@ async function init() {
   }
 }
 
-el('lock')?.addEventListener('click', lock);
 window.addEventListener('hashchange', () => {
   const route = legacyRoute();
   if (route === 'settings') location.replace('/settings/');

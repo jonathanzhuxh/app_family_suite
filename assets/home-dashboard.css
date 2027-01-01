@@ -37,20 +37,13 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.dash-bar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.dash-bar-btn {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
-  font: 600 12.5px/1 var(--font-sans);
-  cursor: pointer;
+.home-page .family-header-nav {
+  align-self: center;
+  flex-basis: auto;
+  justify-content: flex-end;
+  margin-left: auto;
+  flex-shrink: 0;
 }
-.dash-bar-btn:hover { color: var(--heading); border-color: var(--border-strong); }
-.dash-bar-btn:disabled { opacity: 0.6; cursor: wait; }
-.dash-collapse-only { display: none; }
 
 /* 4-card overview row (parent) / 3-card row (child) */
 .dash-kpi-grid {
@@ -159,22 +152,12 @@
   .home-page .family-avatar svg { width: 24px; height: 24px; }
   .home-page .profile-meta { gap: 2px; min-width: 0; }
   .home-page .identity-name { font-size: 1.2rem; }
-  .home-page .member-badge {
-    min-height: 22px;
-    padding: 1px 8px;
-    font-size: 11.5px;
-  }
   .home-page .family-header-nav {
     flex-basis: auto;
     align-self: center;
     justify-content: flex-end;
     margin-left: auto;
     flex-shrink: 0;
-  }
-  .home-page .family-header-nav .text-button {
-    min-height: 44px;
-    padding: 0 8px;
-    font-size: 13.5px;
   }
 
   .home-workbench { gap: 18px; }
@@ -228,8 +211,6 @@
     overflow: hidden;
   }
 
-  .dash-collapse-only { display: inline-flex; align-items: center; }
-  .dash-shell.is-collapsed .dash-body { display: none; }
   .dash-kpi-grid {
     grid-auto-rows: 100px;
     gap: 10px;

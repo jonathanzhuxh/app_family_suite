@@ -15,11 +15,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" href="/vendor/sql-wasm.wasm" as="fetch" crossorigin>
-  <link rel="stylesheet" href="/shared/family-shell.css?v=46">
-  <link rel="stylesheet" href="/shared/family-ui.css?v=46">
-  <link rel="stylesheet" href="./site/views.css?v=46">
-  <link rel="stylesheet" href="./site/dialogs.css?v=46">
-  <script type="module" src="./site/app.js?v=46"></script>
+  <link rel="stylesheet" href="/shared/family-shell.css?v=47">
+  <link rel="stylesheet" href="/shared/family-ui.css?v=47">
+  <link rel="stylesheet" href="./site/views.css?v=47">
+  <link rel="stylesheet" href="./site/dialogs.css?v=47">
+  <script type="module" src="./site/app.js?v=47"></script>
 </head>
 <body class="family-project fam-body">
   <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
@@ -42,20 +42,11 @@
   <main id="suite-main" class="fam-container fin-main" hidden>
     <div id="finSetupBanner" class="fam-alert-banner hidden" role="alert">
       <span id="finSetupBannerText">尚未配置同步令牌，当前无法读取或写入云端账本。</span>
-      <a class="fam-btn fam-btn-sm" href="/settings/">前往系统管理</a>
+      <a class="fam-btn fam-btn-sm" href="/settings/?tab=admin">前往系统设置</a>
     </div>
 
     <!-- 视图 1：明细流水 -->
     <section class="view-section" id="view-ledger" aria-label="明细流水">
-      <div class="filter-panel">
-        <label class="search-box" for="filterSearch">
-          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/>
-            <path d="m20 20-3.5-3.5"/>
-          </svg>
-          <input type="search" id="filterSearch" placeholder="搜索备注、分类或账户…" autocomplete="off">
-        </label>
-      </div>
 
       <div class="kpi-grid">
         <article class="kpi-card">

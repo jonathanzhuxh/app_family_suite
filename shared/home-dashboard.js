@@ -1,22 +1,12 @@
-import { parseJsonl, sortEvents } from './family-db.js?v=46';
-import { daysUntil, escapeHtml, nowTimeHm } from './family-ui.js?v=46';
-import { replayEventsByEntity } from './suite-bootstrap.js?v=46';
-
-const DASH_COLLAPSED_KEY = 'jz-family-dash-collapsed';
+import { parseJsonl, sortEvents } from './family-db.js?v=47';
+import { daysUntil, escapeHtml, nowTimeHm } from './family-ui.js?v=47';
+import { replayEventsByEntity } from './suite-bootstrap.js?v=47';
 
 const RAIN_WEIGHTS = Object.freeze({
   rainy: 1,
   moderate_rain: 2,
   heavy_rain: 3,
 });
-
-function readBoolPref(key, fallback = false) {
-  try { return localStorage.getItem(key) === '1'; } catch { return fallback; }
-}
-
-function writeBoolPref(key, val) {
-  try { localStorage.setItem(key, val ? '1' : '0'); } catch {}
-}
 
 function countSunnyStars(events, member = 'J') {
   let total = 0;
@@ -36,13 +26,12 @@ function countRainDrops(events) {
   return total;
 }
 
-export function createHomeDashboard({ container, store, hasToken, isChild }) {
-  if (!container) return { load: async () => {}, destroy: () => {} };
+export function createHomeDashboard({ container, store, hasToken, isChild, onSyncState = null }) {
+  if (!container) return { load: async () => {}, refresh: async () => {}, destroy: () => {} };
 
   let destroyed = false;
   let syncing = false;
   let syncText = '缓存就绪';
-  let collapsed = readBoolPref(DASH_COLLAPSED_KEY, false);
 
   const model = {
     weather: [],
@@ -74,8 +63,15 @@ export function createHomeDashboard({ container, store, hasToken, isChild }) {
   }
 
   async function syncRemote() {
-    if (!hasToken || syncing || destroyed) return;
+    if (syncing || destroyed) return;
+    if (!hasToken) {
+      syncText = '离线缓存';
+      onSyncState?.('idle', '未配置同步令牌');
+      render();
+      return;
+    }
     syncing = true;
+    onSyncState?.('syncing', '同步中…');
     render();
     try {
       const reqs = [
@@ -94,8 +90,10 @@ export function createHomeDashboard({ container, store, hasToken, isChild }) {
         model.tasks = replayEventsByEntity(taskEvs, 'task');
       }
       syncText = `已同步 ${nowTimeHm()}`;
+      onSyncState?.('ok', syncText);
     } catch {
       syncText = '同步失败（显示缓存）';
+      onSyncState?.('error', '同步失败');
     } finally {
       syncing = false;
       if (!destroyed) render();
@@ -167,33 +165,25 @@ export function createHomeDashboard({ container, store, hasToken, isChild }) {
     if (destroyed) return;
     const bodyHtml = isChild ? renderChildCards() : renderParentCards();
     container.innerHTML = `
-      <div class="dash-shell${collapsed ? ' is-collapsed' : ''}">
+      <div class="dash-shell">
         <div class="dash-bar">
           <div class="dash-bar-left">
             <h2 class="group-label">今日概览</h2>
             <span class="dash-sync-meta">${syncing ? '同步中…' : escapeHtml(syncText)}</span>
           </div>
-          <div class="dash-bar-actions">
-            ${hasToken ? `<button id="dash-refresh-btn" class="dash-bar-btn" type="button"${syncing ? ' disabled' : ''}>刷新</button>` : ''}
-            <button id="dash-collapse-btn" class="dash-bar-btn dash-collapse-only" type="button" aria-expanded="${String(!collapsed)}">${collapsed ? '展开' : '收起'}</button>
-          </div>
         </div>
         <div class="dash-body">${bodyHtml}</div>
       </div>`;
-
-    container.querySelector('#dash-refresh-btn')?.addEventListener('click', () => syncRemote());
-    container.querySelector('#dash-collapse-btn')?.addEventListener('click', () => {
-      collapsed = !collapsed;
-      writeBoolPref(DASH_COLLAPSED_KEY, collapsed);
-      render();
-    });
   }
 
   return {
     async load() {
       await readCacheSnapshot();
       render();
-      syncRemote();
+      if (hasToken) syncRemote();
+    },
+    async refresh() {
+      await syncRemote();
     },
     destroy() {
       destroyed = true;

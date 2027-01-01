@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule } from '/shared/suite-bootstrap.js?v=46';
-import { createToastController, el, escapeHtml } from '/shared/family-ui.js?v=46';
+import { bootstrapSuiteModule } from '/shared/suite-bootstrap.js?v=47';
+import { createToastController, el, escapeHtml } from '/shared/family-ui.js?v=47';
 import {
   CHANGELOG_RELEASES, KID_GUIDE_CARDS, KID_SAFETY_TIPS, PARENT_MODULE_GUIDES,
-} from './guide-data.js?v=46';
+} from './guide-data.js?v=47';
 
 const toast = createToastController('toast');
 const state = {
@@ -10,7 +10,24 @@ const state = {
   tab: 'modules',
   search: '',
   previewKid: false,
+  searchVisible: null,
 };
+
+function getSearchConfig() {
+  return {
+    placeholder: '搜索模块名称、功能或操作技巧…',
+    ariaLabel: '搜索使用指南',
+    value: state.search,
+    onInput: (val) => {
+      state.search = val || '';
+      render();
+    },
+    onClear: () => {
+      state.search = '';
+      render();
+    },
+  };
+}
 
 function renderKidView() {
   const root = el('guide-kid-view');
@@ -89,6 +106,12 @@ function renderChangelog() {
 function render() {
   if (!state.ctx) return;
   const showKid = state.ctx.isChild || state.previewKid;
+  const canSearch = !showKid && state.tab === 'modules';
+  if (state.searchVisible !== canSearch) {
+    state.searchVisible = canSearch;
+    state.ctx.setHeaderSearch(canSearch ? getSearchConfig() : null);
+  }
+
   el('guideSubnav').hidden = showKid;
   el('parent-preview-bar').classList.toggle('hidden', state.ctx.isChild);
   el('guide-kid-view').classList.toggle('hidden', !showKid);
@@ -115,7 +138,6 @@ function render() {
     }
   });
 
-  el('guide-search-bar').classList.toggle('hidden', state.tab !== 'modules');
   const contentEl = el('guide-content');
   contentEl.innerHTML = state.tab === 'changelog' ? renderChangelog() : renderParentModules();
 }
@@ -136,10 +158,6 @@ async function init() {
       state.tab = b.dataset.tab;
       render();
     });
-  });
-  el('guide-search')?.addEventListener('input', (e) => {
-    state.search = e.target.value || '';
-    render();
   });
   el('toggle-kid-preview')?.addEventListener('click', () => {
     state.previewKid = !state.previewKid;

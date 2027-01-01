@@ -11,8 +11,6 @@
 .fam-tab.active .tab-badge,
 .fam-tab[aria-selected='true'] .tab-badge { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
 
-.nav-search-box .search-icon { color: var(--muted); flex-shrink: 0; }
-
 .storage-section-head {
   display: flex; align-items: flex-end; justify-content: space-between;
   gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 12px;
