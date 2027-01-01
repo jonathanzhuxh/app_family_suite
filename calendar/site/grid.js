@@ -1,5 +1,5 @@
-import { emptyStateHtml, escapeHtml, todayIso } from '/frame/family-ui.js?v=52';
-import { cleanIsoDate, countEventsInDays, countEventsInPrefix } from './events.js?v=52';
+import { emptyStateHtml, escapeHtml, todayIso } from '/frame/family-ui.js?v=53';
+import { cleanIsoDate, countEventsInDays, countEventsInPrefix } from './events.js?v=53';
 
 export const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 

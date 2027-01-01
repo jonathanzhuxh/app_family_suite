@@ -1,5 +1,5 @@
 /* Shared presentation for Family Suite app chrome (Warm Amber #b45309 domain, light-only). */
-@import url('/frame/shell-base.css?v=52');
+@import url('/frame/shell-base.css?v=53');
 
 .family-project {
   --project-accent: #b45309;

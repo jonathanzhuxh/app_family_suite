@@ -1,20 +1,20 @@
 import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, random, removeMemberPasskey, unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=52';
-import { accessPath } from './routes.js?v=52';
-import { clearSession, readSession } from './session.js?v=52';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=52';
+} from './vault.js?v=53';
+import { accessPath } from './routes.js?v=53';
+import { clearSession, readSession } from './session.js?v=53';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=53';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=52';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=52';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=52';
-import { exportFamilySqlite } from './family-export.js?v=52';
-import { exportFamilyMarkdown } from './family-export-md.js?v=52';
-import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=52';
-import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=52';
+} from './write-token.js?v=53';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=53';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=53';
+import { exportFamilySqlite } from './family-export.js?v=53';
+import { exportFamilyMarkdown } from './family-export-md.js?v=53';
+import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=53';
+import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=53';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');

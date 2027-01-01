@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=52';
-import { createToastController, el, escapeHtml } from '/frame/family-ui.js?v=52';
+import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=53';
+import { createToastController, el, escapeHtml } from '/frame/family-ui.js?v=53';
 import {
   CHANGELOG_RELEASES, KID_GUIDE_CARDS, KID_SAFETY_TIPS, PARENT_MODULE_GUIDES,
-} from './guide-data.js?v=52';
+} from './guide-data.js?v=53';
 
 const toast = createToastController('toast');
 const state = {
