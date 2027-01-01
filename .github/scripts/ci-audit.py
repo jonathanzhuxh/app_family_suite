@@ -34,13 +34,6 @@ THEME_COLORS = {
     "family": "#b45309",
 }
 
-SHARED_CORE_FILES = (
-    "routes-core.js",
-    "shell-base.css",
-    "sw-core.js",
-    "vault-store-core.js",
-)
-
 # Irreversible 16-hex SHA-256 prefixes of restricted identifiers/terms.
 ALL_PUBLIC_FORBIDDEN_HASHES = {
     "10ef487e48df3a7d", "2e8db3aceb4b0eb0", "36f554b85c73c35e",
@@ -103,6 +96,56 @@ class HtmlAuditParser(HTMLParser):
             self.target_blanks.append((line, tag.lower(), attr_map.get("rel", "")))
 
 
+VOID_HTML_TAGS = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+}
+FORBIDDEN_TOPBAR_LOCK_IDS = {"lock-btn", "career-lock", "lockBtn"}
+EXCLUDED_SUITE_LAYOUT_FILES = {"index.html", "boards/doc.html"}
+EXCLUDED_SUITE_LAYOUT_PREFIXES = ("login/", "recovery/")
+
+
+class SuiteTopBarAuditParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tag_stack: list[tuple[str, bool]] = []
+        self.violations: list[tuple[int, str]] = []
+
+    def _inspect_tag(self, tag: str, attrs: list[tuple[str, str | None]], push: bool) -> None:
+        line, _ = self.getpos()
+        tl = tag.lower()
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        el_id = attr_map.get("id", "")
+        classes = set(attr_map.get("class", "").split())
+        in_main = any(t == "main" for t, _ in self.tag_stack)
+        starts_topbar = (
+            el_id == "project-bar"
+            or "project-shell-bar" in classes
+            or (tl == "header" and not in_main)
+        )
+        in_topbar = starts_topbar or any(tb for _, tb in self.tag_stack)
+        if in_topbar:
+            if el_id in FORBIDDEN_TOPBAR_LOCK_IDS:
+                self.violations.append((line, f"forbidden lock button id='{el_id}' in top bar"))
+            if "project-shell-member" in classes:
+                self.violations.append((line, "forbidden 'project-shell-member' badge in top bar"))
+        if push and tl not in VOID_HTML_TAGS:
+            self.tag_stack.append((tl, starts_topbar))
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._inspect_tag(tag, attrs, push=True)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._inspect_tag(tag, attrs, push=False)
+
+    def handle_endtag(self, tag: str) -> None:
+        tl = tag.lower()
+        for idx in range(len(self.tag_stack) - 1, -1, -1):
+            if self.tag_stack[idx][0] == tl:
+                del self.tag_stack[idx:]
+                break
+
+
 class AuditResult:
     def __init__(self, label: str) -> None:
         self.label = label
@@ -152,14 +195,6 @@ def read_text_safe(path: Path) -> str | None:
 
 def short_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
-
-
-def file_sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def find_forbidden_hashes(text: str, forbidden_hashes: set[str]) -> list[str]:
@@ -316,19 +351,21 @@ def check_rule_5_service_worker(root: Path, kind: str, files: list[Path], res: A
         return
     before = len(res.failures)
     sw_path = root / "sw.js"
-    sw_core_path = root / "shared" / "sw-core.js"
+    sw_core_dir = "frame" if kind == "family" else "shared"
+    sw_core_rel = f"{sw_core_dir}/sw-core.js"
+    sw_core_path = root / sw_core_dir / "sw-core.js"
     if not sw_path.is_file():
         res.fail(rule, "missing root sw.js")
         return
     if not sw_core_path.is_file():
-        res.fail(rule, "missing shared/sw-core.js")
+        res.fail(rule, f"missing {sw_core_rel}")
         return
 
     sw_txt = read_text_safe(sw_path) or ""
     sw_core_txt = read_text_safe(sw_core_path) or ""
 
-    if not re.search(r"importScripts\([^)]*sw-core\.js", sw_txt):
-        res.fail(rule, "sw.js must importScripts shared/sw-core.js")
+    if not re.search(rf"importScripts\([^)]*{re.escape(sw_core_rel)}", sw_txt):
+        res.fail(rule, f"sw.js must importScripts {sw_core_rel}")
     if "initShellServiceWorker" not in sw_txt:
         res.fail(rule, "sw.js must invoke initShellServiceWorker()")
     if not re.search(rf"cacheName\s*:\s*['\"]{kind}-[^'\"]+-shell-v\d+['\"]", sw_txt):
@@ -342,7 +379,7 @@ def check_rule_5_service_worker(root: Path, kind: str, files: list[Path], res: A
     )
     for label, marker in required_sw_core_guards:
         if marker not in sw_core_txt:
-            res.fail(rule, f"shared/sw-core.js missing {label} ({marker})")
+            res.fail(rule, f"{sw_core_rel} missing {label} ({marker})")
 
     m_shell = re.search(r"shellUrls\s*:\s*\[(.*?)\]", sw_txt, re.S)
     if not m_shell:
@@ -499,8 +536,14 @@ def check_rule_7_html_sec_links(root: Path, kind: str, files: list[Path], res: A
         if not csp:
             res.fail(rule, f"{rel} missing Content-Security-Policy meta tag")
         else:
-            is_sandboxed_doc_viewer = (kind == "family" and rel.as_posix() == "boards/doc.html")
-            if "'unsafe-eval'" in csp or (not is_sandboxed_doc_viewer and "'unsafe-inline'" in csp):
+            is_offline_doc_viewer = (
+                rel.as_posix() == "boards/doc.html"
+                and "connect-src 'none'" in csp
+                and "'unsafe-eval'" not in csp
+                and 'sandbox="allow-scripts"' in txt
+                and "allow-same-origin" not in txt
+            )
+            if "'unsafe-eval'" in csp or ("'unsafe-inline'" in csp and not is_offline_doc_viewer):
                 res.fail(rule, f"{rel} CSP contains forbidden 'unsafe-inline'/'unsafe-eval'")
             if "object-src 'none'" not in csp:
                 res.fail(rule, f"{rel} CSP missing object-src 'none'")
@@ -617,6 +660,31 @@ def check_rule_9_syntax(root: Path, files: list[Path], res: AuditResult) -> None
         )
 
 
+def check_rule_11_suite_layout_bar(root: Path, kind: str, files: list[Path], res: AuditResult) -> None:
+    rule = "R11:suite_layout_bar"
+    if kind not in {"private", "family"}:
+        res.ok(rule, "n/a")
+        return
+    before = len(res.failures)
+    checked = 0
+    for p in files:
+        if p.suffix.lower() != ".html":
+            continue
+        rel_posix = p.relative_to(root).as_posix()
+        if rel_posix in EXCLUDED_SUITE_LAYOUT_FILES or rel_posix.startswith(EXCLUDED_SUITE_LAYOUT_PREFIXES):
+            continue
+        txt = read_text_safe(p)
+        if txt is None:
+            continue
+        checked += 1
+        parser = SuiteTopBarAuditParser()
+        parser.feed(txt)
+        for line, msg in parser.violations:
+            res.fail(rule, f"{rel_posix}:{line} {msg}")
+    if len(res.failures) == before:
+        res.ok(rule, f"{checked} submodule html files")
+
+
 def audit_single_repo(repo_path: Path, kind: str) -> AuditResult:
     res = AuditResult(f"{repo_path.name} ({kind})")
     if not repo_path.is_dir():
@@ -633,32 +701,7 @@ def audit_single_repo(repo_path: Path, kind: str) -> AuditResult:
     check_rule_8_css_design(repo_path, files, res)
     # Include vault.json / *.enc.json in syntax check too (already in `files`)
     check_rule_9_syntax(repo_path, files, res)
-    return res
-
-
-def check_cross_repo_shared_core(priv_dir: Path | None, fam_dir: Path | None) -> AuditResult:
-    res = AuditResult("cross-repo:shared-core")
-    rule = "R10:shared_core_drift"
-    if not priv_dir or not fam_dir:
-        res.fail(rule, "could not locate both private and family suite directories")
-        return res
-    priv_shared = priv_dir / "shared"
-    fam_shared = fam_dir / "shared"
-    for fname in SHARED_CORE_FILES:
-        pa = priv_shared / fname
-        pb = fam_shared / fname
-        if not pa.is_file():
-            res.fail(rule, f"missing in {priv_dir.name}/shared/{fname}")
-            continue
-        if not pb.is_file():
-            res.fail(rule, f"missing in {fam_dir.name}/shared/{fname}")
-            continue
-        ha = file_sha256(pa)
-        hb = file_sha256(pb)
-        if ha != hb:
-            res.fail(rule, f"SHA-256 drift on shared/{fname}: private={ha[:12]} != family={hb[:12]}")
-    if not res.failures:
-        res.ok(rule, f"{len(SHARED_CORE_FILES)} shared core files byte-identical")
+    check_rule_11_suite_layout_bar(repo_path, kind, files, res)
     return res
 
 
@@ -756,8 +799,6 @@ def audit_cross_repo(workspace_root: Path) -> list[AuditResult]:
     ext_path = Path(__file__).resolve().parent / "ci-audit-private.json"
     targets = discover_cross_repo_targets(workspace_root, ext_path)
     results = [audit_single_repo(repo_dir, kind) for repo_dir, kind in targets]
-    by_kind = {kind: repo_dir for repo_dir, kind in targets}
-    results.append(check_cross_repo_shared_core(by_kind.get("private"), by_kind.get("family")))
     if ext_path.is_file():
         results.extend(run_private_extension(workspace_root, ext_path))
     return results

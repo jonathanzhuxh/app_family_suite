@@ -1,10 +1,10 @@
 import {
   bootstrapSuiteModule, displayMemberName, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=48';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
+} from '/frame/suite-bootstrap.js?v=50';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=50';
 import {
-  closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=48';
+  closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog, todayIso,
+} from '/frame/family-ui.js?v=50';
 
 const toast = createToastController('toast');
 const state = { ctx: null, entries: [], search: '', editingId: null, initialSyncPending: false };
@@ -34,15 +34,13 @@ const domain = createDomainController({
 });
 
 function render() {
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
   const rows = [...state.entries]
-    .filter((r) => {
-      if (!q) return true;
-      const author = displayMemberName(r.created_by || r.updated_by || 'Z', state.ctx.contents);
-      const hay = `${r.title || ''} ${r.content || ''} ${author} ${r.record_date || ''}`.toLowerCase();
-      return hay.includes(q);
-    })
+    .filter((r) => matchesSearch([
+      r.title,
+      r.content,
+      displayMemberName(r.created_by || r.updated_by || 'Z', state.ctx.contents),
+      r.record_date,
+    ], state.search))
     .sort((a, b) => (
       (b.record_date || '').localeCompare(a.record_date || '')
       || (b.updated_at || '').localeCompare(a.updated_at || '')
@@ -50,7 +48,7 @@ function render() {
   if (!rows.length) {
     const emptyText = state.initialSyncPending && !state.entries.length
       ? '正在同步数据…'
-      : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '还没有日志记录');
+      : emptyStateHtml(state.search, '还没有日志记录');
     el('journal-list').innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }

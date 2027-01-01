@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=48';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
-import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=48';
+} from '/frame/suite-bootstrap.js?v=50';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=50';
+import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/frame/family-enums.js?v=50';
 import {
-  closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=48';
-import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=48';
-import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=48';
+  closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog, todayIso,
+} from '/frame/family-ui.js?v=50';
+import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=50';
+import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=50';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -108,16 +108,13 @@ function renderMeasurementsTab(birthday) {
     </section>
   `;
 
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
-  const rows = sortByDateDesc(state.measurements).filter((r) => {
-    if (!q) return true;
-    const mLabel = formatMonthsBadge(ageInMonths(birthday, r.record_date));
-    const hText = r.height_cm != null ? `身高 ${r.height_cm} cm` : '';
-    const wText = r.weight_kg != null ? `体重 ${r.weight_kg} kg` : '';
-    const hay = `${r.record_date || ''} ${hText} ${wText} ${mLabel} ${r.note || ''}`.toLowerCase();
-    return hay.includes(q);
-  });
+  const rows = sortByDateDesc(state.measurements).filter((r) => matchesSearch([
+    r.record_date,
+    r.height_cm != null ? `身高 ${r.height_cm} cm` : '',
+    r.weight_kg != null ? `体重 ${r.weight_kg} kg` : '',
+    formatMonthsBadge(ageInMonths(birthday, r.record_date)),
+    r.note,
+  ], state.search));
   const listHtml = rows.length
     ? `<div class="fam-list">${rows.map((r) => {
       const mLabel = formatMonthsBadge(ageInMonths(birthday, r.record_date));
@@ -139,7 +136,7 @@ function renderMeasurementsTab(birthday) {
           </div>
         </div>`;
     }).join('')}</div>`
-    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.measurements.length ? '正在同步数据…' : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无身高体重记录')}</div>`;
+    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.measurements.length ? '正在同步数据…' : emptyStateHtml(state.search, '暂无身高体重记录')}</div>`;
 
   el('content').innerHTML = chartPanel + listHtml;
 
@@ -162,17 +159,15 @@ function renderMeasurementsTab(birthday) {
 }
 
 function renderVaccinesTab(vaxMatrix, vaccineRecords) {
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
-  const filteredMatrix = q
-    ? vaxMatrix.filter((v) => {
-      const recText = (v.matchedRecords || [])
-        .map((m) => `${m.title || ''} ${m.clinic || ''} ${m.note || ''} ${m.date || ''}`)
-        .join(' ');
-      const hay = `${v.name || ''} ${v.presetTitle || ''} ${v.progress || ''} ${v.nextHint || ''} ${v.sgRule || ''} ${v.shRule || ''} ${recText}`.toLowerCase();
-      return hay.includes(q);
-    })
-    : vaxMatrix;
+  const filteredMatrix = vaxMatrix.filter((v) => matchesSearch([
+    v.name,
+    v.presetTitle,
+    v.progress,
+    v.nextHint,
+    v.sgRule,
+    v.shRule,
+    ...(v.matchedRecords || []).flatMap((m) => [m.title, m.clinic, m.note, m.date]),
+  ], state.search));
 
   const matrixBodyHtml = filteredMatrix.length
     ? `<div class="vax-grid">
@@ -202,7 +197,7 @@ function renderVaccinesTab(vaxMatrix, vaccineRecords) {
             </article>`;
         }).join('')}
       </div>`
-    : `<div class="fam-card fam-empty">未找到与「${escapeHtml(qRaw)}」匹配的记录</div>`;
+    : `<div class="fam-card fam-empty">${emptyStateHtml(state.search)}</div>`;
 
   const matrixHtml = `
     <section class="fam-section">
@@ -211,12 +206,13 @@ function renderVaccinesTab(vaxMatrix, vaccineRecords) {
     </section>
   `;
 
-  const sortedVax = sortByDateDesc(vaccineRecords).filter((r) => {
-    if (!q) return true;
-    const typeLbl = labelFor(HEALTH_RECORD_TYPE_LABELS, r.record_type, '疫苗接种');
-    const hay = `${r.item || ''} ${r.clinic || ''} ${r.note || ''} ${r.record_date || ''} ${typeLbl}`.toLowerCase();
-    return hay.includes(q);
-  });
+  const sortedVax = sortByDateDesc(vaccineRecords).filter((r) => matchesSearch([
+    r.item,
+    r.clinic,
+    r.note,
+    r.record_date,
+    labelFor(HEALTH_RECORD_TYPE_LABELS, r.record_type, '疫苗接种'),
+  ], state.search));
   const recordsHtml = `
     <section class="fam-section">
       <h2 class="fam-section-title">疫苗接种记录（共 ${sortedVax.length} 条）</h2>
@@ -233,7 +229,7 @@ function renderVaccinesTab(vaxMatrix, vaccineRecords) {
           <div class="fam-row-actions">
             <button class="fam-btn fam-btn-sm" data-edit-vax="${escapeHtml(r.id)}" type="button">编辑</button>
           </div>
-        </div>`).join('')}</div>` : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无疫苗接种记录')}</div>`}
+        </div>`).join('')}</div>` : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : emptyStateHtml(state.search, '暂无疫苗接种记录')}</div>`}
     </section>
   `;
 
@@ -247,14 +243,13 @@ function renderVaccinesTab(vaxMatrix, vaccineRecords) {
 }
 
 function renderMedicalTab(clinicRecords) {
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
-  const rows = sortByDateDesc(clinicRecords).filter((r) => {
-    if (!q) return true;
-    const typeLbl = labelFor(HEALTH_RECORD_TYPE_LABELS, r.record_type, '就医');
-    const hay = `${r.item || ''} ${r.clinic || ''} ${r.note || ''} ${r.record_date || ''} ${typeLbl}`.toLowerCase();
-    return hay.includes(q);
-  });
+  const rows = sortByDateDesc(clinicRecords).filter((r) => matchesSearch([
+    r.item,
+    r.clinic,
+    r.note,
+    r.record_date,
+    labelFor(HEALTH_RECORD_TYPE_LABELS, r.record_type, '就医'),
+  ], state.search));
   el('content').innerHTML = rows.length
     ? `<div class="fam-list">${rows.map((r) => `
       <div class="fam-row-card">
@@ -270,7 +265,7 @@ function renderMedicalTab(clinicRecords) {
           <button class="fam-btn fam-btn-sm" data-edit-med="${escapeHtml(r.id)}" type="button">编辑</button>
         </div>
       </div>`).join('')}</div>`
-    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无就医记录')}</div>`;
+    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : emptyStateHtml(state.search, '暂无就医记录')}</div>`;
 
   el('content').querySelectorAll('[data-edit-med]').forEach((b) => {
     b.addEventListener('click', () => openModal('clinic', state.medical.find((x) => x.id === b.dataset.editMed)));

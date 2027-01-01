@@ -1,6 +1,6 @@
 /**
  * Canonical SQLite v2 DDL for app_family_suite.
- * Mirrors family SQLite schema 100% — consumed by both shared/family-db.js and shared/family-export.js.
+ * Mirrors family SQLite schema 100% — consumed by both frame/family-db.js and frame/family-export.js.
  */
 
 export const FINANCE_SCHEMA_SQL = `

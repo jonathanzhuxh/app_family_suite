@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=48';
-import { closeDialog, copyText, el, escapeHtml, nowTimeHm, openDialog } from '/shared/family-ui.js?v=48';
-import { sortEvents } from '/shared/family-db.js?v=48';
+} from '/frame/suite-bootstrap.js?v=50';
+import { closeDialog, copyText, el, emptyStateHtml, escapeHtml, matchesSearch, nowTimeHm, openDialog } from '/frame/family-ui.js?v=50';
+import { sortEvents } from '/frame/family-db.js?v=50';
 
 const DEFAULT_CATEGORIES = ['纸品', '清洁', '洗衣', '饮料', '护理', '洗浴', '厨房', '宠物', '药品', '口腔'];
 const toast = createToastController('toast');
@@ -255,7 +255,7 @@ function deleteItem(id) {
   return true;
 }
 
-const matchesSearch = (it, q) => !q || `${it.name} ${it.category} ${it.qtyDetail} ${it.openedDetail} ${it.note}`.toLowerCase().includes(q);
+const matchesItem = (it) => matchesSearch([it.name, it.category, it.qtyDetail, it.openedDetail, it.note], state.searchQuery);
 
 function renderFilters() {
   const catRoot = el('categoryFilters');
@@ -329,9 +329,9 @@ function renderQtyBlock(it, field, detailField, title, sub, placeholder) {
   return `<div class="qty-block"><div class="qty-row"><div class="qty-row-label"><span class="qty-row-title">${title}</span><span class="qty-row-sub">${sub}</span></div><div class="qty-stepper"><button type="button" class="step-btn" data-field="${field}" data-delta="-1" data-id="${eId}" aria-label="减少 ${eName} ${title}"${val <= 0 ? ' disabled' : ''}>−</button><div class="qty-readout" data-readout="${field}">${escapeHtml(val)} <span class="qty-unit">${escapeHtml(it.unit)}</span></div><button type="button" class="step-btn" data-field="${field}" data-delta="1" data-id="${eId}" aria-label="增加 ${eName} ${title}">+</button></div></div><input type="text" class="qty-detail-input" data-detail-field="${detailField}" data-id="${eId}" value="${escapeHtml(it[detailField])}" placeholder="${placeholder}" maxlength="80" aria-label="${eName} ${title}补充"></div>`;
 }
 
-function renderItemGrid(listEl, list, emptyMsg) {
+function renderItemGrid(listEl, list, emptyHtml) {
   if (!listEl) return;
-  if (!list.length) { listEl.innerHTML = `<div class="fam-card fam-empty">${escapeHtml(emptyMsg)}</div>`; return; }
+  if (!list.length) { listEl.innerHTML = `<div class="fam-card fam-empty">${emptyHtml}</div>`; return; }
   listEl.innerHTML = list.map((it) => {
     const isLow = isLowStock(it);
     const eId = escapeHtml(it.id);
@@ -350,17 +350,16 @@ function persistCardChange(item) {
 
 function renderActiveView() {
   updateStatsAndBadges();
-  const q = state.searchQuery.trim().toLowerCase();
   if (state.activeTab === 'restock') {
     const listEl = el('restockList');
     if (!listEl) return;
     const allLow = getLowStockItems();
-    const filtered = allLow.filter((it) => matchesSearch(it, q));
+    const filtered = allLow.filter(matchesItem);
     if (!filtered.length) {
-      const emptyMsg = state.initialSyncPending && !state.items.length
+      const emptyHtml = state.initialSyncPending && !state.items.length
         ? '正在同步数据…'
-        : (allLow.length ? '当前搜索条件下暂无待补货物品。' : '所有日用品库存充足，暂无待补货项目。');
-      listEl.innerHTML = `<div class="fam-card fam-empty">${emptyMsg}</div>`;
+        : emptyStateHtml(state.searchQuery, '所有日用品库存充足，暂无待补货项目。');
+      listEl.innerHTML = `<div class="fam-card fam-empty">${emptyHtml}</div>`;
       return;
     }
     listEl.innerHTML = filtered.map((it) => {
@@ -374,20 +373,20 @@ function renderActiveView() {
     const noRestock = getNoRestockItems();
     const statsEl = el('noRestockStats');
     if (statsEl) statsEl.textContent = `共 ${noRestock.length} 项低库存阈值为 0（后续不再补货）的物品。`;
-    const emptyMsg = state.initialSyncPending && !state.items.length
+    const emptyHtml = state.initialSyncPending && !state.items.length
       ? '正在同步数据…'
-      : (noRestock.length ? '当前搜索条件下暂无不补货物品。' : '暂无阈值为 0 的不补货物品。');
-    renderItemGrid(el('noRestockList'), noRestock.filter((it) => matchesSearch(it, q)), emptyMsg);
+      : emptyStateHtml(state.searchQuery, '暂无阈值为 0 的不补货物品。');
+    renderItemGrid(el('noRestockList'), noRestock.filter(matchesItem), emptyHtml);
     return;
   }
   if (state.activeTab === 'settings') {
     renderCategoryManageList();
     return;
   }
-  const emptyMsg = state.initialSyncPending && !state.items.length
+  const emptyHtml = state.initialSyncPending && !state.items.length
     ? '正在同步数据…'
-    : '当前筛选条件下暂无物品。点击右下角「+」新增物品。';
-  renderItemGrid(el('inventoryList'), state.items.filter((it) => (!state.selectedCategory || it.category === state.selectedCategory) && matchesSearch(it, q)), emptyMsg);
+    : emptyStateHtml(state.searchQuery, '当前筛选条件下暂无物品。点击右下角「+」新增物品。');
+  renderItemGrid(el('inventoryList'), state.items.filter((it) => (!state.selectedCategory || it.category === state.selectedCategory) && matchesItem(it)), emptyHtml);
 }
 
 function renderAll() {

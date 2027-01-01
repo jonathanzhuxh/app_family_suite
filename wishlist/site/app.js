@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=48';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
-import { labelFor, WISHLIST_CATEGORY_LABELS } from '/shared/family-enums.js?v=48';
+} from '/frame/suite-bootstrap.js?v=50';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=50';
+import { labelFor, WISHLIST_CATEGORY_LABELS } from '/frame/family-enums.js?v=50';
 import {
-  closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=48';
+  closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog, todayIso,
+} from '/frame/family-ui.js?v=50';
 
 const toast = createToastController('toast');
 const state = { ctx: null, items: [], cat: 'all', search: '', editingId: null };
@@ -51,25 +51,20 @@ function render() {
     }
   });
 
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
   const isDoneTab = state.cat === 'done';
   const source = isDoneTab ? doneItems : openItems;
   const list = source
     .filter((i) => isDoneTab || state.cat === 'all' || i.category === state.cat)
-    .filter((i) => {
-      if (!q) return true;
-      const catLabel = labelFor(WISHLIST_CATEGORY_LABELS, i.category);
-      const memberName = displayMemberName(i.member, state.ctx.contents);
-      const hay = `${i.title || ''} ${i.note || ''} ${catLabel} ${memberName}`.toLowerCase();
-      return hay.includes(q);
-    })
+    .filter((i) => matchesSearch([
+      i.title,
+      i.note,
+      labelFor(WISHLIST_CATEGORY_LABELS, i.category),
+      displayMemberName(i.member, state.ctx.contents),
+    ], state.search))
     .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
 
   if (!list.length) {
-    const emptyText = q
-      ? `未找到与「${escapeHtml(qRaw)}」匹配的记录`
-      : (isDoneTab ? '还没有已拔草的心愿' : '暂无待实现心愿，快记一个吧');
+    const emptyText = emptyStateHtml(state.search, isDoneTab ? '还没有已拔草的心愿' : '暂无待实现心愿，快记一个吧');
     el('wish-list').innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }

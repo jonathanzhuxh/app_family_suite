@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=48';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=48';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=48';
+} from '/frame/suite-bootstrap.js?v=50';
+import { applyEventToList, createDomainController, setFormBusy } from '/frame/suite-domain.js?v=50';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/frame/family-enums.js?v=50';
 import {
-  closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=48';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=48';
-import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=48';
+  closeDialog, createToastController, daysUntil, el, emptyStateHtml, escapeHtml, matchesSearch, nowTimeHm, openDialog, todayIso,
+} from '/frame/family-ui.js?v=50';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=50';
+import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=50';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -245,15 +245,12 @@ function render() {
   }
 
   const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
   const isTodo = state.tab === 'todo';
   const radarSection = document.querySelector('.tasks-radar-section');
   if (isTodo) {
     const allReminders = buildLinkedReminders();
-    const reminders = q
-      ? allReminders.filter((it) => `${it.title || ''} ${it.source || ''} ${it.badgeText || ''} ${(it.meta || []).join(' ')}`.toLowerCase().includes(q))
-      : allReminders;
-    radarSection?.classList.toggle('hidden', Boolean(q) && !reminders.length);
+    const reminders = allReminders.filter((it) => matchesSearch([it.title, it.source, it.badgeText, ...(it.meta || [])], state.search));
+    radarSection?.classList.toggle('hidden', Boolean(qRaw) && !reminders.length);
     el('radar-list').innerHTML = reminders.length ? reminders.map((it) => `
       <div class="fam-row-card task-card-linked">
         <div class="fam-row-main">
@@ -268,16 +265,18 @@ function render() {
 
   const list = state.tasks
     .filter((t) => (state.tab === 'done' ? t.status === 'done' : t.status !== 'done'))
-    .filter((t) => {
-      if (!q) return true;
-      const boardNames = getTaskDocPaths(t).map((fn) => `${boardTitleFor(fn)} ${fn}`).join(' ');
-      const hay = `${t.title || ''} ${t.note || ''} ${categoryLabel(t.category)} ${boardNames} ${t.target_date || ''} ${t.completed_date || ''}`.toLowerCase();
-      return hay.includes(q);
-    })
+    .filter((t) => matchesSearch([
+      t.title,
+      t.note,
+      categoryLabel(t.category),
+      ...getTaskDocPaths(t).map((fn) => `${boardTitleFor(fn)} ${fn}`),
+      t.target_date,
+      t.completed_date,
+    ], state.search))
     .sort((a, b) => (a.target_date || '9999-12-31').localeCompare(b.target_date || '9999-12-31'));
 
   const listEl = el('task-list');
-  const emptyMsg = q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无任务';
+  const emptyMsg = emptyStateHtml(state.search, '暂无任务');
   listEl.innerHTML = list.length ? list.map((t) => {
     const d = t.status !== 'done' ? daysUntil(t.target_date) : null;
     const overdueBadge = d !== null && d < 0 ? `<span class="fam-badge fam-badge-danger">已逾期 ${-d} 天</span>` : (d === 0 ? '<span class="fam-badge fam-badge-warn">今日到期</span>' : '');

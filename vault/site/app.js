@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/shared/suite-bootstrap.js?v=48';
-import { createVaultDomain } from '/shared/suite-domain.js?v=48';
-import { labelFor, VAULT_CATEGORY_LABELS } from '/shared/family-enums.js?v=48';
-import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/shared/vault-crypto.js?v=48';
-import { closeDialog, copyText, createToastController, daysUntil, el, escapeHtml, openDialog } from '/shared/family-ui.js?v=48';
+import { bootstrapSuiteModule, displayMemberName, memberOptions, uid } from '/frame/suite-bootstrap.js?v=50';
+import { createVaultDomain } from '/frame/suite-domain.js?v=50';
+import { labelFor, VAULT_CATEGORY_LABELS } from '/frame/family-enums.js?v=50';
+import { encryptVaultField, isEncryptedField, maskSensitiveIdentifier } from '/frame/vault-crypto.js?v=50';
+import { closeDialog, copyText, createToastController, daysUntil, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog } from '/frame/family-ui.js?v=50';
 
 const toast = createToastController('toast');
 const ALLOWED_CATEGORIES = new Set(['id_doc', 'bank_card', 'contract']);
@@ -107,8 +107,6 @@ function render() {
     }
   });
 
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
   const list = items
     .filter((it) => state.cat === 'all' || it.category === state.cat)
     .filter((it) => state.memberFilter === 'all' || it.member === state.memberFilter)
@@ -117,18 +115,18 @@ function render() {
       if (state.statusFilter === 'normal') return !isExpiringStatus(it.expiry_date);
       return true;
     })
-    .filter((it) => {
-      if (!q) return true;
-      const catLabel = labelFor(VAULT_CATEGORY_LABELS, it.category);
-      const memberName = displayMemberName(it.member, state.ctx.contents);
-      const hay = `${it.title || ''} ${it.note || ''} ${catLabel} ${memberName} ${it.expiry_date || ''}`.toLowerCase();
-      return hay.includes(q);
-    })
+    .filter((it) => matchesSearch([
+      it.title,
+      it.note,
+      labelFor(VAULT_CATEGORY_LABELS, it.category),
+      displayMemberName(it.member, state.ctx.contents),
+      it.expiry_date,
+    ], state.search))
     .sort((a, b) => (a.expiry_date || '9999-12-31').localeCompare(b.expiry_date || '9999-12-31'));
 
   const listEl = el('vault-list');
   if (!list.length) {
-    listEl.innerHTML = `<div class="fam-card fam-empty">${q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无记录'}</div>`;
+    listEl.innerHTML = `<div class="fam-card fam-empty">${emptyStateHtml(state.search)}</div>`;
     return;
   }
 

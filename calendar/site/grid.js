@@ -1,7 +1,7 @@
-import { daysUntil, escapeHtml, todayIso } from '/shared/family-ui.js?v=48';
+import { emptyStateHtml, escapeHtml, todayIso } from '/frame/family-ui.js?v=50';
+import { cleanIsoDate, countEventsInDays, countEventsInPrefix } from './events.js?v=50';
 
 export const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 
 export function toIsoDate(year, monthIndex, day) {
   return `${String(year)}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -26,18 +26,6 @@ export function shiftMonth(year, monthIndex, delta) {
     year: Math.floor(total / 12),
     month: ((total % 12) + 12) % 12,
   };
-}
-
-export function cleanIsoDate(raw) {
-  const s = String(raw || '').trim();
-  return ISO_DATE_RE.test(s) ? s.slice(0, 10) : '';
-}
-
-export function taskCalendarDate(task) {
-  const raw = task?.status === 'done'
-    ? (task?.target_date || task?.completed_date || '')
-    : (task?.target_date || '');
-  return cleanIsoDate(raw);
 }
 
 export function buildMonthCells(year, monthIndex) {
@@ -87,123 +75,6 @@ export function buildWeekDays(anchorIso) {
   return days;
 }
 
-export function milestoneLabelForYear(item, year) {
-  const startYear = Number(item?.start_year);
-  if (!Number.isInteger(startYear) || startYear <= 0 || year < startYear) return '';
-  const diff = year - startYear;
-  if (item.kind === 'birthday') return diff === 0 ? '出生' : `${diff} 岁`;
-  if (item.kind === 'anniversary' || item.kind === 'other') return diff === 0 ? '起始年' : `${diff} 周年`;
-  return '';
-}
-
-export function collectEventsByDate({
-  cells = [],
-  years = [],
-  layers,
-  dates,
-  journals,
-  tasks,
-  vaults,
-  medical,
-  isChild,
-}) {
-  const map = new Map();
-  const yearsInView = new Set([
-    ...cells.map((c) => Number(c.iso.slice(0, 4))),
-    ...years.filter((y) => Number.isInteger(y)),
-  ]);
-  const push = (iso, ev) => {
-    if (!iso) return;
-    let list = map.get(iso);
-    if (!list) { list = []; map.set(iso, list); }
-    list.push(ev);
-  };
-
-  if (layers.dates) {
-    for (const d of dates || []) {
-      const md = String(d?.month_day || '').trim();
-      if (!/^\d{2}-\d{2}$/.test(md)) continue;
-      for (const yr of yearsInView) {
-        const iso = `${yr}-${md}`;
-        const ms = milestoneLabelForYear(d, yr);
-        push(iso, {
-          layer: 'dates',
-          tone: d.kind === 'birthday' ? 'birthday' : 'date',
-          title: ms ? `${d.title}（${ms}）` : d.title,
-          rawTitle: d.title,
-          milestone: ms,
-          item: d,
-        });
-      }
-    }
-  }
-
-  if (layers.journal) {
-    for (const j of journals || []) {
-      const iso = cleanIsoDate(j?.record_date);
-      if (!iso) continue;
-      push(iso, {
-        layer: 'journal',
-        tone: 'journal',
-        title: j.title || '成长日志',
-        item: j,
-      });
-    }
-  }
-
-  if (!isChild && layers.tasks) {
-    for (const t of tasks || []) {
-      const iso = taskCalendarDate(t);
-      if (!iso) continue;
-      let tone = 'task';
-      if (t.status === 'done') tone = 'task-done';
-      else {
-        const diff = daysUntil(iso);
-        if (diff !== null && diff < 0) tone = 'task-overdue';
-      }
-      push(iso, {
-        layer: 'tasks',
-        tone,
-        title: t.title || '未命名任务',
-        item: t,
-      });
-    }
-  }
-
-  if (!isChild && layers.vault) {
-    for (const v of vaults || []) {
-      if (!['id_doc', 'bank_card', 'contract'].includes(v?.category)) continue;
-      const iso = cleanIsoDate(v?.expiry_date);
-      if (!iso) continue;
-      push(iso, {
-        layer: 'vault',
-        tone: 'vault',
-        title: `${v.title} 到期`,
-        item: v,
-      });
-    }
-  }
-
-  if (!isChild && layers.health) {
-    for (const h of medical || []) {
-      const iso = cleanIsoDate(h?.record_date);
-      if (!iso) continue;
-      push(iso, {
-        layer: 'health',
-        tone: 'health',
-        title: h.item || '医疗记录',
-        item: h,
-      });
-    }
-  }
-
-  const order = { birthday: 0, date: 1, 'task-overdue': 2, task: 3, vault: 4, health: 5, journal: 6, 'task-done': 7 };
-  for (const list of map.values()) {
-    list.sort((a, b) => (order[a.tone] ?? 9) - (order[b.tone] ?? 9));
-  }
-  return map;
-}
-
 export function renderCalendarGrid(container, {
   year,
   month,
@@ -219,11 +90,7 @@ export function renderCalendarGrid(container, {
   const today = todayIso();
   const cells = buildMonthCells(year, month);
   const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
-
-  let monthCount = 0;
-  for (const [iso, list] of eventsByDate.entries()) {
-    if (iso.startsWith(monthPrefix)) monthCount += list.length;
-  }
+  const monthCount = countEventsInPrefix(eventsByDate, monthPrefix);
 
   const weekdaysHtml = WEEKDAYS.map((w, idx) => (
     `<div class="cal-weekday${idx === 0 || idx === 6 ? ' is-weekend' : ''}" role="columnheader">${w}</div>`
@@ -283,7 +150,7 @@ export function renderCalendarGrid(container, {
         <button class="fam-btn fam-btn-sm cal-nav-btn" data-cal-next type="button" aria-label="下一月" title="下一月">›</button>
       </div>
     </div>
-    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${escapeHtml(searchEmptyMsg)}</div>` : ''}
+    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${searchEmptyMsg}</div>` : ''}
     <div class="cal-weekdays" role="row">${weekdaysHtml}</div>
     <div class="cal-grid" role="grid" aria-label="${year}年${month + 1}月家庭日历">${cellsHtml}</div>
   `;
@@ -320,8 +187,7 @@ export function renderWeekView(container, {
   if (!container) return;
   const today = todayIso();
   const days = buildWeekDays(anchorDate);
-  let weekCount = 0;
-  for (const d of days) weekCount += (eventsByDate.get(d.iso) || []).length;
+  const weekCount = countEventsInDays(eventsByDate, days);
 
   const colsHtml = days.map((d) => {
     const list = eventsByDate.get(d.iso) || [];
@@ -361,7 +227,7 @@ export function renderWeekView(container, {
         <button class="fam-btn fam-btn-sm cal-nav-btn" data-week-next type="button" aria-label="下一周" title="下一周">›</button>
       </div>
     </div>
-    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${escapeHtml(searchEmptyMsg)}</div>` : ''}
+    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${searchEmptyMsg}</div>` : ''}
     <div class="cal-week-grid">${colsHtml}</div>
   `;
 
@@ -386,11 +252,7 @@ export function renderYearView(container, {
 }) {
   if (!container) return;
   const today = todayIso();
-  const yearPrefix = `${year}-`;
-  let yearCount = 0;
-  for (const [iso, list] of eventsByDate.entries()) {
-    if (iso.startsWith(yearPrefix)) yearCount += list.length;
-  }
+  const yearCount = countEventsInPrefix(eventsByDate, `${year}-`);
 
   const miniWds = WEEKDAYS.map((w) => `<span class="cal-mini-wd">${w}</span>`).join('');
   const monthsHtml = Array.from({ length: 12 }, (_, m) => {
@@ -398,10 +260,7 @@ export function renderYearView(container, {
     const startOffset = first.getDay();
     const daysInMonth = new Date(year, m + 1, 0).getDate();
     const monthPrefix = `${year}-${String(m + 1).padStart(2, '0')}-`;
-    let monthCount = 0;
-    for (const [iso, list] of eventsByDate.entries()) {
-      if (iso.startsWith(monthPrefix)) monthCount += list.length;
-    }
+    const monthCount = countEventsInPrefix(eventsByDate, monthPrefix);
 
     const blanks = Array.from({ length: startOffset }, () => '<span class="cal-mini-blank" aria-hidden="true"></span>').join('');
     const daysHtml = Array.from({ length: daysInMonth }, (_, idx) => {
@@ -445,7 +304,7 @@ export function renderYearView(container, {
         <button class="fam-btn fam-btn-sm cal-nav-btn" data-year-next type="button" aria-label="下一年" title="下一年">›</button>
       </div>
     </div>
-    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${escapeHtml(searchEmptyMsg)}</div>` : ''}
+    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${searchEmptyMsg}</div>` : ''}
     <div class="cal-year-grid">${monthsHtml}</div>
   `;
 
@@ -457,5 +316,62 @@ export function renderYearView(container, {
   });
   container.querySelectorAll('[data-year-date]').forEach((btn) => {
     btn.addEventListener('click', () => onSelectDate(btn.dataset.yearDate));
+  });
+}
+
+export function renderAgendaView(container, { groups, search = '', onToggleTask, onJumpDate }) {
+  if (!container) return;
+  const totalCount = groups.reduce((s, g) => s + g.items.length, 0);
+  const emptyMsg = emptyStateHtml(search, '当前筛选图层下暂无记录，可开启上方图层或新增日程。');
+
+  const bodyHtml = groups.length ? groups.map((g) => `
+    <section class="cal-agenda-group">
+      <div class="cal-agenda-group-head">
+        <h3 class="cal-agenda-group-title${g.tone === 'danger' ? ' is-danger' : ''}">${escapeHtml(g.label)}</h3>
+        <span class="fam-badge">${g.items.length}</span>
+      </div>
+      <div class="cal-agenda-list">
+        ${g.items.map((it) => {
+          const rel = it.days === 0 ? '今天' : (it.days < 0 ? `逾期 ${-it.days} 天` : `${it.days} 天后`);
+          const relCls = it.days < 0 && it.layer !== 'journal' && it.layer !== 'health'
+            ? 'fam-badge-danger'
+            : (it.days === 0 ? 'fam-badge-accent' : '');
+          const dateBadge = (it.layer === 'journal' || it.layer === 'health') && it.days < 0
+            ? it.iso
+            : `${it.iso} · ${rel}`;
+          return `
+            <article class="cal-agenda-row tone-${escapeHtml(it.tone)}">
+              <div class="cal-agenda-main">
+                <div class="cal-agenda-meta">
+                  <span class="fam-badge fam-mono ${relCls}">${escapeHtml(dateBadge)}</span>
+                  <span class="fam-badge">${escapeHtml(it.badge)}</span>
+                </div>
+                <h4 class="cal-agenda-title">${escapeHtml(it.title)}</h4>
+                ${it.note ? `<p class="cal-agenda-note">${escapeHtml(it.note)}</p>` : ''}
+              </div>
+              <div class="cal-agenda-actions">
+                ${it.taskId ? `<button class="fam-btn fam-btn-sm" data-agenda-toggle="${escapeHtml(it.taskId)}" type="button">标记完成</button>` : ''}
+                <button class="fam-btn fam-btn-sm" data-agenda-jump="${escapeHtml(it.iso)}" type="button">查看当天</button>
+              </div>
+            </article>`;
+        }).join('')}
+      </div>
+    </section>`).join('') : `<div class="cal-detail-empty">${emptyMsg}</div>`;
+
+  container.innerHTML = `
+    <div class="cal-header">
+      <div class="cal-title-group">
+        <h2 class="cal-title">日程与任务清单</h2>
+        <span class="cal-summary">共 ${totalCount} 条显示中</span>
+      </div>
+    </div>
+    <div class="cal-agenda-wrap">${bodyHtml}</div>
+  `;
+
+  container.querySelectorAll('[data-agenda-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => onToggleTask(btn.dataset.agendaToggle));
+  });
+  container.querySelectorAll('[data-agenda-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => onJumpDate(btn.dataset.agendaJump));
   });
 }

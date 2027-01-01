@@ -1,15 +1,15 @@
 import {
   bootstrapSuiteModule, displayMemberName,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=48';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
+} from '/frame/suite-bootstrap.js?v=50';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=50';
 import {
   FEEDBACK_KIND_LABELS, FEEDBACK_MODULE_LABELS,
   FEEDBACK_PRIORITY_LABELS, FEEDBACK_STATUS_LABELS, labelFor,
-} from '/shared/family-enums.js?v=48';
+} from '/frame/family-enums.js?v=50';
 import {
-  closeDialog, createToastController, el, escapeHtml, openDialog,
-} from '/shared/family-ui.js?v=48';
+  closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog,
+} from '/frame/family-ui.js?v=50';
 
 const toast = createToastController('toast');
 const PRIORITY_RANK = Object.freeze({ high: 0, medium: 1, low: 2 });
@@ -115,24 +115,26 @@ function render() {
     }
   });
 
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
   const filtered = sortTickets(state.tickets.filter((t) => {
     const st = t.status || 'open';
     if (state.tab === 'active' && !ACTIVE_STATUSES.has(st)) return false;
     if (state.tab === 'resolved' && !RESOLVED_STATUSES.has(st)) return false;
-    if (!q) return true;
-    const modLabel = labelFor(FEEDBACK_MODULE_LABELS, t.module || 'global');
-    const reporter = displayMemberName(t.reporter || t.updated_by || 'Z', state.ctx.contents);
-    const hay = `${t.title || ''} ${t.description || ''} ${t.resolution || ''} ${modLabel} ${t.module || ''} ${reporter}`.toLowerCase();
-    return hay.includes(q);
+    return matchesSearch([
+      t.title,
+      t.description,
+      t.resolution,
+      labelFor(FEEDBACK_MODULE_LABELS, t.module || 'global'),
+      t.module,
+      displayMemberName(t.reporter || t.updated_by || 'Z', state.ctx.contents),
+    ], state.search);
   }));
 
   const listEl = el('ticket-list');
   if (!filtered.length) {
-    const emptyText = q
-      ? `未找到与「${escapeHtml(qRaw)}」匹配的记录`
-      : (state.tab === 'resolved' ? '还没有已修复的工单' : '暂无待处理工单，遇到问题可随时提交');
+    const emptyText = emptyStateHtml(
+      state.search,
+      state.tab === 'resolved' ? '还没有已修复的工单' : '暂无待处理工单，遇到问题可随时提交',
+    );
     listEl.innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }

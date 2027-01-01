@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=48';
-import { setFormBusy } from '/shared/suite-domain.js?v=48';
+} from '/frame/suite-bootstrap.js?v=50';
+import { setFormBusy } from '/frame/suite-domain.js?v=50';
 import {
-  closeDialog, createToastController, el, escapeHtml, nowTimeHm, openDialog,
-} from '/shared/family-ui.js?v=48';
+  closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, nowTimeHm, openDialog,
+} from '/frame/family-ui.js?v=50';
 import {
   BOARDS_DIR, BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename,
-} from './preview.js?v=48';
+} from './preview.js?v=50';
 
 const toast = createToastController('toast');
 const state = {
@@ -80,22 +80,14 @@ function suggestFilename(title, fileObjName = '') {
 }
 
 function render() {
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
   const linkedMap = buildLinkedTaskMap();
   const filtered = [...state.boards]
-    .filter((b) => {
-      if (!q) return true;
-      const hay = `${b.title || ''} ${b.filename || ''} ${b.note || ''}`.toLowerCase();
-      return hay.includes(q);
-    })
+    .filter((b) => matchesSearch([b.title, b.filename, b.note], state.search))
     .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
 
   const grid = el('boards-grid');
   if (!filtered.length) {
-    const emptyText = q
-      ? `未找到与「${escapeHtml(qRaw)}」匹配的记录`
-      : '暂无专题看板，点击右下角「+」上传或新建看板。';
+    const emptyText = emptyStateHtml(state.search, '暂无专题看板，点击右下角「+」上传或新建看板。');
     grid.innerHTML = `<div class="fam-card fam-empty boards-empty">${emptyText}</div>`;
     return;
   }

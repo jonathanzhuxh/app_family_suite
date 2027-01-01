@@ -1,4 +1,4 @@
-/* Finance v2 view styles layered on /shared/family-ui.css (canonical DESIGN.md tokens). */
+/* Finance v2 view styles layered on /frame/family-ui.css (canonical DESIGN.md tokens). */
 :root {
   --income: var(--success);
   --expense: var(--danger);

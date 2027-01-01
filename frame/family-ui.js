@@ -17,6 +17,19 @@ export function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+export function matchesSearch(fields, query) {
+  const q = String(query ?? '').trim().toLowerCase();
+  if (!q) return true;
+  const list = Array.isArray(fields) ? fields : [fields];
+  const hay = list.filter((v) => v !== null && v !== undefined).join(' ').toLowerCase();
+  return hay.includes(q);
+}
+
+export function emptyStateHtml(query, fallbackText = '暂无记录') {
+  const q = String(query ?? '').trim();
+  return q ? `未找到与「${escapeHtml(q)}」匹配的记录` : escapeHtml(fallbackText);
+}
+
 export function todayIso(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -190,7 +203,7 @@ export async function copyText(text) {
   }
 }
 
-import { renderAvatarHtml } from './avatars.js?v=48';
+import { renderAvatarHtml } from './avatars.js?v=50';
 
 const ROLE_LABELS = Object.freeze({ Z: '家长 · 管理员', S: '家长', J: '小朋友' });
 

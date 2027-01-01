@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=48';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
+} from '/frame/suite-bootstrap.js?v=50';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=50';
 import {
-  closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=48';
-import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=48';
+  closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog, todayIso,
+} from '/frame/family-ui.js?v=50';
+import { WEATHER_KIND_LABELS } from '/frame/family-enums.js?v=50';
 
 const VALID_KINDS = new Set(['sunny', 'rainy', 'moderate_rain', 'heavy_rain']);
 const isRainyKind = (kind) => kind === 'rainy' || kind === 'moderate_rain' || kind === 'heavy_rain';
@@ -151,8 +151,6 @@ function render() {
     });
   }
 
-  const qRaw = state.search.trim();
-  const q = qRaw.toLowerCase();
   const scoped = memberScoped
     .filter((e) => {
       if (state.kindFilter === 'sunny') return e.kind === 'sunny';
@@ -163,18 +161,20 @@ function render() {
       if (state.kindFilter === 'rainy_open') return isRainyKind(e.kind) && !e.resolved;
       return true;
     })
-    .filter((e) => {
-      if (!q) return true;
-      const memberName = displayMemberName(e.member, state.ctx.contents);
-      const hay = `${e.title || ''} ${e.note || ''} ${e.resolve_note || ''} ${memberName} ${e.record_date || ''} ${e.resolved_date || ''}`.toLowerCase();
-      return hay.includes(q);
-    })
+    .filter((e) => matchesSearch([
+      e.title,
+      e.note,
+      e.resolve_note,
+      displayMemberName(e.member, state.ctx.contents),
+      e.record_date,
+      e.resolved_date,
+    ], state.search))
     .sort((a, b) => (b.record_date || '').localeCompare(a.record_date || '') || (b.updated_at || '').localeCompare(a.updated_at || ''));
 
   if (!scoped.length) {
     const emptyText = state.initialSyncPending && !state.events.length
       ? '正在同步数据…'
-      : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '当前筛选下还没有晴雨记录');
+      : emptyStateHtml(state.search, '当前筛选下还没有晴雨记录');
     el('weather-list').innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }

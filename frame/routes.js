@@ -1,4 +1,4 @@
-import { createRouter } from '/shared/routes-core.js?v=48';
+import { createRouter } from '/frame/routes-core.js?v=50';
 
 export const FAMILY_MODULES = Object.freeze([
   // Row 1
