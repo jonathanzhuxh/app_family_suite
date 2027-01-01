@@ -1,21 +1,21 @@
 import {
   bootstrapSuiteModule, displayMemberName,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=47';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=47';
+} from '/shared/suite-bootstrap.js?v=48';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
 import {
   FEEDBACK_KIND_LABELS, FEEDBACK_MODULE_LABELS,
   FEEDBACK_PRIORITY_LABELS, FEEDBACK_STATUS_LABELS, labelFor,
-} from '/shared/family-enums.js?v=47';
+} from '/shared/family-enums.js?v=48';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog,
-} from '/shared/family-ui.js?v=47';
+} from '/shared/family-ui.js?v=48';
 
 const toast = createToastController('toast');
 const PRIORITY_RANK = Object.freeze({ high: 0, medium: 1, low: 2 });
 const ACTIVE_STATUSES = new Set(['open', 'in_progress']);
 const RESOLVED_STATUSES = new Set(['resolved', 'closed']);
-const state = { ctx: null, tickets: [], tab: 'active', editingId: null };
+const state = { ctx: null, tickets: [], tab: 'active', search: '', editingId: null };
 
 const domain = createDomainController({
   getCtx: () => state.ctx,
@@ -115,16 +115,24 @@ function render() {
     }
   });
 
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
   const filtered = sortTickets(state.tickets.filter((t) => {
     const st = t.status || 'open';
-    if (state.tab === 'active') return ACTIVE_STATUSES.has(st);
-    if (state.tab === 'resolved') return RESOLVED_STATUSES.has(st);
-    return true;
+    if (state.tab === 'active' && !ACTIVE_STATUSES.has(st)) return false;
+    if (state.tab === 'resolved' && !RESOLVED_STATUSES.has(st)) return false;
+    if (!q) return true;
+    const modLabel = labelFor(FEEDBACK_MODULE_LABELS, t.module || 'global');
+    const reporter = displayMemberName(t.reporter || t.updated_by || 'Z', state.ctx.contents);
+    const hay = `${t.title || ''} ${t.description || ''} ${t.resolution || ''} ${modLabel} ${t.module || ''} ${reporter}`.toLowerCase();
+    return hay.includes(q);
   }));
 
   const listEl = el('ticket-list');
   if (!filtered.length) {
-    const emptyText = state.tab === 'resolved' ? '还没有已修复的工单' : '暂无待处理工单，遇到问题可随时提交';
+    const emptyText = q
+      ? `未找到与「${escapeHtml(qRaw)}」匹配的记录`
+      : (state.tab === 'resolved' ? '还没有已修复的工单' : '暂无待处理工单，遇到问题可随时提交');
     listEl.innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }
@@ -189,6 +197,19 @@ async function init() {
     title: 'Feedback',
     parentOnly: false,
     onSync: () => domain.syncRemote(false),
+    search: {
+      placeholder: '搜索工单标题、描述、处理结果、模块或提交人…',
+      ariaLabel: '搜索反馈工单',
+      value: state.search,
+      onInput: (val) => {
+        state.search = val || '';
+        render();
+      },
+      onClear: () => {
+        state.search = '';
+        render();
+      },
+    },
   });
   if (!state.ctx) return;
 

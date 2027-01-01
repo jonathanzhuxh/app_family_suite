@@ -1,13 +1,13 @@
 // Ledger view renderer with full filter DOM sync, __uncat__ support,
 // filtered KPIs, 100-row pagination, and clickable balance_update rows.
-import { el, syncSuiteHeaderSearch } from '/shared/family-ui.js?v=47';
+import { el, syncSuiteHeaderSearch } from '/shared/family-ui.js?v=48';
 import {
   TX_KIND_LABELS,
   computeBalanceUpdateDeltas,
   evaluateBudgets,
   formatMinorMoney,
   txToSgdMinor,
-} from './finance-model.js?v=47';
+} from './finance-model.js?v=48';
 import {
   getAccountMap,
   getAllTransactions,
@@ -18,7 +18,7 @@ import {
   node,
   populateMemberSelect,
   state,
-} from './state-sync.js?v=47';
+} from './state-sync.js?v=48';
 
 let onOpenTx = null;
 export function setLedgerOpenTxHandler(fn) {

@@ -1,4 +1,4 @@
-import { daysUntil, escapeHtml, todayIso } from '/shared/family-ui.js?v=47';
+import { daysUntil, escapeHtml, todayIso } from '/shared/family-ui.js?v=48';
 
 export const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}/;
@@ -209,6 +209,7 @@ export function renderCalendarGrid(container, {
   month,
   selectedDate,
   eventsByDate,
+  searchEmptyMsg = '',
   onPrevMonth,
   onNextMonth,
   onToday,
@@ -282,6 +283,7 @@ export function renderCalendarGrid(container, {
         <button class="fam-btn fam-btn-sm cal-nav-btn" data-cal-next type="button" aria-label="下一月" title="下一月">›</button>
       </div>
     </div>
+    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${escapeHtml(searchEmptyMsg)}</div>` : ''}
     <div class="cal-weekdays" role="row">${weekdaysHtml}</div>
     <div class="cal-grid" role="grid" aria-label="${year}年${month + 1}月家庭日历">${cellsHtml}</div>
   `;
@@ -309,6 +311,7 @@ function formatWeekRangeTitle(days) {
 export function renderWeekView(container, {
   anchorDate,
   eventsByDate,
+  searchEmptyMsg = '',
   onPrevWeek,
   onNextWeek,
   onThisWeek,
@@ -358,6 +361,7 @@ export function renderWeekView(container, {
         <button class="fam-btn fam-btn-sm cal-nav-btn" data-week-next type="button" aria-label="下一周" title="下一周">›</button>
       </div>
     </div>
+    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${escapeHtml(searchEmptyMsg)}</div>` : ''}
     <div class="cal-week-grid">${colsHtml}</div>
   `;
 
@@ -373,6 +377,7 @@ export function renderYearView(container, {
   year,
   selectedDate,
   eventsByDate,
+  searchEmptyMsg = '',
   onPrevYear,
   onNextYear,
   onThisYear,
@@ -440,6 +445,7 @@ export function renderYearView(container, {
         <button class="fam-btn fam-btn-sm cal-nav-btn" data-year-next type="button" aria-label="下一年" title="下一年">›</button>
       </div>
     </div>
+    ${searchEmptyMsg ? `<div class="cal-detail-empty cal-search-empty">${escapeHtml(searchEmptyMsg)}</div>` : ''}
     <div class="cal-year-grid">${monthsHtml}</div>
   `;
 

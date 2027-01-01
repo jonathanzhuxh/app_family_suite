@@ -1,15 +1,15 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=47';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=47';
-import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/shared/family-enums.js?v=47';
+} from '/shared/suite-bootstrap.js?v=48';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=48';
+import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/shared/family-enums.js?v=48';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=47';
+} from '/shared/family-ui.js?v=48';
 import {
   buildMonthCells, buildWeekDays, cleanIsoDate, collectEventsByDate, milestoneLabelForYear,
   parseIsoLocal, renderCalendarGrid, renderWeekView, renderYearView, shiftIsoDays, shiftMonth,
-} from './grid.js?v=47';
+} from './grid.js?v=48';
 
 const DATES_PATH = 'calendar/dates.json';
 const KIND_LABELS = Object.freeze({
@@ -29,6 +29,7 @@ const state = {
   year: NOW.getFullYear(),
   month: NOW.getMonth(),
   selectedDate: todayIso(),
+  search: '',
   dates: [],
   journals: [],
   tasks: [],
@@ -282,6 +283,56 @@ function renderDetailItem(ev) {
     </article>`;
 }
 
+function eventMemberText(ev) {
+  const { layer, item } = ev;
+  if (layer === 'dates' || layer === 'vault') {
+    return displayMemberName(item?.member || 'family', state.ctx.contents);
+  }
+  if (layer === 'journal') {
+    return displayMemberName(item?.created_by || item?.updated_by || 'Z', state.ctx.contents);
+  }
+  if (layer === 'health') {
+    return displayMemberName(item?.member || 'J', state.ctx.contents);
+  }
+  if (layer === 'tasks' && item?.member) {
+    return displayMemberName(item.member, state.ctx.contents);
+  }
+  return '';
+}
+
+function filterEventsMapBySearch(eventsByDate, q) {
+  if (!q) return eventsByDate;
+  const out = new Map();
+  for (const [iso, list] of eventsByDate.entries()) {
+    const matched = list.filter((ev) => {
+      const item = ev.item || {};
+      const note = ev.layer === 'journal'
+        ? (item.content || '')
+        : (ev.layer === 'health' ? `${item.clinic || ''} ${item.note || ''}` : (item.note || ''));
+      const dates = `${iso} ${item.record_date || ''} ${item.target_date || ''} ${item.completed_date || ''} ${item.expiry_date || ''} ${item.month_day || ''} ${item.start_year ?? ''}`;
+      const member = eventMemberText(ev);
+      const hay = `${ev.title || ''} ${note} ${dates} ${member}`.toLowerCase();
+      return hay.includes(q);
+    });
+    if (matched.length) out.set(iso, matched);
+  }
+  return out;
+}
+
+function countEventsInPrefix(eventsByDate, prefix) {
+  let n = 0;
+  for (const [iso, list] of eventsByDate.entries()) {
+    if (iso.startsWith(prefix)) n += list.length;
+  }
+  return n;
+}
+
+function countEventsInDays(eventsByDate, days) {
+  let n = 0;
+  for (const d of days) n += (eventsByDate.get(d.iso) || []).length;
+  return n;
+}
+
 function renderDetailPanel(eventsByDate) {
   const card = el('cal-detail-card');
   if (!card) return;
@@ -289,16 +340,20 @@ function renderDetailPanel(eventsByDate) {
   const [y, m, d] = iso.split('-').map(Number);
   const rel = formatDayRel(iso);
   const list = eventsByDate.get(iso) || [];
+  const qRaw = state.search.trim();
+  const emptyText = qRaw
+    ? `未找到与「${escapeHtml(qRaw)}」匹配的记录`
+    : '这一天还没有安排，可以顺手写一篇日记或规划任务。';
 
   card.innerHTML = `
     <div class="cal-detail-head">
       <div>
         <h3 class="cal-detail-title">${y}年${m}月${d}日</h3>
-        <p class="cal-detail-sub">${rel ? `${escapeHtml(rel)} · ` : ''}${list.length ? `共 ${list.length} 条记录` : '暂无日程或记录'}</p>
+        <p class="cal-detail-sub">${rel ? `${escapeHtml(rel)} · ` : ''}${list.length ? `共 ${list.length} 条记录` : (qRaw ? '无匹配记录' : '暂无日程或记录')}</p>
       </div>
     </div>
     <div class="cal-detail-list">
-      ${list.length ? list.map(renderDetailItem).join('') : '<div class="cal-detail-empty">这一天还没有安排，可以顺手写一篇日记或规划任务。</div>'}
+      ${list.length ? list.map(renderDetailItem).join('') : `<div class="cal-detail-empty">${emptyText}</div>`}
     </div>
     <div class="cal-detail-quick">
       <a class="fam-btn fam-btn-sm" href="/journal/?new=1&date=${encodeURIComponent(iso)}">写当日 Journal</a>
@@ -317,7 +372,7 @@ function renderDetailPanel(eventsByDate) {
   });
 }
 
-function buildAgendaGroups() {
+function buildAgendaGroups(q = '') {
   const isChild = state.ctx.isChild;
   const overdue = [];
   const todayList = [];
@@ -327,7 +382,14 @@ function buildAgendaGroups() {
   const pastJournals = [];
   const pastHealth = [];
 
+  const matchesAgenda = (entry) => {
+    if (!q) return true;
+    const hay = `${entry.title || ''} ${entry.searchNote ?? entry.note ?? ''} ${entry.iso || ''} ${entry.dateText || ''} ${entry.member || ''}`.toLowerCase();
+    return hay.includes(q);
+  };
+
   const pushTimed = (entry) => {
+    if (!matchesAgenda(entry)) return;
     if (entry.days < 0) overdue.push(entry);
     else if (entry.days === 0) todayList.push(entry);
     else if (entry.days <= 30) next30.push(entry);
@@ -347,8 +409,11 @@ function buildAgendaGroups() {
         badge: KIND_LABELS[d.kind] || '重要日子',
         title: ms ? `${d.title}（${ms}）` : d.title,
         note: d.note || '',
+        dateText: `${d.month_day || ''} ${d.start_year ?? ''}`,
+        member: displayMemberName(d.member || 'family', state.ctx.contents),
         href: null,
       };
+      if (!matchesAgenda(entry)) continue;
       importantDates.push(entry);
       if (occ.days === 0) todayList.push(entry);
     }
@@ -368,10 +433,15 @@ function buildAgendaGroups() {
         badge: 'Journal',
         title: j.title || '成长日志',
         note: j.content ? j.content.slice(0, 80) : '',
+        searchNote: j.content || '',
+        member: displayMemberName(j.created_by || j.updated_by || 'Z', state.ctx.contents),
         href: '/journal/',
       };
-      if (diff < 0) pastJournals.push(entry);
-      else pushTimed(entry);
+      if (diff < 0) {
+        if (matchesAgenda(entry)) pastJournals.push(entry);
+      } else {
+        pushTimed(entry);
+      }
     }
   }
 
@@ -391,6 +461,8 @@ function buildAgendaGroups() {
         badge: diff < 0 ? '已逾期任务' : 'Tasks 待办',
         title: t.title || '未命名任务',
         note: t.note || '',
+        dateText: t.completed_date || '',
+        member: t.member ? displayMemberName(t.member, state.ctx.contents) : '',
         href: '/tasks/',
       });
     }
@@ -411,6 +483,7 @@ function buildAgendaGroups() {
         badge: `Vault · ${labelFor(VAULT_CATEGORY_LABELS, v.category)}`,
         title: `${v.title} 到期`,
         note: v.note || '',
+        member: displayMemberName(v.member || 'family', state.ctx.contents),
         href: '/vault/',
       });
     }
@@ -430,10 +503,14 @@ function buildAgendaGroups() {
         badge: `Health · ${labelFor(HEALTH_RECORD_TYPE_LABELS, h.record_type, '医疗')}`,
         title: h.item || '医疗记录',
         note: [h.clinic, h.note].filter(Boolean).join(' · '),
+        member: displayMemberName(h.member || 'J', state.ctx.contents),
         href: '/health/',
       };
-      if (diff < 0) pastHealth.push(entry);
-      else pushTimed(entry);
+      if (diff < 0) {
+        if (matchesAgenda(entry)) pastHealth.push(entry);
+      } else {
+        pushTimed(entry);
+      }
     }
   }
 
@@ -460,8 +537,13 @@ function buildAgendaGroups() {
 
 function renderAgendaView(container) {
   if (!container) return;
-  const groups = buildAgendaGroups();
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
+  const groups = buildAgendaGroups(q);
   const totalCount = groups.reduce((s, g) => s + g.items.length, 0);
+  const emptyMsg = qRaw
+    ? `未找到与「${escapeHtml(qRaw)}」匹配的记录`
+    : '当前筛选图层下暂无记录，可开启上方图层或新增日程。';
 
   const bodyHtml = groups.length ? groups.map((g) => `
     <section class="cal-agenda-group">
@@ -495,7 +577,7 @@ function renderAgendaView(container) {
             </article>`;
         }).join('')}
       </div>
-    </section>`).join('') : '<div class="cal-detail-empty">当前筛选图层下暂无记录，可开启上方图层或新增日程。</div>';
+    </section>`).join('') : `<div class="cal-detail-empty">${emptyMsg}</div>`;
 
   container.innerHTML = `
     <div class="cal-header">
@@ -518,9 +600,22 @@ function renderAgendaView(container) {
 function renderDatesManager() {
   const listEl = el('dates-list');
   if (!listEl || state.ctx.isChild) return;
-  const sorted = [...state.dates].sort((a, b) => (a.month_day || '').localeCompare(b.month_day || ''));
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
+  const sorted = [...state.dates]
+    .filter((d) => {
+      if (!q) return true;
+      const memberName = displayMemberName(d.member || 'family', state.ctx.contents);
+      const kindLbl = KIND_LABELS[d.kind] || '其他';
+      const hay = `${d.title || ''} ${d.note || ''} ${d.month_day || ''} ${d.start_year ?? ''} ${memberName} ${kindLbl}`.toLowerCase();
+      return hay.includes(q);
+    })
+    .sort((a, b) => (a.month_day || '').localeCompare(b.month_day || ''));
   if (!sorted.length) {
-    listEl.innerHTML = '<div class="fam-card fam-empty">尚未添加重要日子，点击右上角「+ 新增重要日子」开始记录。</div>';
+    const emptyText = qRaw
+      ? `未找到与「${escapeHtml(qRaw)}」匹配的记录`
+      : '尚未添加重要日子，点击右上角「+ 新增重要日子」开始记录。';
+    listEl.innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }
   const curYear = NOW.getFullYear();
@@ -588,9 +683,12 @@ function render() {
   workbench?.classList.toggle('is-single', !showDetail);
   detailCard?.classList.toggle('hidden', !showDetail);
 
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
+
   if (state.view === 'week') {
     const weekDays = buildWeekDays(state.selectedDate);
-    const eventsByDate = collectEventsByDate({
+    const eventsByDate = filterEventsMapBySearch(collectEventsByDate({
       cells: weekDays,
       layers: state.layers,
       dates: state.dates,
@@ -599,10 +697,14 @@ function render() {
       vaults: state.vaults,
       medical: state.medical,
       isChild: state.ctx.isChild,
-    });
+    }), q);
+    const searchEmptyMsg = qRaw && countEventsInDays(eventsByDate, weekDays) === 0
+      ? `未找到与「${qRaw}」匹配的记录`
+      : '';
     renderWeekView(gridCard, {
       anchorDate: state.selectedDate,
       eventsByDate,
+      searchEmptyMsg,
       onPrevWeek: () => {
         state.selectedDate = shiftIsoDays(state.selectedDate, -7);
         const d = parseIsoLocal(state.selectedDate);
@@ -630,7 +732,7 @@ function render() {
   }
 
   if (state.view === 'year') {
-    const eventsByDate = collectEventsByDate({
+    const eventsByDate = filterEventsMapBySearch(collectEventsByDate({
       years: [state.year],
       layers: state.layers,
       dates: state.dates,
@@ -639,11 +741,15 @@ function render() {
       vaults: state.vaults,
       medical: state.medical,
       isChild: state.ctx.isChild,
-    });
+    }), q);
+    const searchEmptyMsg = qRaw && countEventsInPrefix(eventsByDate, `${state.year}-`) === 0
+      ? `未找到与「${qRaw}」匹配的记录`
+      : '';
     renderYearView(gridCard, {
       year: state.year,
       selectedDate: state.selectedDate,
       eventsByDate,
+      searchEmptyMsg,
       onPrevYear: () => { state.year -= 1; render(); },
       onNextYear: () => { state.year += 1; render(); },
       onThisYear: () => { state.year = new Date().getFullYear(); render(); },
@@ -663,7 +769,7 @@ function render() {
   }
 
   const cells = buildMonthCells(state.year, state.month);
-  const eventsByDate = collectEventsByDate({
+  const eventsByDate = filterEventsMapBySearch(collectEventsByDate({
     cells,
     layers: state.layers,
     dates: state.dates,
@@ -672,13 +778,18 @@ function render() {
     vaults: state.vaults,
     medical: state.medical,
     isChild: state.ctx.isChild,
-  });
+  }), q);
+  const monthPrefix = `${state.year}-${String(state.month + 1).padStart(2, '0')}-`;
+  const searchEmptyMsg = qRaw && countEventsInPrefix(eventsByDate, monthPrefix) === 0
+    ? `未找到与「${qRaw}」匹配的记录`
+    : '';
 
   renderCalendarGrid(gridCard, {
     year: state.year,
     month: state.month,
     selectedDate: state.selectedDate,
     eventsByDate,
+    searchEmptyMsg,
     onPrevMonth: () => {
       const next = shiftMonth(state.year, state.month, -1);
       state.year = next.year;
@@ -769,6 +880,19 @@ async function init() {
     title: 'Calendar',
     parentOnly: false,
     onSync: () => syncAll(false),
+    search: {
+      placeholder: '搜索标题、备注、日期或成员…',
+      ariaLabel: '搜索家庭日历',
+      value: state.search,
+      onInput: (val) => {
+        state.search = val || '';
+        render();
+      },
+      onClear: () => {
+        state.search = '';
+        render();
+      },
+    },
   });
   if (!state.ctx) return;
 

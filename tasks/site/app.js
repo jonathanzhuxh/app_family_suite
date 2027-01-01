@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=47';
-import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=47';
-import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=47';
+} from '/shared/suite-bootstrap.js?v=48';
+import { applyEventToList, createDomainController, setFormBusy } from '/shared/suite-domain.js?v=48';
+import { labelFor, TASK_CATEGORIES, TASK_CATEGORY_LABELS } from '/shared/family-enums.js?v=48';
 import {
   closeDialog, createToastController, daysUntil, el, escapeHtml, nowTimeHm, openDialog, todayIso,
-} from '/shared/family-ui.js?v=47';
-import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=47';
-import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=47';
+} from '/shared/family-ui.js?v=48';
+import { evaluateVaccinationMatrix, isVaccineRecord } from '/health/site/vaccine-schedule.js?v=48';
+import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/boards/site/preview.js?v=48';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -26,6 +26,7 @@ const state = {
   healthProfiles: [],
   healthMedical: [],
   tab: 'todo',
+  search: '',
   editingId: null,
 };
 
@@ -207,8 +208,25 @@ function buildLinkedReminders() {
   ));
 }
 
+function getSearchConfig() {
+  return {
+    placeholder: '搜索任务标题、备注、分类、看板或日期…',
+    ariaLabel: '搜索任务',
+    value: state.search,
+    onInput: (val) => {
+      state.search = val || '';
+      render();
+    },
+    onClear: () => {
+      state.search = '';
+      render();
+    },
+  };
+}
+
 function render() {
   const isSettings = state.tab === 'settings';
+  state.ctx?.setHeaderSearch(isSettings ? null : getSearchConfig());
   document.querySelectorAll('#task-tabs .fam-tab[data-tab]').forEach((b) => {
     const active = b.dataset.tab === state.tab;
     b.classList.toggle('active', active);
@@ -226,11 +244,16 @@ function render() {
     return;
   }
 
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
   const isTodo = state.tab === 'todo';
   const radarSection = document.querySelector('.tasks-radar-section');
-  radarSection?.classList.toggle('hidden', !isTodo);
   if (isTodo) {
-    const reminders = buildLinkedReminders();
+    const allReminders = buildLinkedReminders();
+    const reminders = q
+      ? allReminders.filter((it) => `${it.title || ''} ${it.source || ''} ${it.badgeText || ''} ${(it.meta || []).join(' ')}`.toLowerCase().includes(q))
+      : allReminders;
+    radarSection?.classList.toggle('hidden', Boolean(q) && !reminders.length);
     el('radar-list').innerHTML = reminders.length ? reminders.map((it) => `
       <div class="fam-row-card task-card-linked">
         <div class="fam-row-main">
@@ -239,13 +262,22 @@ function render() {
         </div>
         <div class="fam-row-actions"><a class="fam-btn fam-btn-sm" href="${escapeHtml(it.href)}">查看</a></div>
       </div>`).join('') : '<div class="fam-card fam-empty">暂无联动提醒</div>';
+  } else {
+    radarSection?.classList.add('hidden');
   }
 
   const list = state.tasks
     .filter((t) => (state.tab === 'done' ? t.status === 'done' : t.status !== 'done'))
+    .filter((t) => {
+      if (!q) return true;
+      const boardNames = getTaskDocPaths(t).map((fn) => `${boardTitleFor(fn)} ${fn}`).join(' ');
+      const hay = `${t.title || ''} ${t.note || ''} ${categoryLabel(t.category)} ${boardNames} ${t.target_date || ''} ${t.completed_date || ''}`.toLowerCase();
+      return hay.includes(q);
+    })
     .sort((a, b) => (a.target_date || '9999-12-31').localeCompare(b.target_date || '9999-12-31'));
 
   const listEl = el('task-list');
+  const emptyMsg = q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无任务';
   listEl.innerHTML = list.length ? list.map((t) => {
     const d = t.status !== 'done' ? daysUntil(t.target_date) : null;
     const overdueBadge = d !== null && d < 0 ? `<span class="fam-badge fam-badge-danger">已逾期 ${-d} 天</span>` : (d === 0 ? '<span class="fam-badge fam-badge-warn">今日到期</span>' : '');
@@ -270,7 +302,7 @@ function render() {
           <button class="fam-btn fam-btn-sm" data-edit="${escapeHtml(t.id)}" type="button">编辑</button>
         </div>
       </div>`;
-  }).join('') : '<div class="fam-card fam-empty">暂无任务</div>';
+  }).join('') : `<div class="fam-card fam-empty">${emptyMsg}</div>`;
 
   listEl.querySelectorAll('[data-view-board]').forEach((b) => {
     b.addEventListener('click', () => openBoardPreview(state.ctx.store, state.ctx.hasToken, b.dataset.viewBoard, toast));
@@ -458,6 +490,7 @@ async function init() {
     title: 'Tasks',
     parentOnly: true,
     onSync: () => syncAllDomains(false),
+    search: getSearchConfig(),
   });
   if (!state.ctx) return;
 

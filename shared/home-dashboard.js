@@ -1,6 +1,6 @@
-import { parseJsonl, sortEvents } from './family-db.js?v=47';
-import { daysUntil, escapeHtml, nowTimeHm } from './family-ui.js?v=47';
-import { replayEventsByEntity } from './suite-bootstrap.js?v=47';
+import { parseJsonl, sortEvents } from './family-db.js?v=48';
+import { daysUntil } from './family-ui.js?v=48';
+import { replayEventsByEntity } from './suite-bootstrap.js?v=48';
 
 const RAIN_WEIGHTS = Object.freeze({
   rainy: 1,
@@ -31,7 +31,6 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
 
   let destroyed = false;
   let syncing = false;
-  let syncText = '缓存就绪';
 
   const model = {
     weather: [],
@@ -65,14 +64,11 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
   async function syncRemote() {
     if (syncing || destroyed) return;
     if (!hasToken) {
-      syncText = '离线缓存';
       onSyncState?.('idle', '未配置同步令牌');
-      render();
       return;
     }
     syncing = true;
     onSyncState?.('syncing', '同步中…');
-    render();
     try {
       const reqs = [
         store.loadDomainShards('weather/events'),
@@ -89,10 +85,8 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
       if (!isChild) {
         model.tasks = replayEventsByEntity(taskEvs, 'task');
       }
-      syncText = `已同步 ${nowTimeHm()}`;
-      onSyncState?.('ok', syncText);
+      onSyncState?.('ok', '已同步');
     } catch {
-      syncText = '同步失败（显示缓存）';
       onSyncState?.('error', '同步失败');
     } finally {
       syncing = false;
@@ -167,10 +161,7 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
     container.innerHTML = `
       <div class="dash-shell">
         <div class="dash-bar">
-          <div class="dash-bar-left">
-            <h2 class="group-label">今日概览</h2>
-            <span class="dash-sync-meta">${syncing ? '同步中…' : escapeHtml(syncText)}</span>
-          </div>
+          <h2 class="group-label">今日概览</h2>
         </div>
         <div class="dash-body">${bodyHtml}</div>
       </div>`;

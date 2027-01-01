@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=47';
-import { setFormBusy } from '/shared/suite-domain.js?v=47';
+} from '/shared/suite-bootstrap.js?v=48';
+import { setFormBusy } from '/shared/suite-domain.js?v=48';
 import {
   closeDialog, createToastController, el, escapeHtml, nowTimeHm, openDialog,
-} from '/shared/family-ui.js?v=47';
+} from '/shared/family-ui.js?v=48';
 import {
   BOARDS_DIR, BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename,
-} from './preview.js?v=47';
+} from './preview.js?v=48';
 
 const toast = createToastController('toast');
 const state = {
@@ -80,7 +80,8 @@ function suggestFilename(title, fileObjName = '') {
 }
 
 function render() {
-  const q = state.search.trim().toLowerCase();
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
   const linkedMap = buildLinkedTaskMap();
   const filtered = [...state.boards]
     .filter((b) => {
@@ -92,7 +93,10 @@ function render() {
 
   const grid = el('boards-grid');
   if (!filtered.length) {
-    grid.innerHTML = '<div class="fam-card fam-empty boards-empty">暂无匹配的专题看板，点击右上角「+ 上传 / 新建看板」添加。</div>';
+    const emptyText = q
+      ? `未找到与「${escapeHtml(qRaw)}」匹配的记录`
+      : '暂无专题看板，点击右下角「+」上传或新建看板。';
+    grid.innerHTML = `<div class="fam-card fam-empty boards-empty">${emptyText}</div>`;
     return;
   }
 
@@ -381,6 +385,7 @@ async function init() {
   });
   if (!state.ctx) return;
 
+  el('upload-board-btn').hidden = false;
   el('upload-board-btn')?.addEventListener('click', () => openUploadModal('create'));
   el('cancel-upload-btn')?.addEventListener('click', () => closeDialog(el('board-upload-dialog')));
   el('cancel-meta-btn')?.addEventListener('click', () => closeDialog(el('board-meta-dialog')));

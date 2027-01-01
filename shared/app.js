@@ -1,13 +1,13 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=47';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, safeRoute } from './routes.js?v=47';
-import { clearSession, readSession } from './session.js?v=47';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=47';
-import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=47';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=47';
-import { FamilyGitHubStore } from './family-db.js?v=47';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=47';
-import { createHomeDashboard } from './home-dashboard.js?v=47';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=47';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=48';
+import { accessPath, FAMILY_APPS, FAMILY_MODULES, safeRoute } from './routes.js?v=48';
+import { clearSession, readSession } from './session.js?v=48';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=48';
+import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=48';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=48';
+import { FamilyGitHubStore } from './family-db.js?v=48';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=48';
+import { createHomeDashboard } from './home-dashboard.js?v=48';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=48';
 
 const el = (id) => document.getElementById(id);
 let vault = null;

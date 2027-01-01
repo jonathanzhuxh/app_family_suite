@@ -26,17 +26,6 @@
   justify-content: space-between;
   gap: 8px;
 }
-.dash-bar-left {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-}
-.dash-sync-meta {
-  font-size: 12px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
 .home-page .family-header-nav {
   align-self: center;
   flex-basis: auto;

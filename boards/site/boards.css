@@ -1,7 +1,5 @@
 /* Boards module & sandboxed viewer styles. */
 
-.boards-toolbar { justify-content: flex-end; margin-bottom: 16px; }
-
 .boards-grid {
   display: grid;
   grid-template-columns: 1fr;

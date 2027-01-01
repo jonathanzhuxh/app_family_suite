@@ -190,7 +190,7 @@ export async function copyText(text) {
   }
 }
 
-import { renderAvatarHtml } from './avatars.js?v=47';
+import { renderAvatarHtml } from './avatars.js?v=48';
 
 const ROLE_LABELS = Object.freeze({ Z: '家长 · 管理员', S: '家长', J: '小朋友' });
 

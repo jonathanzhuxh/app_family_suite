@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=47';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=47';
+} from '/shared/suite-bootstrap.js?v=48';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=47';
-import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=47';
+} from '/shared/family-ui.js?v=48';
+import { WEATHER_KIND_LABELS } from '/shared/family-enums.js?v=48';
 
 const VALID_KINDS = new Set(['sunny', 'rainy', 'moderate_rain', 'heavy_rain']);
 const isRainyKind = (kind) => kind === 'rainy' || kind === 'moderate_rain' || kind === 'heavy_rain';
@@ -41,6 +41,7 @@ const state = {
   filter: 'all',
   kindFilter: 'all',
   period: 'all',
+  search: '',
   editingId: null,
   resolvingId: null,
 };
@@ -150,6 +151,8 @@ function render() {
     });
   }
 
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
   const scoped = memberScoped
     .filter((e) => {
       if (state.kindFilter === 'sunny') return e.kind === 'sunny';
@@ -160,12 +163,18 @@ function render() {
       if (state.kindFilter === 'rainy_open') return isRainyKind(e.kind) && !e.resolved;
       return true;
     })
+    .filter((e) => {
+      if (!q) return true;
+      const memberName = displayMemberName(e.member, state.ctx.contents);
+      const hay = `${e.title || ''} ${e.note || ''} ${e.resolve_note || ''} ${memberName} ${e.record_date || ''} ${e.resolved_date || ''}`.toLowerCase();
+      return hay.includes(q);
+    })
     .sort((a, b) => (b.record_date || '').localeCompare(a.record_date || '') || (b.updated_at || '').localeCompare(a.updated_at || ''));
 
   if (!scoped.length) {
     const emptyText = state.initialSyncPending && !state.events.length
       ? '正在同步数据…'
-      : '当前筛选下还没有晴雨记录';
+      : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '当前筛选下还没有晴雨记录');
     el('weather-list').innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }
@@ -284,6 +293,19 @@ async function init() {
     title: 'Weather',
     parentOnly: false,
     onSync: () => domain.syncRemote(false),
+    search: {
+      placeholder: '搜索标题、备注、销案说明、成员或日期…',
+      ariaLabel: '搜索晴雨记录',
+      value: state.search,
+      onInput: (val) => {
+        state.search = val || '';
+        render();
+      },
+      onClear: () => {
+        state.search = '';
+        render();
+      },
+    },
   });
   if (!state.ctx) return;
 

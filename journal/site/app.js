@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, displayMemberName, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=47';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=47';
+} from '/shared/suite-bootstrap.js?v=48';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=47';
+} from '/shared/family-ui.js?v=48';
 
 const toast = createToastController('toast');
-const state = { ctx: null, entries: [], editingId: null, initialSyncPending: false };
+const state = { ctx: null, entries: [], search: '', editingId: null, initialSyncPending: false };
 
 function canEditEntry(row) {
   if (!state.ctx) return false;
@@ -34,12 +34,24 @@ const domain = createDomainController({
 });
 
 function render() {
-  const rows = [...state.entries].sort((a, b) => (
-    (b.record_date || '').localeCompare(a.record_date || '')
-    || (b.updated_at || '').localeCompare(a.updated_at || '')
-  ));
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
+  const rows = [...state.entries]
+    .filter((r) => {
+      if (!q) return true;
+      const author = displayMemberName(r.created_by || r.updated_by || 'Z', state.ctx.contents);
+      const hay = `${r.title || ''} ${r.content || ''} ${author} ${r.record_date || ''}`.toLowerCase();
+      return hay.includes(q);
+    })
+    .sort((a, b) => (
+      (b.record_date || '').localeCompare(a.record_date || '')
+      || (b.updated_at || '').localeCompare(a.updated_at || '')
+    ));
   if (!rows.length) {
-    el('journal-list').innerHTML = `<div class="fam-card fam-empty">${state.initialSyncPending ? '正在同步数据…' : '还没有日志记录'}</div>`;
+    const emptyText = state.initialSyncPending && !state.entries.length
+      ? '正在同步数据…'
+      : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '还没有日志记录');
+    el('journal-list').innerHTML = `<div class="fam-card fam-empty">${emptyText}</div>`;
     return;
   }
   el('journal-list').innerHTML = rows.map((r) => `
@@ -81,6 +93,19 @@ async function init() {
     title: 'Journal',
     parentOnly: false,
     onSync: () => domain.syncRemote(false),
+    search: {
+      placeholder: '搜索标题、正文、成员或日期…',
+      ariaLabel: '搜索家庭日志',
+      value: state.search,
+      onInput: (val) => {
+        state.search = val || '';
+        render();
+      },
+      onClear: () => {
+        state.search = '';
+        render();
+      },
+    },
   });
   if (!state.ctx) return;
 

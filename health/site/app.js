@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/shared/suite-bootstrap.js?v=47';
-import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=47';
-import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=47';
+} from '/shared/suite-bootstrap.js?v=48';
+import { applyEventToList, createDomainController } from '/shared/suite-domain.js?v=48';
+import { HEALTH_RECORD_TYPE_LABELS, HEALTH_RECORD_TYPES, labelFor } from '/shared/family-enums.js?v=48';
 import {
   closeDialog, createToastController, el, escapeHtml, openDialog, todayIso,
-} from '/shared/family-ui.js?v=47';
-import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=47';
-import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=47';
+} from '/shared/family-ui.js?v=48';
+import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-growth.js?v=48';
+import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=48';
 
 const toast = createToastController('toast');
 const ACTIVE_MEMBER = 'J';
@@ -24,6 +24,7 @@ const state = {
   ctx: null,
   tab: 'measurements',
   chartMetric: 'height',
+  search: '',
   allProfiles: [],
   measurements: [],
   medical: [],
@@ -107,7 +108,16 @@ function renderMeasurementsTab(birthday) {
     </section>
   `;
 
-  const rows = sortByDateDesc(state.measurements);
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
+  const rows = sortByDateDesc(state.measurements).filter((r) => {
+    if (!q) return true;
+    const mLabel = formatMonthsBadge(ageInMonths(birthday, r.record_date));
+    const hText = r.height_cm != null ? `身高 ${r.height_cm} cm` : '';
+    const wText = r.weight_kg != null ? `体重 ${r.weight_kg} kg` : '';
+    const hay = `${r.record_date || ''} ${hText} ${wText} ${mLabel} ${r.note || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
   const listHtml = rows.length
     ? `<div class="fam-list">${rows.map((r) => {
       const mLabel = formatMonthsBadge(ageInMonths(birthday, r.record_date));
@@ -129,7 +139,7 @@ function renderMeasurementsTab(birthday) {
           </div>
         </div>`;
     }).join('')}</div>`
-    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.measurements.length ? '正在同步数据…' : '暂无身高体重记录'}</div>`;
+    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.measurements.length ? '正在同步数据…' : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无身高体重记录')}</div>`;
 
   el('content').innerHTML = chartPanel + listHtml;
 
@@ -152,11 +162,21 @@ function renderMeasurementsTab(birthday) {
 }
 
 function renderVaccinesTab(vaxMatrix, vaccineRecords) {
-  const matrixHtml = `
-    <section class="fam-section">
-      <h2 class="fam-section-title">疫苗接种矩阵（新加坡 NCIS × 上海标准）</h2>
-      <div class="vax-grid">
-        ${vaxMatrix.map((v) => {
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
+  const filteredMatrix = q
+    ? vaxMatrix.filter((v) => {
+      const recText = (v.matchedRecords || [])
+        .map((m) => `${m.title || ''} ${m.clinic || ''} ${m.note || ''} ${m.date || ''}`)
+        .join(' ');
+      const hay = `${v.name || ''} ${v.presetTitle || ''} ${v.progress || ''} ${v.nextHint || ''} ${v.sgRule || ''} ${v.shRule || ''} ${recText}`.toLowerCase();
+      return hay.includes(q);
+    })
+    : vaxMatrix;
+
+  const matrixBodyHtml = filteredMatrix.length
+    ? `<div class="vax-grid">
+        ${filteredMatrix.map((v) => {
           const badge = VAX_STATUS_META[v.status] || VAX_STATUS_META.upcoming;
           const datesHtml = v.matchedRecords?.length
             ? `<div class="vax-dates">${v.matchedRecords.map((m) => `<span class="vax-date-chip" title="${escapeHtml(`${m.title}${m.clinic ? ` · ${m.clinic}` : ''}`)}">${escapeHtml(m.date || '未知日期')}</span>`).join('')}</div>`
@@ -181,11 +201,22 @@ function renderVaccinesTab(vaxMatrix, vaccineRecords) {
               ${datesHtml}
             </article>`;
         }).join('')}
-      </div>
+      </div>`
+    : `<div class="fam-card fam-empty">未找到与「${escapeHtml(qRaw)}」匹配的记录</div>`;
+
+  const matrixHtml = `
+    <section class="fam-section">
+      <h2 class="fam-section-title">疫苗接种矩阵（新加坡 NCIS × 上海标准）</h2>
+      ${matrixBodyHtml}
     </section>
   `;
 
-  const sortedVax = sortByDateDesc(vaccineRecords);
+  const sortedVax = sortByDateDesc(vaccineRecords).filter((r) => {
+    if (!q) return true;
+    const typeLbl = labelFor(HEALTH_RECORD_TYPE_LABELS, r.record_type, '疫苗接种');
+    const hay = `${r.item || ''} ${r.clinic || ''} ${r.note || ''} ${r.record_date || ''} ${typeLbl}`.toLowerCase();
+    return hay.includes(q);
+  });
   const recordsHtml = `
     <section class="fam-section">
       <h2 class="fam-section-title">疫苗接种记录（共 ${sortedVax.length} 条）</h2>
@@ -202,7 +233,7 @@ function renderVaccinesTab(vaxMatrix, vaccineRecords) {
           <div class="fam-row-actions">
             <button class="fam-btn fam-btn-sm" data-edit-vax="${escapeHtml(r.id)}" type="button">编辑</button>
           </div>
-        </div>`).join('')}</div>` : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : '暂无疫苗接种记录'}</div>`}
+        </div>`).join('')}</div>` : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无疫苗接种记录')}</div>`}
     </section>
   `;
 
@@ -216,7 +247,14 @@ function renderVaccinesTab(vaxMatrix, vaccineRecords) {
 }
 
 function renderMedicalTab(clinicRecords) {
-  const rows = sortByDateDesc(clinicRecords);
+  const qRaw = state.search.trim();
+  const q = qRaw.toLowerCase();
+  const rows = sortByDateDesc(clinicRecords).filter((r) => {
+    if (!q) return true;
+    const typeLbl = labelFor(HEALTH_RECORD_TYPE_LABELS, r.record_type, '就医');
+    const hay = `${r.item || ''} ${r.clinic || ''} ${r.note || ''} ${r.record_date || ''} ${typeLbl}`.toLowerCase();
+    return hay.includes(q);
+  });
   el('content').innerHTML = rows.length
     ? `<div class="fam-list">${rows.map((r) => `
       <div class="fam-row-card">
@@ -232,7 +270,7 @@ function renderMedicalTab(clinicRecords) {
           <button class="fam-btn fam-btn-sm" data-edit-med="${escapeHtml(r.id)}" type="button">编辑</button>
         </div>
       </div>`).join('')}</div>`
-    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : '暂无就医记录'}</div>`;
+    : `<div class="fam-card fam-empty">${state.initialSyncPending && !state.medical.length ? '正在同步数据…' : (q ? `未找到与「${escapeHtml(qRaw)}」匹配的记录` : '暂无就医记录')}</div>`;
 
   el('content').querySelectorAll('[data-edit-med]').forEach((b) => {
     b.addEventListener('click', () => openModal('clinic', state.medical.find((x) => x.id === b.dataset.editMed)));
@@ -315,6 +353,19 @@ async function init() {
     title: 'Health',
     parentOnly: true,
     onSync: () => measDomain.syncRemote(false),
+    search: {
+      placeholder: '搜索项目、诊所、备注或日期…',
+      ariaLabel: '搜索健康记录',
+      value: state.search,
+      onInput: (val) => {
+        state.search = val || '';
+        render();
+      },
+      onClear: () => {
+        state.search = '';
+        render();
+      },
+    },
   });
   if (!state.ctx) return;
 
