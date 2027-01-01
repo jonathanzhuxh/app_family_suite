@@ -4,13 +4,14 @@
  */
 import {
   ACCOUNT_TYPE_SHORT, formatMinorMoney, HEALTH_RECORD_TYPE_LABELS, labelFor,
-  minorScaleFor, TASK_CATEGORY_LABELS, TASK_STATUS_LABELS, TX_KIND_LABELS,
-  VAULT_CATEGORY_LABELS, WEATHER_KIND_LABELS, WISHLIST_CATEGORY_LABELS, WISHLIST_STATUS_LABELS,
-} from './family-enums.js?v=50';
+  minorScaleFor, OUTING_COST_LABELS, OUTING_ENV_LABELS, TASK_CATEGORY_LABELS,
+  TASK_STATUS_LABELS, TX_KIND_LABELS, VAULT_CATEGORY_LABELS, WEATHER_KIND_LABELS,
+  WISHLIST_CATEGORY_LABELS, WISHLIST_STATUS_LABELS,
+} from './family-enums.js?v=52';
 import {
   buildFilename, EXPORT_DOMAIN_LABELS, fetchDomainBundle, replayEntityBuckets,
   replayFinance, replayStorage, resolveDomains, resolveVaultExportRows,
-} from './family-export.js?v=50';
+} from './family-export.js?v=52';
 
 const mdCell = (val) => (val == null ? '' : String(val).replace(/\|/g, '／').replace(/\r?\n/g, ' ').trim());
 const memberLabel = (code, contents) => (!code ? '' : (code === 'family' ? '全家' : (code === 'import' ? '历史导入' : (contents?.members?.[code]?.username || code))));
@@ -177,6 +178,7 @@ export async function exportFamilyMarkdown(store, scope = 'all', { contents = nu
     else if (domain === 'vault') res = simpleSection(secNo, 'vault', [...vaultRows].sort((a, b) => (a.category || '').localeCompare(b.category || '') || (a.expiry_date || '9999').localeCompare(b.expiry_date || '9999')), ['分类', '成员', '名称', '号码', '到期日', '备注'], (r) => [labelFor(VAULT_CATEGORY_LABELS, r.category), memberLabel(r.member || 'family', contents), r.title || '', r.exportIdentifier, r.expiry_date || '', r.note || ''], '暂无证件、银行卡或合同记录。');
     else if (domain === 'weather') res = simpleSection(secNo, 'weather', bucketList('weather', 'weather').sort((a, b) => (b.record_date || '').localeCompare(a.record_date || '')), ['日期', '成员', '类型', '星星', '标题', '状态', '销案说明', '销案日期', '备注'], (r) => [r.record_date || '', memberLabel(r.member || 'J', contents), labelFor(WEATHER_KIND_LABELS, r.kind), r.kind === 'sunny' ? String(Number(r.points ?? 1)) : '—', r.title || '', r.kind === 'sunny' ? '已记录' : (r.resolved ? '已销案' : '待销案'), r.resolve_note || '', r.resolved_date || '', r.note || ''], '暂无晴雨记录。');
     else if (domain === 'wishlist') res = simpleSection(secNo, 'wishlist', bucketList('wishlist', 'wish').sort((a, b) => (a.status || 'open').localeCompare(b.status || 'open') || (b.updated_at || '').localeCompare(a.updated_at || '')), ['状态', '分类', '提出人', '心愿内容', '完成日期', '地点/链接', '备注'], (r) => [labelFor(WISHLIST_STATUS_LABELS, r.status || 'open'), labelFor(WISHLIST_CATEGORY_LABELS, r.category), memberLabel(r.member || 'family', contents), r.title || '', r.completed_date || '', r.location_url || '', r.note || ''], '暂无心愿记录。');
+    else if (domain === 'outings') res = simpleSection(secNo, 'outings', bucketList('outings', 'outing').sort((a, b) => Number(b.rating ?? 4) - Number(a.rating ?? 4) || (b.last_visited || '').localeCompare(a.last_visited || '')), ['名称', '环境', '雨天友好', '费用', '星级', '区域/距离', '去过次数', '最近去过', '地图链接', '贴士'], (r) => [r.name || '', labelFor(OUTING_ENV_LABELS, r.environment || 'outdoor'), r.rain_friendly ? '是' : '否', labelFor(OUTING_COST_LABELS, r.cost_type || 'free'), `${Number(r.rating ?? 4)} 星`, r.area || '', String(Number(r.visit_count ?? 1)), r.last_visited || '', r.map_url || '', r.note || ''], '暂无溜娃去处记录。');
     else if (domain === 'tasks') res = simpleSection(secNo, 'tasks', bucketList('tasks', 'task').sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (a.target_date || '9999').localeCompare(b.target_date || '9999')), ['状态', '标题', '分类', '目标日期', '完成日期', '备注'], (r) => [labelFor(TASK_STATUS_LABELS, r.status || 'todo'), r.title || '', labelFor(TASK_CATEGORY_LABELS, r.category), r.target_date || '', r.completed_date || '', r.note || ''], '暂无任务记录。');
     else if (domain === 'journal') res = simpleSection(secNo, 'journal', bucketList('journal', 'journal').sort((a, b) => (b.record_date || '').localeCompare(a.record_date || '')), ['日期', '归属', '标题', '内容'], (r) => [r.record_date || '', memberLabel(r.member || 'family', contents), r.title || '', r.content || ''], '暂无日志记录。');
     if (res) { sections.push(res.section); counts[domain] = res.count; }

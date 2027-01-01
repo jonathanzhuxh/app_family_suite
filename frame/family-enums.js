@@ -182,6 +182,25 @@ export const WISHLIST_STATUS_LABELS = Object.freeze({
   done: '已拔草',
 });
 
+export const OUTING_ENV_OPTIONS = Object.freeze([
+  { value: 'indoor', label: '室内' },
+  { value: 'outdoor', label: '户外' },
+  { value: 'mixed', label: '室内外' },
+]);
+
+export const OUTING_ENV_LABELS = Object.freeze(
+  Object.fromEntries(OUTING_ENV_OPTIONS.map((x) => [x.value, x.label])),
+);
+
+export const OUTING_COST_OPTIONS = Object.freeze([
+  { value: 'free', label: '免费' },
+  { value: 'paid', label: '付费' },
+]);
+
+export const OUTING_COST_LABELS = Object.freeze(
+  Object.fromEntries(OUTING_COST_OPTIONS.map((x) => [x.value, x.label])),
+);
+
 export const FEEDBACK_KIND_LABELS = Object.freeze({
   bug: '功能 Bug',
   ux: '体验/排版',
@@ -210,6 +229,7 @@ export const FEEDBACK_MODULE_LABELS = Object.freeze({
   calendar: 'Calendar · 日历',
   boards: 'Boards · 看板',
   wishlist: 'Wishlist · 心愿单',
+  outings: 'Outings · 周末去哪玩',
   journal: 'Journal · 日志',
   vault: 'Vault · 证件库',
   contact: 'Contact · 联系卡',

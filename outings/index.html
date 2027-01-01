@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#b45309">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Outings · Family Suite">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Outings · Family Suite</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/family-icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/frame/family-shell.css?v=52">
+  <link rel="stylesheet" href="/frame/family-ui.css?v=52">
+  <link rel="stylesheet" href="./site/outings.css?v=52">
+  <script type="module" src="./site/app.js?v=52"></script>
+</head>
+<body class="family-project fam-body">
+  <p id="suite-loading" class="project-shell-loading" role="status">加载中</p>
+  <header id="suite-header" hidden></header>
+  <nav id="outingsSubnav" class="fam-sticky-subnav" aria-label="场地环境筛选" hidden>
+    <div class="fam-sticky-subnav-inner">
+      <div class="fam-subnav" id="env-tabs" role="tablist" aria-label="场地环境">
+        <button class="fam-tab active" data-env="all" role="tab" aria-selected="true" type="button">全部</button>
+        <button class="fam-tab" data-env="indoor" role="tab" aria-selected="false" type="button">室内</button>
+        <button class="fam-tab" data-env="outdoor" role="tab" aria-selected="false" type="button">户外</button>
+        <button class="fam-tab" data-env="mixed" role="tab" aria-selected="false" type="button">室内外</button>
+        <button class="fam-tab" data-env="rain" role="tab" aria-selected="false" type="button">雨天友好</button>
+      </div>
+    </div>
+  </nav>
+  <main id="suite-main" class="fam-container" hidden>
+    <div class="fam-filter-bar outings-filter-bar">
+      <span id="outings-summary" class="fam-muted outings-summary">共 0 个去处</span>
+      <div class="fam-filter-group outings-filter-controls">
+        <select id="filter-cost" class="fam-select fam-select-compact" aria-label="按费用筛选">
+          <option value="all">全部费用</option>
+          <option value="free">免费</option>
+          <option value="paid">付费</option>
+        </select>
+        <select id="sort-by" class="fam-select fam-select-compact" aria-label="排序方式">
+          <option value="rating">星级优先</option>
+          <option value="recent">最近去过</option>
+          <option value="visits">去过最多</option>
+        </select>
+      </div>
+    </div>
+    <div id="outings-list" class="fam-list"></div>
+  </main>
+  <button id="add-btn" class="fam-fab" type="button" aria-label="新增溜娃去处" title="新增去处" hidden>+</button>
+  <dialog id="outing-dialog" class="fam-dialog">
+    <form id="outing-form" method="dialog" class="fam-dialog-form">
+      <h2 id="dlg-title" class="fam-section-title">新增溜娃去处</h2>
+      <div class="fam-form-grid">
+        <div class="fam-field fam-field-full">
+          <label for="f-name">地点名称</label>
+          <input id="f-name" class="fam-input" maxlength="80" placeholder="例如：东海岸公园 Cyclist Park / 科学馆 KidsSTOP" required>
+        </div>
+        <div class="fam-field">
+          <label for="f-env">场地环境</label>
+          <select id="f-env" class="fam-select"></select>
+        </div>
+        <div class="fam-field">
+          <label for="f-cost">费用类型</label>
+          <select id="f-cost" class="fam-select"></select>
+        </div>
+        <div class="fam-field">
+          <label for="f-rating">推荐星级</label>
+          <select id="f-rating" class="fam-select">
+            <option value="5">5 星（必去常刷）</option>
+            <option value="4" selected>4 星（推荐）</option>
+            <option value="3">3 星（备选）</option>
+            <option value="2">2 星（一般）</option>
+            <option value="1">1 星（拔草留档）</option>
+          </select>
+        </div>
+        <div class="fam-field">
+          <label for="f-area">区域与距离（可选）</label>
+          <input id="f-area" class="fam-input" maxlength="80" placeholder="例如：东海岸 · 驾车 15 分钟">
+        </div>
+        <div class="fam-field">
+          <label for="f-visits">去过次数</label>
+          <input id="f-visits" class="fam-input" type="number" min="0" max="999" step="1" value="1">
+        </div>
+        <div class="fam-field">
+          <label for="f-last-visited">最近去过日期（可选）</label>
+          <input id="f-last-visited" class="fam-input" type="date">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label class="fam-toggle-line" for="f-rain">
+            <input id="f-rain" type="checkbox">
+            <span>雨天友好（全室内或有完整遮雨空间）</span>
+          </label>
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-url">地图链接（可选）</label>
+          <input id="f-url" class="fam-input" type="url" placeholder="https://maps.google.com/...">
+        </div>
+        <div class="fam-field fam-field-full">
+          <label for="f-note">游玩贴士（可选）</label>
+          <textarea id="f-note" class="fam-textarea" placeholder="例如：停车建议、洗手间位置、遮阳防晒、合适时段或避坑提示"></textarea>
+        </div>
+      </div>
+      <div class="fam-dialog-footer">
+        <button id="del-btn" class="fam-btn fam-btn-danger hidden" type="button">删除</button>
+        <div class="fam-dialog-actions">
+          <button id="cancel-btn" class="fam-btn" type="button">取消</button>
+          <button class="fam-btn fam-btn-primary" type="submit">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <noscript>请启用 JavaScript 以使用 Family Suite。</noscript>
+  <div id="toast" class="fam-toast hidden" role="status"></div>
+</body>
+</html>

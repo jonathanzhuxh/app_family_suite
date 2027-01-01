@@ -1,13 +1,13 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=50';
-import { accessPath, FAMILY_APPS, FAMILY_MODULES, safeRoute } from './routes.js?v=50';
-import { clearSession, readSession } from './session.js?v=50';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=50';
-import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=50';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=50';
-import { FamilyGitHubStore } from './family-db.js?v=50';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=50';
-import { createHomeDashboard } from './home-dashboard.js?v=50';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=50';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=52';
+import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=52';
+import { clearSession, readSession } from './session.js?v=52';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=52';
+import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=52';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=52';
+import { FamilyGitHubStore } from './family-db.js?v=52';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=52';
+import { createHomeDashboard } from './home-dashboard.js?v=52';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=52';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -25,6 +25,7 @@ const CARD_ICONS = Object.freeze({
   storage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
   wishlist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.65 5.36 5.91.86-4.28 4.17 1.01 5.89L12 16.5l-5.29 2.78 1.01-5.89L3.44 9.22l5.91-.86Z"/></svg>',
+  outings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
   tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="m9 14 2 2 4-4"/></svg>',
   calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></svg>',
   boards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
@@ -62,13 +63,18 @@ function renderModules() {
   if (!container || !session) return;
   const child = isChildMember(session.member);
   const allowed = child ? FAMILY_MODULES.filter((m) => m.childAllowed) : FAMILY_MODULES;
-  container.innerHTML = `
-    <section class="section-group">
-      <div class="group-header">
-        <h2 class="group-label">全部功能</h2>
-      </div>
-      <div class="grid family-card-grid home-grid-3">${allowed.map((m) => renderCard(m)).join('')}</div>
-    </section>`;
+  container.innerHTML = FAMILY_MODULE_GROUPS.map((group) => {
+    const items = allowed.filter((m) => m.group === group.id);
+    if (!items.length) return '';
+    const gridClass = group.cols === 4 ? 'home-grid-4' : 'home-grid-3';
+    return `
+      <section class="section-group" data-group="${escapeHtml(group.id)}">
+        <div class="group-header">
+          <h2 class="group-label">${escapeHtml(group.title)}</h2>
+        </div>
+        <div class="grid family-card-grid ${gridClass}">${items.map((m) => renderCard(m)).join('')}</div>
+      </section>`;
+  }).filter(Boolean).join('');
 }
 
 function render() {

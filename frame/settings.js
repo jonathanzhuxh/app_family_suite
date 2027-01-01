@@ -1,20 +1,20 @@
 import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, random, removeMemberPasskey, unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=50';
-import { accessPath } from './routes.js?v=50';
-import { clearSession, readSession } from './session.js?v=50';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=50';
+} from './vault.js?v=52';
+import { accessPath } from './routes.js?v=52';
+import { clearSession, readSession } from './session.js?v=52';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=52';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=50';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=50';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=50';
-import { exportFamilySqlite } from './family-export.js?v=50';
-import { exportFamilyMarkdown } from './family-export-md.js?v=50';
-import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=50';
-import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=50';
+} from './write-token.js?v=52';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=52';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=52';
+import { exportFamilySqlite } from './family-export.js?v=52';
+import { exportFamilyMarkdown } from './family-export-md.js?v=52';
+import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=52';
+import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=52';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');
@@ -168,7 +168,7 @@ function renderPasskeys() {
     const strong = Object.assign(document.createElement('strong'), { textContent: pk.label || `${myName} 设备` });
     const sub = Object.assign(document.createElement('span'), { textContent: pk.createdAt ? `添加于 ${pk.createdAt}` : '已绑定' });
     meta.append(strong, sub);
-    const removeBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'family-button danger', textContent: '移除' });
+    const removeBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'fam-btn fam-btn-sm fam-btn-danger', textContent: '移除' });
     removeBtn.addEventListener('click', () => {
       if (busy || !window.confirm(`移除通行密钥「${pk.label || myName}」？`)) return;
       vault = removeMemberPasskey(vault, session.member, pk.id);

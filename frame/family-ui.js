@@ -203,7 +203,7 @@ export async function copyText(text) {
   }
 }
 
-import { renderAvatarHtml } from './avatars.js?v=50';
+import { renderAvatarHtml } from './avatars.js?v=52';
 
 const ROLE_LABELS = Object.freeze({ Z: '家长 · 管理员', S: '家长', J: '小朋友' });
 

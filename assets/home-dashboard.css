@@ -1,7 +1,7 @@
-/* Single-column Homepage Dashboard (4 small KPI cards) & 3-column Module Grid styles. */
+/* Single-column Homepage Dashboard (4 small KPI cards) & 4/3-column Module Grid styles. */
 
 .home-page .home-outer {
-  max-width: 1080px;
+  max-width: 1160px;
   padding: 40px 32px calc(72px + env(safe-area-inset-bottom));
 }
 
@@ -92,7 +92,7 @@
   text-overflow: ellipsis;
 }
 
-/* Module Grid: 3 columns >= 744px, 2 columns <= 743px (uniform card sizing) */
+/* Module Grid: home-grid-4 (4 cols >= 900px, 2 cols 541-899px), home-grid-3 (3 cols >= 744px, 2 cols 541-743px) */
 #module-groups {
   display: flex;
   flex-direction: column;
@@ -100,7 +100,8 @@
 }
 .home-page .section-group { margin-bottom: 0; }
 
-.home-page .home-grid-3 {
+.home-page .home-grid-3,
+.home-page .home-grid-4 {
   display: grid;
   grid-template-columns: 1fr;
   grid-auto-rows: 112px;
@@ -114,10 +115,14 @@
   overflow: hidden;
 }
 @media (min-width: 541px) {
-  .home-page .home-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-page .home-grid-3,
+  .home-page .home-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 744px) {
   .home-page .home-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .home-page .home-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (max-width: 540px) {
@@ -154,7 +159,8 @@
   #module-groups { gap: 16px; }
   .home-page .group-header { margin-bottom: 8px; }
 
-  .home-page .home-grid-3 {
+  .home-page .home-grid-3,
+  .home-page .home-grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 100px;
     gap: 10px;

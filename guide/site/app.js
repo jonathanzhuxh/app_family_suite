@@ -1,8 +1,8 @@
-import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=50';
-import { createToastController, el, escapeHtml } from '/frame/family-ui.js?v=50';
+import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=52';
+import { createToastController, el, escapeHtml } from '/frame/family-ui.js?v=52';
 import {
   CHANGELOG_RELEASES, KID_GUIDE_CARDS, KID_SAFETY_TIPS, PARENT_MODULE_GUIDES,
-} from './guide-data.js?v=50';
+} from './guide-data.js?v=52';
 
 const toast = createToastController('toast');
 const state = {
@@ -54,7 +54,7 @@ function renderKidView() {
   root.innerHTML = `
     <div class="fam-card kid-hero-card">
       <h2 class="kid-hero-title">你好呀，小朋友！欢迎来到 Family Suite</h2>
-      <p class="kid-hero-sub">这里有 4 个你可以随时打开的小工具，一起来看看怎么玩吧：</p>
+      <p class="kid-hero-sub">这里有 ${KID_GUIDE_CARDS.length} 个你可以随时打开的小工具，一起来看看怎么玩吧：</p>
     </div>
     <div class="kid-grid">${cardsHtml}</div>
     <section class="fam-card kid-tips-card" aria-label="小管家约定">

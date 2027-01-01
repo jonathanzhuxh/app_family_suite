@@ -1,0 +1,86 @@
+/* Outings module styles layered on /frame/family-ui.css */
+
+.outings-filter-bar {
+  align-items: center;
+}
+
+.outings-summary {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.outings-stars {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  font-size: 13.5px;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
+.outings-stars-dim {
+  color: var(--border-strong);
+}
+
+.outings-badge-rain {
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #0d9488;
+}
+
+.outings-badge-free {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.outings-badge-paid {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.outings-note {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--body);
+  white-space: pre-wrap;
+}
+
+.outings-visit-btn {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.outings-visit-btn:hover {
+  border-color: var(--accent);
+  background: #fef3c7;
+  color: var(--accent-hover);
+}
+
+.outings-map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 767px) {
+  .outings-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .outings-filter-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .outings-visit-btn {
+    transition: none !important;
+  }
+}

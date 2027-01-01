@@ -1,14 +1,7 @@
-/* Family Suite portal, auth, and settings styles (light-only, Warm Amber #b45309). */
+/* Family Suite portal and auth styles (light-only, Warm Amber #b45309). */
 [hidden] { display: none !important; }
 .family-loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 @media (scripting: none) { .family-loading { display: none; } }
-
-.settings-main { max-width: 1180px; padding-top: 20px; }
-@media (max-width: 820px) {
-  .settings-main {
-    padding: 16px calc(16px + env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-  }
-}
 
 /* Auth & access gate layout */
 .access-page { min-height: 100dvh; display: grid; place-items: center; padding: 2rem 1.25rem; }
@@ -34,32 +27,7 @@
 }
 .family-avatar svg { width: 40px; height: 40px; }
 
-.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
-
-.avatar-setting-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: .9rem 0;
-}
-.avatar-setting-meta {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.avatar-setting-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--heading);
-}
-.avatar-file-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: .9rem; }
 
 .family-card-grid {
   display: grid;
@@ -100,6 +68,7 @@
 .fam-icon-storage  { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; }
 .fam-icon-weather  { background: #fefce8; border-color: #fef08a; color: #ca8a04; }
 .fam-icon-wishlist { background: #fff1f2; border-color: #fecdd3; color: #e11d48; }
+.fam-icon-outings  { background: #f0fdfa; border-color: #99f6e4; color: #0d9488; }
 .fam-icon-tasks    { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
 .fam-icon-journal  { background: #ecfdf5; border-color: #a7f3d0; color: #059669; }
 .fam-icon-health   { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
@@ -111,12 +80,7 @@
 .fam-icon-settings { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
 .fam-icon-feedback { background: #fff7ed; border-color: #fed7aa; color: #c2410c; }
 
-.settings-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 760px) {
-  .settings-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-.auth-panel, .settings-panel {
+.auth-panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -124,7 +88,7 @@
   padding: 1.5rem;
 }
 
-form label, .file, .export-field { display: grid; gap: .3rem; color: var(--body); font-size: .875rem; font-weight: 600; }
+form label, .file { display: grid; gap: .3rem; color: var(--body); font-size: .875rem; font-weight: 600; }
 form label + label { margin-top: .8rem; }
 input, select { font: inherit; max-width: 100%; }
 input:not([type="file"]):not([type="hidden"]):not([type="checkbox"]),
@@ -197,74 +161,7 @@ select {
   outline-offset: 2px;
 }
 
-.actions { margin-top: .9rem; }
 .feedback, .muted { color: var(--muted); font-size: .875rem; }
 .feedback { margin: 0 0 1rem; }
 .feedback[data-error] { color: var(--danger); }
 .vault-notice { margin-top: 1rem; }
-.vault-alert-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem 1rem;
-  margin-bottom: 1rem;
-  padding: .85rem 1rem;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  color: var(--body);
-  font-size: .875rem;
-}
-.vault-alert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.vault-alert-bar a, .settings-panel a { color: var(--accent); font-weight: 600; }
-.settings-panel p + button, .settings-panel form button { margin-top: .8rem; }
-
-.token-state, .cache-summary, .export-status {
-  margin: .75rem 0;
-  padding: .6rem .8rem;
-  border-radius: 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  font-size: .85rem;
-  font-variant-numeric: tabular-nums;
-}
-.token-state[data-connected] {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent);
-  font-weight: 600;
-}
-.export-status[data-error] { background: var(--danger-bg); border-color: #fecaca; color: var(--danger); }
-
-.session-meta-list {
-  display: grid;
-  gap: .5rem;
-  margin: .75rem 0 1rem;
-  padding: .75rem .9rem;
-  border-radius: 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  font-size: .875rem;
-}
-.session-meta-row { display: flex; justify-content: space-between; gap: 1rem; }
-.session-meta-row span { color: var(--muted); }
-.session-meta-row strong { color: var(--heading); font-variant-numeric: tabular-nums; text-align: right; }
-
-.export-controls { display: grid; gap: .75rem; margin-top: .75rem; }
-.passkey-list { list-style: none; margin: .75rem 0; padding: 0; display: grid; gap: .5rem; }
-.passkey-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
-  padding: .55rem .75rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  font-size: .85rem;
-}
-.passkey-meta { display: grid; gap: .15rem; }
-.passkey-meta strong { color: var(--heading); }
-.passkey-meta span { color: var(--muted); font-size: 12px; }

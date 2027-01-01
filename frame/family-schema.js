@@ -340,4 +340,23 @@ CREATE TABLE IF NOT EXISTS wishlist_items (
 );
 CREATE INDEX IF NOT EXISTS idx_wishlist_status_cat ON wishlist_items(status, category, member);
 `,
+  outings: `
+CREATE TABLE IF NOT EXISTS outings_places (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  environment TEXT NOT NULL DEFAULT 'outdoor' CHECK (environment IN ('indoor', 'outdoor', 'mixed')),
+  area TEXT NOT NULL DEFAULT '',
+  rain_friendly INTEGER NOT NULL DEFAULT 0 CHECK (rain_friendly IN (0, 1)),
+  cost_type TEXT NOT NULL DEFAULT 'free' CHECK (cost_type IN ('free', 'paid')),
+  rating INTEGER NOT NULL DEFAULT 4 CHECK (rating BETWEEN 1 AND 5),
+  visit_count INTEGER NOT NULL DEFAULT 1 CHECK (visit_count >= 0),
+  last_visited TEXT NOT NULL DEFAULT '',
+  map_url TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  created_by TEXT NOT NULL DEFAULT 'Z' CHECK (created_by IN ('Z', 'S', 'J')),
+  updated_at TEXT NOT NULL,
+  updated_by TEXT NOT NULL DEFAULT 'Z' CHECK (updated_by IN ('Z', 'S', 'J'))
+);
+CREATE INDEX IF NOT EXISTS idx_outings_env_rating ON outings_places(environment, rain_friendly, rating DESC);
+`,
 });
