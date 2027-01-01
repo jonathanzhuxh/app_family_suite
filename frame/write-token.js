@@ -1,7 +1,7 @@
 // Shared family GitHub PAT manager strictly scoped to the private family data repo.
 // Encrypted under an HKDF key derived from the Family Suite vault rawKey (completely isolated from /private/).
 
-import { decode, encode } from './vault.js?v=57';
+import { decode, encode } from './vault.js?v=58';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -9,8 +9,8 @@ const decoder = new TextDecoder('utf-8', { fatal: true });
 export const FAMILY_OWNER = 'jonathanzhuxh';
 export const FAMILY_REPO = 'meta_family';
 export const SITE_REPO = 'app_family_suite';
-export const FAMILY_TOKEN_URL = '/write-token.enc.json';
-export const FAMILY_TOKEN_REPO_PATH = 'write-token.enc.json';
+export const FAMILY_TOKEN_URL = '/auth/write-token.enc.json';
+export const FAMILY_TOKEN_REPO_PATH = 'auth/write-token.enc.json';
 
 const LOCAL_STORE_KEY = 'jz:family:write-token-box-v1';
 const KEY_SALT = encoder.encode('family-write-token');

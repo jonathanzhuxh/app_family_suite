@@ -1,10 +1,10 @@
-import { accessPath, continueTo, safeRoute } from './routes.js?v=57';
-import { readSession, saveSession } from './session.js?v=57';
+import { accessPath, continueTo, safeRoute } from './routes.js?v=58';
+import { readSession, saveSession } from './session.js?v=58';
 import {
   createFamilyVault, decode, listAllPasskeys, MAX_VAULT_LENGTH,
   parseVault, random, unlockPasskey, unlockPassword, verifyContentKey,
-} from './vault.js?v=57';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=57';
+} from './vault.js?v=58';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=58';
 
 const el = (id) => document.getElementById(id);
 const recovery = document.documentElement.dataset.access === 'recovery';
@@ -164,7 +164,7 @@ el('import-file')?.addEventListener('change', (event) => {
     if (el('start-setup')) el('start-setup').hidden = true;
     configureForm();
     nameInput?.focus();
-  }, '无法打开这个加密档案（请确认是 app_family_suite 根目录的 vault.json）。');
+  }, '无法打开这个加密档案（请确认是 app_family_suite/auth/vault.json）。');
 });
 
 async function init() {

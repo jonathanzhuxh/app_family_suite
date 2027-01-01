@@ -1,20 +1,20 @@
 import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, random, removeMemberPasskey, unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=57';
-import { accessPath } from './routes.js?v=57';
-import { clearSession, readSession } from './session.js?v=57';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=57';
+} from './vault.js?v=58';
+import { accessPath } from './routes.js?v=58';
+import { clearSession, readSession } from './session.js?v=58';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=58';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=57';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=57';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=57';
-import { exportFamilySqlite } from './family-export.js?v=57';
-import { exportFamilyMarkdown } from './family-export-md.js?v=57';
-import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=57';
-import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=57';
+} from './write-token.js?v=58';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=58';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=58';
+import { exportFamilySqlite } from './family-export.js?v=58';
+import { exportFamilyMarkdown } from './family-export-md.js?v=58';
+import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=58';
+import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=58';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');
@@ -174,7 +174,7 @@ function renderPasskeys() {
       vault = removeMemberPasskey(vault, session.member, pk.id);
       const saved = saveLocal();
       render();
-      status(saved ? '已移除通行密钥。请下载新版 vault.json 并上传至 app_family_suite 仓库根目录以同步所有设备。' : '已移除通行密钥，请下载新版 vault.json。');
+      status(saved ? '已移除通行密钥。请下载新版 vault.json 并上传至 app_family_suite 仓库 auth/ 目录以同步所有设备。' : '已移除通行密钥，请下载新版 vault.json。');
     });
     li.append(meta, removeBtn);
     return li;
@@ -229,7 +229,7 @@ function render() {
   if (el('account-vault-notice')) el('account-vault-notice').hidden = !pendingVault;
   if (el('account-vault-notice-text')) {
     el('account-vault-notice-text').textContent = admin
-      ? '检测到未上传的家庭档案更改，请前往「管理员」或直接下载新版 vault.json 并上传至仓库根目录。'
+      ? '检测到未上传的家庭档案更改，请前往「管理员」或直接下载新版 vault.json 并上传至 auth/ 目录。'
       : '检测到未上传的家庭档案更改，请联系管理员同步，或下载新版 vault.json 上传以同步到其他设备。';
   }
   if (el('publish-note')) el('publish-note').hidden = !pendingVault;
@@ -426,7 +426,7 @@ el('enroll')?.addEventListener('click', () => {
       vault = updated; pendingPasskey = null;
       if (el('passkey-label')) el('passkey-label').value = '';
       saveLocal(); render();
-      status('通行密钥已添加！请下载新版 vault.json 并上传至 app_family_suite 仓库根目录，之后即可在所有设备生效。');
+      status('通行密钥已添加！请下载新版 vault.json 并上传至 app_family_suite 仓库 auth/ 目录，之后即可在所有设备生效。');
     } finally { output.fill(0); }
   }, '当前设备或浏览器不支持 PRF 通行密钥，仍可使用密码 + 30 天本机记住模式。');
 });
@@ -454,7 +454,7 @@ writeTokenForm?.addEventListener('submit', (event) => {
       renderAvatarPanel();
       status(result.shared
         ? `家庭回写令牌已保存（${result.masked}），并已加密同步至所有家庭设备。`
-        : `家庭回写令牌已在本设备验证并保存（${result.masked}）。因令牌遵循最小权限仅授权家庭私有数据仓库，请点击「下载 write-token.enc.json」并上传至 app_family_suite 仓库根目录，其他家庭成员即可自动免配共享。`);
+        : `家庭回写令牌已在本设备验证并保存（${result.masked}）。因令牌遵循最小权限仅授权家庭私有数据仓库，请点击「下载 write-token.enc.json」并上传至 app_family_suite 仓库 auth/ 目录，其他家庭成员即可自动免配共享。`);
     } catch (err) {
       const wrapped = new Error(err?.message || '保存家庭回写令牌失败');
       wrapped.userMessage = err?.message || '保存失败，请检查 Fine-Grained PAT 权限与网络。';
@@ -525,7 +525,7 @@ passwordForm?.addEventListener('submit', (event) => {
       const updated = await changeOwnPassword(vault, session.member, myUsername, current, replacement);
       if (started !== generation) return;
       vault = updated; saveLocal(); render();
-      status('密码已更改。请下载新版 vault.json 并上传至 app_family_suite 仓库根目录同步到其他设备。');
+      status('密码已更改。请下载新版 vault.json 并上传至 app_family_suite 仓库 auth/ 目录同步到其他设备。');
     } finally { el('current-password').value = ''; el('new-password').value = ''; el('confirm-password').value = ''; }
   }, '更改密码失败，请确认当前密码正确且新密码不少于 10 个字符。');
 });

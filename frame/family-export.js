@@ -5,9 +5,9 @@
 import {
   assembleFinanceConfig, DEFAULT_TS, insertFinanceIntoDb, loadCachedFinanceDocs,
   loadSqlJs, parseJsonlCacheFiles, queryRows, replayFinanceTransactions, runBatch, sortEvents,
-} from './family-db.js?v=57';
-import { SCHEMA_DDL } from './family-schema.js?v=57';
-import { decryptVaultField, maskSensitiveIdentifier } from './vault-crypto.js?v=57';
+} from './family-db.js?v=58';
+import { SCHEMA_DDL } from './family-schema.js?v=58';
+import { decryptVaultField, maskSensitiveIdentifier } from './vault-crypto.js?v=58';
 
 export const EXPORT_DOMAIN_ORDER = Object.freeze(['vault', 'finance', 'storage', 'weather', 'tasks', 'wishlist', 'outings', 'journal', 'health']);
 export const EXPORT_DOMAIN_LABELS = Object.freeze({

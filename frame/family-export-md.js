@@ -7,11 +7,11 @@ import {
   minorScaleFor, OUTING_COST_LABELS, OUTING_ENV_LABELS, TASK_CATEGORY_LABELS,
   TASK_STATUS_LABELS, TX_KIND_LABELS, VAULT_CATEGORY_LABELS, WEATHER_KIND_LABELS,
   WISHLIST_CATEGORY_LABELS, WISHLIST_STATUS_LABELS,
-} from './family-enums.js?v=57';
+} from './family-enums.js?v=58';
 import {
   buildFilename, EXPORT_DOMAIN_LABELS, fetchDomainBundle, replayEntityBuckets,
   replayFinance, replayStorage, resolveDomains, resolveVaultExportRows,
-} from './family-export.js?v=57';
+} from './family-export.js?v=58';
 
 const mdCell = (val) => (val == null ? '' : String(val).replace(/\|/g, '／').replace(/\r?\n/g, ' ').trim());
 const memberLabel = (code, contents) => (!code ? '' : (code === 'family' ? '全家' : (code === 'import' ? '历史导入' : (contents?.members?.[code]?.username || code))));
