@@ -92,7 +92,7 @@
   text-overflow: ellipsis;
 }
 
-/* Module Grid: home-grid-4 (4 cols >= 900px, 2 cols 541-899px), home-grid-3 (3 cols >= 744px, 2 cols 541-743px) */
+/* Module Grid: unified across all groups so every card matches KPI/sibling width */
 #module-groups {
   display: flex;
   flex-direction: column;
@@ -100,7 +100,6 @@
 }
 .home-page .section-group { margin-bottom: 0; }
 
-.home-page .home-grid-3,
 .home-page .home-grid-4 {
   display: grid;
   grid-template-columns: 1fr;
@@ -115,11 +114,7 @@
   overflow: hidden;
 }
 @media (min-width: 541px) {
-  .home-page .home-grid-3,
   .home-page .home-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 744px) {
-  .home-page .home-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 900px) {
   .home-page .home-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }

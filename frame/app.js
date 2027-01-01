@@ -1,13 +1,13 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=54';
-import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=54';
-import { clearSession, readSession } from './session.js?v=54';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=54';
-import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=54';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=54';
-import { FamilyGitHubStore } from './family-db.js?v=54';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=54';
-import { createHomeDashboard } from './home-dashboard.js?v=54';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=54';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=55';
+import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=55';
+import { clearSession, readSession } from './session.js?v=55';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=55';
+import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=55';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=55';
+import { FamilyGitHubStore } from './family-db.js?v=55';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=55';
+import { createHomeDashboard } from './home-dashboard.js?v=55';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=55';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
@@ -66,13 +66,12 @@ function renderModules() {
   container.innerHTML = FAMILY_MODULE_GROUPS.map((group) => {
     const items = allowed.filter((m) => m.group === group.id);
     if (!items.length) return '';
-    const gridClass = group.cols === 4 ? 'home-grid-4' : 'home-grid-3';
     return `
       <section class="section-group" data-group="${escapeHtml(group.id)}">
         <div class="group-header">
           <h2 class="group-label">${escapeHtml(group.title)}</h2>
         </div>
-        <div class="grid family-card-grid ${gridClass}">${items.map((m) => renderCard(m)).join('')}</div>
+        <div class="grid family-card-grid home-grid-4">${items.map((m) => renderCard(m)).join('')}</div>
       </section>`;
   }).filter(Boolean).join('');
 }
