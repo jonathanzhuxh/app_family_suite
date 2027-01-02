@@ -1,9 +1,9 @@
-import { displayMemberName, memberOptions, uid } from '/frame/suite-bootstrap.js?v=69';
-import { setFormBusy } from '/frame/suite-domain.js?v=69';
+import { displayMemberName, memberOptions, uid } from '/frame/suite-bootstrap.js?v=70';
+import { setFormBusy } from '/frame/suite-domain.js?v=70';
 import {
   closeDialog, el, emptyStateHtml, escapeHtml, matchesSearch, nowTimeHm, openDialog, todayIso,
-} from '/frame/family-ui.js?v=69';
-import { KIND_LABELS, milestoneLabelForYear } from './events.js?v=69';
+} from '/frame/family-ui.js?v=70';
+import { KIND_LABELS, milestoneLabelForYear } from './events.js?v=70';
 
 export const DATES_PATH = 'modules/calendar/dates.json';
 

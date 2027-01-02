@@ -1,5 +1,5 @@
 // Quick-entry / Edit transaction / Edit or Delete balance_update dialog.
-import { closeDialog, el, isDesktopPointer, openDialog } from '/frame/family-ui.js?v=69';
+import { closeDialog, el, isDesktopPointer, openDialog } from '/frame/family-ui.js?v=70';
 import {
   TX_KIND_LABELS,
   convertMinorRaw,
@@ -11,7 +11,7 @@ import {
   stepForCurrency,
   toMinor,
   todayIsoDate,
-} from './finance-model.js?v=69';
+} from './finance-model.js?v=70';
 import {
   UNGROUPED_TEMPLATE_KEY,
   applyAccountFiltersFor,
@@ -37,7 +37,7 @@ import {
   triggerRenderAll,
   triggerSwitchTab,
   upsertEventsIntoState,
-} from './state-sync.js?v=69';
+} from './state-sync.js?v=70';
 
 const TX_DRAFT_KEY = 'fam_finance_tx_draft_v1';
 

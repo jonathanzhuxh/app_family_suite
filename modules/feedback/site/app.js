@@ -1,15 +1,15 @@
 import {
   bootstrapSuiteModule, displayMemberName,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/frame/suite-bootstrap.js?v=69';
-import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=69';
+} from '/frame/suite-bootstrap.js?v=70';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=70';
 import {
   FEEDBACK_KIND_LABELS, FEEDBACK_MODULE_LABELS,
   FEEDBACK_PRIORITY_LABELS, FEEDBACK_STATUS_LABELS, labelFor,
-} from '/frame/family-enums.js?v=69';
+} from '/frame/family-enums.js?v=70';
 import {
   closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog,
-} from '/frame/family-ui.js?v=69';
+} from '/frame/family-ui.js?v=70';
 
 const toast = createToastController('toast');
 const PRIORITY_RANK = Object.freeze({ high: 0, medium: 1, low: 2 });
