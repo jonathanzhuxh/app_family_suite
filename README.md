@@ -35,3 +35,11 @@
 ## 访问入口
 
 - 统一入口：<https://family.jonathanzhuxh.com/>（需通过家庭成员账号解锁）
+
+## 版权与许可
+
+© 2027 Jonathan Zhu. 本仓库采用 [PolyForm Noncommercial License 1.0.0](./LICENSE) 许可：
+
+- **允许**：个人学习、研究、非商业用途的自用、修改与分享（须保留本许可与版权声明）。
+- **禁止**：未经作者书面授权的任何商业用途。
+
