@@ -1,16 +1,16 @@
-import { bootstrapSuiteModule, displayMemberName, readCachedDomainEvents, replayEventsByEntity } from '/frame/suite-bootstrap.js?v=65';
-import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=65';
-import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/frame/family-enums.js?v=65';
-import { createToastController, el, emptyStateHtml, escapeHtml, nowTimeHm, todayIso } from '/frame/family-ui.js?v=65';
+import { bootstrapSuiteModule, displayMemberName, readCachedDomainEvents, replayEventsByEntity } from '/frame/suite-bootstrap.js?v=66';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=66';
+import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/frame/family-enums.js?v=66';
+import { createToastController, el, emptyStateHtml, escapeHtml, nowTimeHm, todayIso } from '/frame/family-ui.js?v=66';
 import {
   buildAgendaGroups, cleanIsoDate, collectEventsByDate, countEventsInDays,
   countEventsInPrefix, filterEventsMapBySearch, formatDayRel, KIND_LABELS,
-} from './events.js?v=65';
+} from './events.js?v=66';
 import {
   buildMonthCells, buildWeekDays, parseIsoLocal, renderAgendaView,
   renderCalendarGrid, renderWeekView, renderYearView, shiftIsoDays, shiftMonth,
-} from './grid.js?v=65';
-import { createDatesController, DATES_PATH } from './dates-dialog.js?v=65';
+} from './grid.js?v=66';
+import { createDatesController, DATES_PATH } from './dates-dialog.js?v=66';
 
 const toast = createToastController('toast');
 const NOW = new Date();

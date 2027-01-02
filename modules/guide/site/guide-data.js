@@ -251,7 +251,18 @@ export const PARENT_MODULE_GUIDES = Object.freeze([
 
 export const CHANGELOG_RELEASES = Object.freeze([
   {
-    version: 'v2.2',
+    version: 'v1.0',
+    date: '2027-01-02',
+    title: 'Family Suite 1.0 正式版 · 自动暗色模式、移动端加固与底座固化',
+    items: [
+      '支持跟随系统自动切换浅色 / 暗色模式：iOS Safari 与主屏幕独立打开均可自动适配护眼配色与顶部栏色彩，主按钮与状态徽章保持清晰对比度。',
+      '全面加固手机横竖屏与弹窗体验：修复手机横屏时误弹键盘与聚焦放大问题，优化弹窗横屏左右安全区与矮屏吸顶/吸底操作栏，并为新建记账增加草稿自动暂存与意外重载恢复。',
+      '升级离线与稳定底座：Service Worker 改为逐项容错预缓存与安全更新确认机制（避免更新中画面撕裂），新增顶栏实时「离线中」状态提示、全局异常兜底提示与存储持久化保护，并优化触控点击手感。',
+      '安全与账号基线完善：启用 15 分钟无操作自动锁定，新增第三方静态依赖完整性校验，并将家庭成员标识全面统一为全名（Jonathan / ShinyRyo / Jerry）。',
+    ],
+  },
+  {
+    version: 'v0.4',
     date: '2027-01-01',
     title: '新增 Outings 周末溜娃去处 · 首页四组清晰分区',
     items: [
@@ -260,7 +271,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v2.1',
+    version: 'v0.3',
     date: '2026-12-31',
     title: '首页清爽双卡概览 · 日历四视图 · 看板去繁就简',
     items: [
@@ -271,7 +282,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v2.0',
+    version: 'v0.2',
     date: '2026-12-27',
     title: '多账号协作升级 · Contact 联系卡与 Feedback 工单上线',
     items: [
@@ -281,9 +292,9 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v1.0',
+    version: 'v0.1',
     date: '2026-12-14',
-    title: 'Family Suite 正式启用',
+    title: 'Family Suite 初始版本启用',
     items: [
       '把家庭账本、日用品库存、晴雨表、待办、心愿单、成长日记、健康档案与证件保险箱整合进同一个家庭入口。',
       '支持在手机和 iPad 上添加到主屏幕使用，并支持密码与 FaceID / 指纹快速解锁。',

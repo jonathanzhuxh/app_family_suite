@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/frame/suite-bootstrap.js?v=65';
-import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=65';
+} from '/frame/suite-bootstrap.js?v=66';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=66';
 import {
   labelFor, OUTING_COST_LABELS, OUTING_COST_OPTIONS, OUTING_ENV_LABELS, OUTING_ENV_OPTIONS,
-} from '/frame/family-enums.js?v=65';
+} from '/frame/family-enums.js?v=66';
 import {
   closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog, todayIso,
-} from '/frame/family-ui.js?v=65';
+} from '/frame/family-ui.js?v=66';
 
 const toast = createToastController('toast');
 const state = {
