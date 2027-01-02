@@ -10,7 +10,7 @@ import { evaluateVaccinationMatrix, isVaccineRecord } from '/modules/health/site
 import { BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename } from '/modules/boards/site/preview.js?v=59';
 
 const toast = createToastController('toast');
-const ACTIVE_MEMBER = 'J';
+const ACTIVE_MEMBER = 'Jerry';
 const TASKS_CONFIG_PATH = 'modules/tasks/config.json';
 const cloneDefaultCategories = () => TASK_CATEGORIES.map((c) => ({ value: c.value, label: c.label }));
 

@@ -125,7 +125,7 @@ function render() {
       t.resolution,
       labelFor(FEEDBACK_MODULE_LABELS, t.module || 'global'),
       t.module,
-      displayMemberName(t.reporter || t.updated_by || 'Z', state.ctx.contents),
+      displayMemberName(t.reporter || t.updated_by || 'Jonathan', state.ctx.contents),
     ], state.search);
   }));
 
@@ -142,7 +142,7 @@ function render() {
   listEl.innerHTML = filtered.map((t) => {
     const st = t.status || 'open';
     const pri = t.priority || 'medium';
-    const reporter = t.reporter || t.updated_by || 'Z';
+    const reporter = t.reporter || t.updated_by || 'Jonathan';
     const timeText = formatTicketTime(t.updated_at || t.created_at);
     return `
       <div class="fam-row-card fam-row-card-top">

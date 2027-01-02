@@ -97,21 +97,21 @@ form?.addEventListener('submit', (event) => {
 
 setupForm?.addEventListener('submit', (event) => {
   event.preventDefault();
-  const zUser = el('setup-z-user').value.normalize('NFC').trim();
-  const zPass = el('setup-z-pass').value;
-  const sUser = el('setup-s-user').value.normalize('NFC').trim();
-  const sPass = el('setup-s-pass').value;
+  const jonathanUser = el('setup-jonathan-user').value.normalize('NFC').trim();
+  const jonathanPass = el('setup-jonathan-pass').value;
+  const shinyRyoUser = el('setup-shinyryo-user').value.normalize('NFC').trim();
+  const shinyRyoPass = el('setup-shinyryo-pass').value;
   run(async () => {
     try {
       vault = await createFamilyVault([
-        { member: 'Z', username: zUser, password: zPass },
-        { member: 'S', username: sUser, password: sPass },
+        { member: 'Jonathan', username: jonathanUser, password: jonathanPass },
+        { member: 'ShinyRyo', username: shinyRyoUser, password: shinyRyoPass },
       ]);
-      const opened = await unlockPassword(vault, zUser, zPass, 'Z');
+      const opened = await unlockPassword(vault, jonathanUser, jonathanPass, 'Jonathan');
       await enter(opened, 'settings');
     } finally {
-      el('setup-z-pass').value = '';
-      el('setup-s-pass').value = '';
+      el('setup-jonathan-pass').value = '';
+      el('setup-shinyryo-pass').value = '';
     }
   }, '创建失败。请确认各成员的用户名有效，且密码均不少于 10 个字符。');
 });
@@ -151,7 +151,7 @@ el('start-setup')?.addEventListener('click', () => {
   el('start-setup').hidden = true;
   if (form) form.hidden = true;
   if (setupForm) setupForm.hidden = false;
-  el('setup-z-user')?.focus();
+  el('setup-jonathan-user')?.focus();
 });
 
 el('import-file')?.addEventListener('change', (event) => {

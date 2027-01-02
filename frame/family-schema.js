@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS fin_fx_rates (
 CREATE TABLE IF NOT EXISTS fin_accounts (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  owner TEXT NOT NULL CHECK (owner IN ('Z', 'S', 'J')),
+  owner TEXT NOT NULL CHECK (owner IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   account_type TEXT NOT NULL CHECK (account_type IN ('cash', 'debit', 'credit', 'asset')),
   currency TEXT NOT NULL DEFAULT 'SGD' REFERENCES fin_fx_rates(currency),
   sort_order INTEGER NOT NULL DEFAULT 0,
@@ -51,11 +51,11 @@ CREATE TABLE IF NOT EXISTS fin_transactions (
   to_amount_minor INTEGER CHECK (to_amount_minor IS NULL OR to_amount_minor >= 0),
   to_currency TEXT REFERENCES fin_fx_rates(currency),
   note TEXT NOT NULL DEFAULT '',
-  created_by TEXT NOT NULL CHECK (created_by IN ('Z', 'S', 'J', 'import')),
+  created_by TEXT NOT NULL CHECK (created_by IN ('Jonathan', 'ShinyRyo', 'Jerry', 'import')),
   include_in_stats INTEGER NOT NULL DEFAULT 1 CHECK (include_in_stats IN (0, 1)),
   include_in_budget INTEGER NOT NULL DEFAULT 1 CHECK (include_in_budget IN (0, 1)),
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J', 'import')),
+  updated_by TEXT NOT NULL CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry', 'import')),
   CHECK (
     (kind IN ('expense', 'income') AND category_id IS NOT NULL AND to_account_id IS NULL AND amount_minor > 0)
     OR (kind = 'transfer' AND to_account_id IS NOT NULL AND to_account_id != account_id AND category_id IS NULL AND amount_minor > 0 AND include_in_stats = 0 AND include_in_budget = 0)
@@ -225,54 +225,54 @@ CREATE TABLE IF NOT EXISTS storage_items (
   low_threshold INTEGER NOT NULL DEFAULT 1 CHECK (low_threshold >= 0),
   note TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J'))
+  updated_by TEXT NOT NULL CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry'))
 );
 CREATE INDEX IF NOT EXISTS idx_storage_category ON storage_items(category, name);
 `,
   health: `
 CREATE TABLE IF NOT EXISTS health_profile (
-  member TEXT NOT NULL CHECK (member IN ('Z', 'S', 'J')),
+  member TEXT NOT NULL CHECK (member IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   key TEXT NOT NULL,
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J')),
+  updated_by TEXT NOT NULL CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   PRIMARY KEY (member, key)
 );
 CREATE TABLE IF NOT EXISTS health_measurements (
   id TEXT PRIMARY KEY,
-  member TEXT NOT NULL DEFAULT 'J' CHECK (member IN ('Z', 'S', 'J')),
+  member TEXT NOT NULL DEFAULT 'Jerry' CHECK (member IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   record_date TEXT NOT NULL,
   height_cm REAL CHECK (height_cm IS NULL OR height_cm > 0),
   weight_kg REAL CHECK (weight_kg IS NULL OR weight_kg > 0),
   note TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J')),
+  updated_by TEXT NOT NULL CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   CHECK (height_cm IS NOT NULL OR weight_kg IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS idx_health_meas_member_date ON health_measurements(member, record_date DESC);
 CREATE TABLE IF NOT EXISTS health_medical (
   id TEXT PRIMARY KEY,
-  member TEXT NOT NULL DEFAULT 'J' CHECK (member IN ('Z', 'S', 'J')),
+  member TEXT NOT NULL DEFAULT 'Jerry' CHECK (member IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   record_date TEXT NOT NULL,
   record_type TEXT NOT NULL CHECK (record_type IN ('vaccine', 'visit', 'dental', 'checkup', 'other')),
   item TEXT NOT NULL,
   clinic TEXT NOT NULL DEFAULT '',
   note TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J'))
+  updated_by TEXT NOT NULL CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry'))
 );
 CREATE INDEX IF NOT EXISTS idx_health_med_member_date ON health_medical(member, record_date DESC, record_type);
 `,
   journal: `
 CREATE TABLE IF NOT EXISTS journal_entries (
   id TEXT PRIMARY KEY,
-  member TEXT NOT NULL DEFAULT 'family' CHECK (member IN ('family', 'Z', 'S', 'J')),
+  member TEXT NOT NULL DEFAULT 'family' CHECK (member IN ('family', 'Jonathan', 'ShinyRyo', 'Jerry')),
   record_date TEXT NOT NULL,
   title TEXT NOT NULL,
   content TEXT NOT NULL DEFAULT '',
-  created_by TEXT NOT NULL DEFAULT 'Z' CHECK (created_by IN ('Z', 'S', 'J')),
+  created_by TEXT NOT NULL DEFAULT 'Jonathan' CHECK (created_by IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL DEFAULT 'Z' CHECK (updated_by IN ('Z', 'S', 'J'))
+  updated_by TEXT NOT NULL DEFAULT 'Jonathan' CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry'))
 );
 CREATE INDEX IF NOT EXISTS idx_journal_date ON journal_entries(record_date DESC);
 `,
@@ -288,28 +288,28 @@ CREATE TABLE IF NOT EXISTS family_tasks (
   doc_paths TEXT NOT NULL DEFAULT '[]',
   note TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL DEFAULT 'Z' CHECK (updated_by IN ('Z', 'S', 'J'))
+  updated_by TEXT NOT NULL DEFAULT 'Jonathan' CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry'))
 );
 CREATE INDEX IF NOT EXISTS idx_tasks_status_date ON family_tasks(status, target_date);
 `,
   vault: `
 CREATE TABLE IF NOT EXISTS vault_items (
   id TEXT PRIMARY KEY,
-  member TEXT NOT NULL DEFAULT 'family' CHECK (member IN ('family', 'Z', 'S', 'J')),
+  member TEXT NOT NULL DEFAULT 'family' CHECK (member IN ('family', 'Jonathan', 'ShinyRyo', 'Jerry')),
   category TEXT NOT NULL CHECK (category IN ('id_doc', 'bank_card', 'contract', 'contact')),
   title TEXT NOT NULL,
   identifier TEXT NOT NULL DEFAULT '',
   expiry_date TEXT NOT NULL DEFAULT '',
   note TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL DEFAULT 'Z' CHECK (updated_by IN ('Z', 'S', 'J'))
+  updated_by TEXT NOT NULL DEFAULT 'Jonathan' CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry'))
 );
 CREATE INDEX IF NOT EXISTS idx_vault_cat_expiry ON vault_items(category, expiry_date);
 `,
   weather: `
 CREATE TABLE IF NOT EXISTS weather_events (
   id TEXT PRIMARY KEY,
-  member TEXT NOT NULL CHECK (member IN ('Z', 'S', 'J')),
+  member TEXT NOT NULL CHECK (member IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   kind TEXT NOT NULL CHECK (kind IN ('sunny', 'rainy', 'moderate_rain', 'heavy_rain')),
   points INTEGER NOT NULL DEFAULT 1 CHECK (points BETWEEN 1 AND 10),
   title TEXT NOT NULL,
@@ -318,25 +318,25 @@ CREATE TABLE IF NOT EXISTS weather_events (
   resolved INTEGER NOT NULL DEFAULT 0 CHECK (resolved IN (0, 1)),
   resolve_note TEXT NOT NULL DEFAULT '',
   resolved_date TEXT NOT NULL DEFAULT '',
-  created_by TEXT NOT NULL CHECK (created_by IN ('Z', 'S', 'J')),
+  created_by TEXT NOT NULL CHECK (created_by IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J'))
+  updated_by TEXT NOT NULL CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry'))
 );
 CREATE INDEX IF NOT EXISTS idx_weather_member_date ON weather_events(member, record_date DESC, kind, resolved);
 `,
   wishlist: `
 CREATE TABLE IF NOT EXISTS wishlist_items (
   id TEXT PRIMARY KEY,
-  member TEXT NOT NULL CHECK (member IN ('family', 'Z', 'S', 'J')),
+  member TEXT NOT NULL CHECK (member IN ('family', 'Jonathan', 'ShinyRyo', 'Jerry')),
   category TEXT NOT NULL CHECK (category IN ('eat', 'play', 'buy', 'visit', 'do')),
   title TEXT NOT NULL,
   location_url TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done')),
   note TEXT NOT NULL DEFAULT '',
   completed_date TEXT NOT NULL DEFAULT '',
-  created_by TEXT NOT NULL CHECK (created_by IN ('Z', 'S', 'J')),
+  created_by TEXT NOT NULL CHECK (created_by IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL CHECK (updated_by IN ('Z', 'S', 'J'))
+  updated_by TEXT NOT NULL CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry'))
 );
 CREATE INDEX IF NOT EXISTS idx_wishlist_status_cat ON wishlist_items(status, category, member);
 `,
@@ -352,9 +352,9 @@ CREATE TABLE IF NOT EXISTS outings_places (
   last_visited TEXT NOT NULL DEFAULT '',
   dining_note TEXT NOT NULL DEFAULT '',
   note TEXT NOT NULL DEFAULT '',
-  created_by TEXT NOT NULL DEFAULT 'Z' CHECK (created_by IN ('Z', 'S', 'J')),
+  created_by TEXT NOT NULL DEFAULT 'Jonathan' CHECK (created_by IN ('Jonathan', 'ShinyRyo', 'Jerry')),
   updated_at TEXT NOT NULL,
-  updated_by TEXT NOT NULL DEFAULT 'Z' CHECK (updated_by IN ('Z', 'S', 'J'))
+  updated_by TEXT NOT NULL DEFAULT 'Jonathan' CHECK (updated_by IN ('Jonathan', 'ShinyRyo', 'Jerry'))
 );
 CREATE INDEX IF NOT EXISTS idx_outings_env_rating ON outings_places(environment, rain_friendly, rating DESC);
 `,

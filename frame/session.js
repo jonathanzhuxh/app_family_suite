@@ -3,7 +3,7 @@
 // 2. Trusted-device localStorage (30-day rolling expiry for daily mobile PWA use)
 // Completely isolated from /private/session.js.
 
-import { decode, encode, MEMBERS, random, unlockWithContentKey } from './vault.js?v=59';
+import { decode, encode, MEMBERS, normalizeMemberId, random, unlockWithContentKey } from './vault.js?v=59';
 import { readLocalVault, readPublishedVault } from './vault-store.js?v=59';
 import { closeCacheDb } from './family-db.js?v=59';
 
@@ -65,19 +65,20 @@ function parameters(iv, expires, member, persistent) {
 
 export async function saveSession(rawKey, member, { remember = false, username = '' } = {}) {
   if (rawKey.length !== 32) throw new Error('Invalid family content key');
-  if (!MEMBERS.includes(member)) throw new Error('Invalid family member');
+  const normMember = normalizeMemberId(member);
+  if (!MEMBERS.includes(normMember)) throw new Error('Invalid family member');
   clearSession({ clearCache: false });
   const duration = remember ? TRUSTED_DURATION : SHORT_DURATION;
   const expires = Date.now() + duration;
   const iv = random(12);
   const cleanUser = String(username || '').trim();
   const box = await crypto.subtle.encrypt(
-    parameters(iv, expires, member, remember),
+    parameters(iv, expires, normMember, remember),
     await wrappingKey(true),
     rawKey,
   );
   const payload = JSON.stringify({
-    member,
+    member: normMember,
     username: cleanUser,
     persistent: Boolean(remember),
     expires,
@@ -86,7 +87,7 @@ export async function saveSession(rawKey, member, { remember = false, username =
   });
   const target = remember ? localStorage : sessionStorage;
   target.setItem(STORAGE_KEY, payload);
-  return { expires, member, username: cleanUser, persistent: Boolean(remember) };
+  return { expires, member: normMember, username: cleanUser, persistent: Boolean(remember) };
 }
 
 function readRawRecord() {
@@ -106,9 +107,10 @@ async function resolveUsernameFromVault(rawKey, member) {
     const local = readLocalVault();
     const vault = local?.vault || await readPublishedVault();
     if (!vault) return '';
-    const opened = await unlockWithContentKey(vault, rawKey.slice(), member);
+    const normMember = normalizeMemberId(member);
+    const opened = await unlockWithContentKey(vault, rawKey.slice(), normMember);
     try {
-      return String(opened.contents?.members?.[member]?.username || '').trim();
+      return String(opened.contents?.members?.[normMember]?.username || '').trim();
     } finally {
       opened.rawKey.fill(0);
     }
@@ -122,7 +124,9 @@ export async function readSession({ renewTrusted = true } = {}) {
     const found = readRawRecord();
     if (!found?.record) return null;
     const { record, persistent } = found;
-    const { member, expires } = record;
+    const rawMember = record.member;
+    const member = normalizeMemberId(rawMember);
+    const { expires } = record;
     if (Boolean(record.persistent) !== persistent) {
       throw new Error('Mismatched family session storage tier');
     }
@@ -134,7 +138,7 @@ export async function readSession({ renewTrusted = true } = {}) {
     if (!key) throw new Error('Missing family wrapping key');
     const rawKey = new Uint8Array(
       await crypto.subtle.decrypt(
-        parameters(decode(record.iv), expires, member, persistent),
+        parameters(decode(record.iv), expires, rawMember, persistent),
         key,
         decode(record.box),
       ),
@@ -147,7 +151,7 @@ export async function readSession({ renewTrusted = true } = {}) {
     let username = typeof record.username === 'string' ? record.username.trim() : '';
     if (!username) {
       username = await resolveUsernameFromVault(rawKey, member);
-      if (username) {
+      if (username && rawMember === member) {
         try {
           const target = persistent ? localStorage : sessionStorage;
           target.setItem(STORAGE_KEY, JSON.stringify({ ...record, username }));
@@ -155,10 +159,10 @@ export async function readSession({ renewTrusted = true } = {}) {
       }
     }
 
-    // Sliding refresh when trusted-device session has < 20 days remaining
-    if (persistent && renewTrusted && (expires - Date.now()) < (20 * 24 * 60 * 60 * 1000)) {
-      const next = await saveSession(rawKey, member, { remember: true, username });
-      return { rawKey, member, username, expires: next.expires, persistent: true };
+    // Upgrade legacy Z/S/J session or slide trusted-device session when < 20 days remaining
+    if (rawMember !== member || (persistent && renewTrusted && (expires - Date.now()) < (20 * 24 * 60 * 60 * 1000))) {
+      const next = await saveSession(rawKey, member, { remember: persistent, username });
+      return { rawKey, member, username, expires: next.expires, persistent };
     }
     return { rawKey, member, username, expires, persistent };
   } catch {

@@ -47,7 +47,7 @@ export function shiftYearMonth(ym, deltaMonths) {
 
 export function ledgerShardPath(txDate, member) {
   const ym = String(txDate || todayIsoDate()).slice(0, 7);
-  const cleanMember = member === 'S' ? 'S' : 'Z';
+  const cleanMember = member === 'ShinyRyo' ? 'ShinyRyo' : 'Jonathan';
   return `modules/finance/ledger/${ym}.${cleanMember}.jsonl`;
 }
 

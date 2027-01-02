@@ -4,7 +4,7 @@ import { encryptVaultField, isEncryptedField } from '/frame/vault-crypto.js?v=59
 import { closeDialog, copyText, createToastController, el, escapeHtml, openDialog } from '/frame/family-ui.js?v=59';
 
 const toast = createToastController('toast');
-const MEMBER_TABS = ['Z', 'S', 'J'];
+const MEMBER_TABS = ['Jonathan', 'ShinyRyo', 'Jerry'];
 const CONTACT_FIELDS = [
   { key: 'name', label: 'English Name', inputId: 'f-c-name', mono: false, full: false },
   { key: 'fin', label: 'FIN', inputId: 'f-c-fin', mono: true, full: false },

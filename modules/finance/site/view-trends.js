@@ -45,8 +45,8 @@ export function renderTrendsView() {
   let incMinor = 0;
   const catTotals = new Map();
   const memberTotals = {
-    Z: { amountMinor: 0, count: 0 },
-    S: { amountMinor: 0, count: 0 },
+    Jonathan: { amountMinor: 0, count: 0 },
+    ShinyRyo: { amountMinor: 0, count: 0 },
     import: { amountMinor: 0, count: 0 },
   };
 
@@ -169,7 +169,7 @@ export function renderTrendsView() {
   // Member split with display names
   const splitBox = el('reportMemberSplit');
   splitBox.textContent = '';
-  for (const m of ['Z', 'S', 'import']) {
+  for (const m of ['Jonathan', 'ShinyRyo', 'import']) {
     const info = memberTotals[m];
     if (m === 'import' && info.count === 0) continue;
     const card = node('div', 'member-stat-card');

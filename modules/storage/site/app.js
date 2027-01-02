@@ -48,7 +48,7 @@ function normalizeItem(it, idx = 0) {
 }
 
 function itemToEvent(it, op = 'upsert') {
-  const member = state.ctx?.member || 'Z';
+  const member = state.ctx?.member || 'Jonathan';
   const updated_at = new Date().toISOString();
   if (op === 'delete') return { entity: 'item', id: it.id, op: 'delete', updated_at, updated_by: member, data: {} };
   return {

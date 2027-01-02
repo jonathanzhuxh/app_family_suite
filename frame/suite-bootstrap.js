@@ -29,7 +29,7 @@ export function displayMemberName(code, contents = null) {
 export function memberOptions(contents = null, { includeFamily = false, includeChild = true } = {}) {
   const list = [];
   if (includeFamily) list.push({ value: 'family', label: '全家' });
-  const codes = includeChild ? ['J', 'Z', 'S'] : ['Z', 'S'];
+  const codes = includeChild ? ['Jerry', 'Jonathan', 'ShinyRyo'] : ['Jonathan', 'ShinyRyo'];
   for (const code of codes) {
     list.push({
       value: code,
@@ -57,7 +57,7 @@ export function replayEventsByEntity(events, entityName) {
         id: ev.id,
         entity: ev.entity,
         updated_at: ev.updated_at || '',
-        updated_by: ev.updated_by || 'Z',
+        updated_by: ev.updated_by || 'Jonathan',
       });
     }
   }

@@ -38,7 +38,7 @@ function renderLocation(raw) {
 }
 
 function render() {
-  const scoped = state.items.filter((i) => !state.ctx.isChild || i.member === 'J');
+  const scoped = state.items.filter((i) => !state.ctx.isChild || i.member === 'Jerry');
   const openItems = scoped.filter((i) => i.status !== 'done');
   const doneItems = scoped.filter((i) => i.status === 'done');
 
@@ -115,7 +115,7 @@ function openModal(row = null) {
   state.editingId = row?.id || null;
   el('dlg-title').textContent = row ? '编辑心愿' : '记一个心愿';
   const opts = state.ctx.isChild
-    ? [{ value: 'J', label: displayMemberName('J', state.ctx.contents) }]
+    ? [{ value: 'Jerry', label: displayMemberName('Jerry', state.ctx.contents) }]
     : memberOptions(state.ctx.contents, { includeFamily: true });
   el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${(row?.member || state.ctx.member) === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   el('f-title').value = row?.title || '';
@@ -169,7 +169,7 @@ async function init() {
     const ok = await domain.saveEvent(state.editingId || uid('wish'), {
       title,
       category: el('f-cat').value,
-      member: state.ctx.isChild ? 'J' : el('f-member').value,
+      member: state.ctx.isChild ? 'Jerry' : el('f-member').value,
       location_url: el('f-url').value.trim(),
       note: el('f-note').value.trim(),
       status: existing?.status || 'open',

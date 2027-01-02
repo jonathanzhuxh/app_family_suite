@@ -205,7 +205,7 @@ export async function copyText(text) {
 
 import { renderAvatarHtml } from './avatars.js?v=59';
 
-const ROLE_LABELS = Object.freeze({ Z: '家长 · 管理员', S: '家长', J: '小朋友' });
+const ROLE_LABELS = Object.freeze({ Jonathan: '家长 · 管理员', ShinyRyo: '家长', Jerry: '小朋友' });
 
 function syncShellHeightVar(container) {
   if (!container || typeof document === 'undefined') return;

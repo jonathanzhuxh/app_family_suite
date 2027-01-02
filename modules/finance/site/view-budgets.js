@@ -96,7 +96,7 @@ function renderDefaultExpensePrefs() {
     catGroups.get(g).push(c);
   }
 
-  for (const code of ['Z', 'S']) {
+  for (const code of ['Jonathan', 'ShinyRyo']) {
     const curPref = prefs[code] || {};
     const card = node('article', `pref-member-card${code === state.member ? ' is-current' : ''}`);
     card.dataset.prefMember = code;

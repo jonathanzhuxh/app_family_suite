@@ -80,7 +80,7 @@ export function replayEntityBuckets(events, allowedEntities = null) {
     if (!id || (allowedEntities && !allowedEntities.has(entity))) continue;
     const map = (buckets[entity] ||= new Map());
     if (ev.op === 'delete') map.delete(id);
-    else map.set(id, { ...(ev.data || {}), id, updated_at: ev.updated_at || DEFAULT_TS, updated_by: ev.updated_by || 'Z' });
+    else map.set(id, { ...(ev.data || {}), id, updated_at: ev.updated_at || DEFAULT_TS, updated_by: ev.updated_by || 'Jonathan' });
   }
   return buckets;
 }
@@ -101,7 +101,7 @@ export function replayStorage(config, events) {
       categories = (ev.op || 'upsert') === 'upsert' ? [...(ev.data?.categories || [])] : [];
     } else if (ev.entity === 'item' && ev.id) {
       if (ev.op === 'delete') items.delete(ev.id);
-      else items.set(ev.id, { ...(ev.data || {}), id: ev.id, updated_at: ev.updated_at || DEFAULT_TS, updated_by: ev.updated_by || 'Z' });
+      else items.set(ev.id, { ...(ev.data || {}), id: ev.id, updated_at: ev.updated_at || DEFAULT_TS, updated_by: ev.updated_by || 'Jonathan' });
     }
   }
   const uniqueCats = [...new Set(categories.map((c) => String(c || '').trim()).filter(Boolean))];
@@ -125,7 +125,7 @@ export async function resolveVaultExportRows(bundle, domains, opts) {
 function insertStorageIntoDb(db, st) {
   runBatch(db, 'INSERT OR REPLACE INTO storage_categories (name, sort_order) VALUES (?, ?)', st.categories.map((n, i) => [n, i + 1]));
   runBatch(db, 'INSERT OR REPLACE INTO storage_items (id, name, category, stock, stock_note, opened, opened_note, unit, low_threshold, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    st.items.map((it) => [it.id, it.name || '', it.category || '', Math.trunc(Number(it.stock ?? 0)), it.stock_note || '', Math.trunc(Number(it.opened ?? 0)), it.opened_note || '', it.unit || '', Math.trunc(Number(it.low_threshold ?? 1)), it.note || '', it.updated_at || DEFAULT_TS, it.updated_by || 'Z']));
+    st.items.map((it) => [it.id, it.name || '', it.category || '', Math.trunc(Number(it.stock ?? 0)), it.stock_note || '', Math.trunc(Number(it.opened ?? 0)), it.opened_note || '', it.unit || '', Math.trunc(Number(it.low_threshold ?? 1)), it.note || '', it.updated_at || DEFAULT_TS, it.updated_by || 'Jonathan']));
   return { storage_categories: st.categories.length, storage_items: st.items.length };
 }
 
@@ -134,7 +134,7 @@ function insertHealthIntoDb(db, events) {
   const profileMap = new Map();
   for (const row of (buckets.health_profile?.values() || [])) {
     const parts = String(row.id || '').split(':');
-    const member = row.member || (['Z', 'S', 'J'].includes(parts[0]) ? parts[0] : 'J');
+    const member = row.member || (['Jonathan', 'ShinyRyo', 'Jerry'].includes(parts[0]) ? parts[0] : 'Jerry');
     const key = row.key || parts.slice(1).join(':') || row.id;
     profileMap.set(`${member}:${key}`, { ...row, member, key });
   }
@@ -142,16 +142,16 @@ function insertHealthIntoDb(db, events) {
   const measurements = [...(buckets.measurement?.values() || [])];
   const medical = [...(buckets.medical?.values() || [])];
   runBatch(db, 'INSERT OR REPLACE INTO health_profile (member, key, value, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)',
-    profiles.map((r) => [r.member, r.key, String(r.value ?? ''), r.updated_at, r.updated_by || 'Z']));
+    profiles.map((r) => [r.member, r.key, String(r.value ?? ''), r.updated_at, r.updated_by || 'Jonathan']));
   runBatch(db, 'INSERT OR REPLACE INTO health_measurements (id, member, record_date, height_cm, weight_kg, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    measurements.map((r) => [r.id, r.member || 'J', r.record_date || '', r.height_cm != null && r.height_cm !== '' ? Number(r.height_cm) : null, r.weight_kg != null && r.weight_kg !== '' ? Number(r.weight_kg) : null, r.note || '', r.updated_at, r.updated_by || 'Z']));
+    measurements.map((r) => [r.id, r.member || 'Jerry', r.record_date || '', r.height_cm != null && r.height_cm !== '' ? Number(r.height_cm) : null, r.weight_kg != null && r.weight_kg !== '' ? Number(r.weight_kg) : null, r.note || '', r.updated_at, r.updated_by || 'Jonathan']));
   runBatch(db, 'INSERT OR REPLACE INTO health_medical (id, member, record_date, record_type, item, clinic, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    medical.map((r) => [r.id, r.member || 'J', r.record_date || '', r.record_type || 'other', r.item || '', r.clinic || '', r.note || '', r.updated_at, r.updated_by || 'Z']));
+    medical.map((r) => [r.id, r.member || 'Jerry', r.record_date || '', r.record_type || 'other', r.item || '', r.clinic || '', r.note || '', r.updated_at, r.updated_by || 'Jonathan']));
   return { health_profile: profiles.length, health_measurements: measurements.length, health_medical: medical.length };
 }
 
 const SIMPLE_DOMAIN_SPECS = {
-  journal: ['journal', 'journal_entries', 'INSERT OR REPLACE INTO journal_entries (id, member, record_date, title, content, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'family', r.record_date || '', r.title || '', r.content || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
+  journal: ['journal', 'journal_entries', 'INSERT OR REPLACE INTO journal_entries (id, member, record_date, title, content, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'family', r.record_date || '', r.title || '', r.content || '', r.created_by || r.updated_by || 'Jonathan', r.updated_at, r.updated_by || 'Jonathan']],
   tasks: ['task', 'family_tasks', 'INSERT OR REPLACE INTO family_tasks (id, title, category, target_date, status, completed_date, doc_path, doc_paths, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => {
     const rawList = Array.isArray(r.doc_paths) ? r.doc_paths : [];
     const seen = new Set();
@@ -161,11 +161,11 @@ const SIMPLE_DOMAIN_SPECS = {
       if (s && !seen.has(s)) { seen.add(s); list.push(s); }
     }
     const primary = String(r.doc_path || '').trim().replace(/^(?:tasks\/docs\/|modules\/boards\/|boards\/)/, '') || list[0] || '';
-    return [r.id, r.title || '', r.category || 'household', r.target_date || '', r.status || 'todo', r.completed_date || '', primary, JSON.stringify(list), r.note || '', r.updated_at, r.updated_by || 'Z'];
+    return [r.id, r.title || '', r.category || 'household', r.target_date || '', r.status || 'todo', r.completed_date || '', primary, JSON.stringify(list), r.note || '', r.updated_at, r.updated_by || 'Jonathan'];
   }],
-  weather: ['weather', 'weather_events', 'INSERT OR REPLACE INTO weather_events (id, member, kind, points, title, note, record_date, resolved, resolve_note, resolved_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'J', r.kind || 'sunny', Math.trunc(Number(r.points ?? 1)), r.title || '', r.note || '', r.record_date || '', r.resolved ? 1 : 0, r.resolve_note || '', r.resolved_date || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
-  wishlist: ['wish', 'wishlist_items', 'INSERT OR REPLACE INTO wishlist_items (id, member, category, title, location_url, status, note, completed_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'family', r.category || 'eat', r.title || '', r.location_url || '', r.status || 'open', r.note || '', r.completed_date || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
-  outings: ['outing', 'outings_places', 'INSERT OR REPLACE INTO outings_places (id, name, environment, rain_friendly, cost_type, rating, visit_count, last_visited, dining_note, note, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.name || '', r.environment || 'outdoor', r.rain_friendly ? 1 : 0, r.cost_type || 'free', Math.trunc(Number(r.rating ?? 4)), Math.trunc(Number(r.visit_count ?? 1)), r.last_visited || '', r.dining_note || '', r.note || '', r.created_by || r.updated_by || 'Z', r.updated_at, r.updated_by || 'Z']],
+  weather: ['weather', 'weather_events', 'INSERT OR REPLACE INTO weather_events (id, member, kind, points, title, note, record_date, resolved, resolve_note, resolved_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'Jerry', r.kind || 'sunny', Math.trunc(Number(r.points ?? 1)), r.title || '', r.note || '', r.record_date || '', r.resolved ? 1 : 0, r.resolve_note || '', r.resolved_date || '', r.created_by || r.updated_by || 'Jonathan', r.updated_at, r.updated_by || 'Jonathan']],
+  wishlist: ['wish', 'wishlist_items', 'INSERT OR REPLACE INTO wishlist_items (id, member, category, title, location_url, status, note, completed_date, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.member || 'family', r.category || 'eat', r.title || '', r.location_url || '', r.status || 'open', r.note || '', r.completed_date || '', r.created_by || r.updated_by || 'Jonathan', r.updated_at, r.updated_by || 'Jonathan']],
+  outings: ['outing', 'outings_places', 'INSERT OR REPLACE INTO outings_places (id, name, environment, rain_friendly, cost_type, rating, visit_count, last_visited, dining_note, note, created_by, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', (r) => [r.id, r.name || '', r.environment || 'outdoor', r.rain_friendly ? 1 : 0, r.cost_type || 'free', Math.trunc(Number(r.rating ?? 4)), Math.trunc(Number(r.visit_count ?? 1)), r.last_visited || '', r.dining_note || '', r.note || '', r.created_by || r.updated_by || 'Jonathan', r.updated_at, r.updated_by || 'Jonathan']],
 };
 
 export async function exportFamilySqlite(store, scope = 'all', { onProgress, SQL: providedSql, includeRawVaultIds = false, vaultFieldKey = null } = {}) {
@@ -191,7 +191,7 @@ export async function exportFamilySqlite(store, scope = 'all', { onProgress, SQL
       if (domains.includes('health')) Object.assign(stats, insertHealthIntoDb(db, bundle.data.health.events));
       if (domains.includes('vault')) {
         runBatch(db, 'INSERT OR REPLACE INTO vault_items (id, member, category, title, identifier, expiry_date, note, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          vaultRows.map((r) => [r.id, r.member || 'family', r.category || 'id_doc', r.title || '', r.exportIdentifier, r.expiry_date || '', r.note || '', r.updated_at, r.updated_by || 'Z']));
+          vaultRows.map((r) => [r.id, r.member || 'family', r.category || 'id_doc', r.title || '', r.exportIdentifier, r.expiry_date || '', r.note || '', r.updated_at, r.updated_by || 'Jonathan']));
         stats.vault_items = vaultRows.length;
       }
       for (const domain of domains) {

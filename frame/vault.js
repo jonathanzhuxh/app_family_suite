@@ -1,16 +1,40 @@
-// Multi-user client-side Vault for Family Suite (Z, S, J independent credentials -> shared familyKey).
+// Multi-user client-side Vault for Family Suite (Jonathan, ShinyRyo, Jerry independent credentials -> shared familyKey).
 // Strictly isolated from /private/vault.js (separate domain AAD, version 2 multi-slot schema).
 
 const VERSION = 2;
 const DOMAIN = 'jonathan-family-v1';
 const PBKDF2_ITERATIONS = 600000;
-export const MEMBERS = ['Z', 'S', 'J'];
-export const MEMBER_ROLES = Object.freeze({ Z: 'parent', S: 'parent', J: 'child' });
-export const DEFAULT_USERNAMES = Object.freeze({ Z: 'Jonathan', S: 'ShinyRyo', J: 'Jerry' });
-export function memberRole(member) { return MEMBER_ROLES[member] || 'child'; }
+export const MEMBERS = ['Jonathan', 'ShinyRyo', 'Jerry'];
+export const MEMBER_ROLES = Object.freeze({ Jonathan: 'parent', ShinyRyo: 'parent', Jerry: 'child' });
+export const DEFAULT_USERNAMES = Object.freeze({ Jonathan: 'Jonathan', ShinyRyo: 'ShinyRyo', Jerry: 'Jerry' });
+const LEGACY_TO_MEMBER = Object.freeze({ Z: 'Jonathan', S: 'ShinyRyo', J: 'Jerry' });
+const MEMBER_TO_LEGACY = Object.freeze({ Jonathan: 'Z', ShinyRyo: 'S', Jerry: 'J' });
+
+export function normalizeMemberId(id) {
+  const raw = String(id || '').trim();
+  if (!raw) return '';
+  if (MEMBERS.includes(raw)) return raw;
+  const upper = raw.toUpperCase();
+  if (LEGACY_TO_MEMBER[upper]) return LEGACY_TO_MEMBER[upper];
+  const ci = MEMBERS.find((m) => m.toLowerCase() === raw.toLowerCase());
+  return ci || raw;
+}
+
+export function legacyMemberCode(member) {
+  const norm = normalizeMemberId(member);
+  return MEMBER_TO_LEGACY[norm] || '';
+}
+
+export function memberRole(member) { return MEMBER_ROLES[normalizeMemberId(member)] || 'child'; }
 export function isChildMember(member) { return memberRole(member) === 'child'; }
 export function memberDisplayName(contents, member) {
-  return contents?.members?.[member]?.username || DEFAULT_USERNAMES[member] || member;
+  const norm = normalizeMemberId(member);
+  const legacy = legacyMemberCode(norm);
+  return contents?.members?.[norm]?.username
+    || (legacy ? contents?.members?.[legacy]?.username : '')
+    || DEFAULT_USERNAMES[norm]
+    || norm
+    || member;
 }
 export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_VAULT_LENGTH = 3500000;
@@ -95,8 +119,9 @@ export function parseVault(text) {
   }
   const seen = new Set();
   for (const user of vault.users) {
-    if (!MEMBERS.includes(user?.member) || seen.has(user.member)) throw new Error('Invalid vault member');
-    seen.add(user.member);
+    const member = normalizeMemberId(user?.member);
+    if (!MEMBERS.includes(member) || seen.has(member)) throw new Error('Invalid vault member');
+    seen.add(member);
     if (decode(user.password?.salt).length !== 16) throw new Error('Invalid password salt');
     checkBox(user.password.box, 48);
     if (!Array.isArray(user.passkeys)) throw new Error('Invalid passkey list');
@@ -118,19 +143,20 @@ export async function createFamilyVault(memberSpecs, familyName = '家庭空间'
     const users = [];
     const memberMap = {};
     for (const spec of memberSpecs) {
-      if (!MEMBERS.includes(spec.member)) throw new Error('Invalid member id');
+      const member = normalizeMemberId(spec.member);
+      if (!MEMBERS.includes(member)) throw new Error('Invalid member id');
       const username = checkCredentials(spec.username, spec.password);
       const salt = random(16);
       const pwKey = await passwordKey(username, spec.password, salt);
       users.push({
-        member: spec.member,
+        member,
         password: {
           salt: encode(salt),
-          box: await seal(pwKey, rawKey, `password/${spec.member}`),
+          box: await seal(pwKey, rawKey, `password/${member}`),
         },
         passkeys: [],
       });
-      memberMap[spec.member] = { username };
+      memberMap[member] = { username };
     }
     const contentData = { familyName, members: memberMap };
     const content = await seal(await importKey(rawKey), encoder.encode(JSON.stringify(contentData)), 'content');
@@ -146,7 +172,15 @@ async function unlockContent(vault, rawKey, member) {
     if (typeof contents.familyName !== 'string' || typeof contents.members !== 'object' || !contents.members) {
       throw new Error('Invalid vault contents');
     }
-    return { contents, rawKey, member };
+    const normalizedMembers = {};
+    for (const [k, v] of Object.entries(contents.members)) {
+      const norm = normalizeMemberId(k);
+      const targetKey = MEMBERS.includes(norm) ? norm : k;
+      if (!normalizedMembers[targetKey] || k === norm) {
+        normalizedMembers[targetKey] = v;
+      }
+    }
+    return { contents: { ...contents, members: normalizedMembers }, rawKey, member: normalizeMemberId(member) };
   } catch (error) {
     rawKey.fill(0);
     throw error;
@@ -163,20 +197,25 @@ export async function verifyContentKey(vault, rawKey) {
 }
 
 export function unlockWithContentKey(vault, rawKey, member) {
-  if (!MEMBERS.includes(member)) throw new Error('Invalid member');
-  return unlockContent(vault, rawKey, member);
+  const norm = normalizeMemberId(member);
+  if (!MEMBERS.includes(norm)) throw new Error('Invalid member');
+  return unlockContent(vault, rawKey, norm);
 }
 
 export async function unlockPassword(vault, username, password, preferredMember = '') {
-  const ordered = preferredMember
-    ? [...vault.users.filter((u) => u.member === preferredMember), ...vault.users.filter((u) => u.member !== preferredMember)]
+  const prefNorm = normalizeMemberId(preferredMember);
+  const ordered = prefNorm
+    ? [
+      ...vault.users.filter((u) => normalizeMemberId(u.member) === prefNorm),
+      ...vault.users.filter((u) => normalizeMemberId(u.member) !== prefNorm),
+    ]
     : vault.users;
 
   for (const user of ordered) {
     try {
       const key = await passwordKey(username, password, decode(user.password.salt));
       const rawKey = await open(key, user.password.box, `password/${user.member}`);
-      return await unlockContent(vault, rawKey, user.member);
+      return await unlockContent(vault, rawKey, normalizeMemberId(user.member));
     } catch {
       // Try next member slot.
     }
@@ -185,41 +224,48 @@ export async function unlockPassword(vault, username, password, preferredMember 
 }
 
 export async function updateMemberCredentials(vault, rawKey, targetMember, newUsername, newPassword) {
-  if (!MEMBERS.includes(targetMember)) throw new Error('Invalid member');
+  const normTarget = normalizeMemberId(targetMember);
+  if (!MEMBERS.includes(normTarget)) throw new Error('Invalid member');
   const cleanName = checkCredentials(newUsername, newPassword);
   const existing = JSON.parse(decoder.decode(await open(await importKey(rawKey), vault.content, 'content')));
-  const nextMembers = { ...existing.members, [targetMember]: { username: cleanName } };
+  const nextMembers = { ...existing.members };
+  const legacy = legacyMemberCode(normTarget);
+  if (legacy && legacy !== normTarget) delete nextMembers[legacy];
+  nextMembers[normTarget] = { username: cleanName };
   const nextContent = await seal(
     await importKey(rawKey),
     encoder.encode(JSON.stringify({ ...existing, members: nextMembers })),
     'content',
   );
+  const existingUser = vault.users.find((u) => normalizeMemberId(u.member) === normTarget);
+  const slotMember = existingUser ? existingUser.member : normTarget;
   const salt = random(16);
   const pwKey = await passwordKey(cleanName, newPassword, salt);
   const passwordSlot = {
     salt: encode(salt),
-    box: await seal(pwKey, rawKey, `password/${targetMember}`),
+    box: await seal(pwKey, rawKey, `password/${slotMember}`),
   };
 
   let matched = false;
   const users = vault.users.map((u) => {
-    if (u.member !== targetMember) return u;
+    if (normalizeMemberId(u.member) !== normTarget) return u;
     matched = true;
     return { ...u, password: passwordSlot };
   });
   if (!matched) {
-    users.push({ member: targetMember, password: passwordSlot, passkeys: [] });
+    users.push({ member: slotMember, password: passwordSlot, passkeys: [] });
   }
   return { ...vault, users, content: nextContent };
 }
 
 export async function changeOwnPassword(vault, member, currentUsername, currentPassword, newPassword) {
-  const user = vault.users.find((u) => u.member === member);
+  const norm = normalizeMemberId(member);
+  const user = vault.users.find((u) => normalizeMemberId(u.member) === norm);
   if (!user) throw new Error('Member not found');
   const currentKey = await passwordKey(currentUsername, currentPassword, decode(user.password.salt));
-  const rawKey = await open(currentKey, user.password.box, `password/${member}`);
+  const rawKey = await open(currentKey, user.password.box, `password/${user.member}`);
   try {
-    return await updateMemberCredentials(vault, rawKey, member, currentUsername, newPassword);
+    return await updateMemberCredentials(vault, rawKey, norm, currentUsername, newPassword);
   } finally {
     rawKey.fill(0);
   }
@@ -229,25 +275,29 @@ export function listAllPasskeys(vault) {
   if (!vault?.users) return [];
   const list = [];
   for (const user of vault.users) {
+    const member = normalizeMemberId(user.member);
     for (const pk of user.passkeys || []) {
-      list.push({ ...pk, member: user.member });
+      list.push({ ...pk, member });
     }
   }
   return list;
 }
 
 export async function addMemberPasskey(vault, rawKey, member, id, salt, output, label = '') {
-  if (!MEMBERS.includes(member)) throw new Error('Invalid member');
-  const box = await seal(await importKey(output), rawKey, `passkey/${member}`);
+  const norm = normalizeMemberId(member);
+  if (!MEMBERS.includes(norm)) throw new Error('Invalid member');
+  const user = vault.users.find((u) => normalizeMemberId(u.member) === norm);
+  if (!user) throw new Error('Member not found');
+  const box = await seal(await importKey(output), rawKey, `passkey/${user.member}`);
   const entry = {
     id,
     salt: encode(salt),
-    label: (label || `${member} 设备`).slice(0, 40),
+    label: (label || `${norm} 设备`).slice(0, 40),
     createdAt: new Date().toISOString().slice(0, 10),
     box,
   };
   const users = vault.users.map((u) => {
-    if (u.member !== member) return u;
+    if (normalizeMemberId(u.member) !== norm) return u;
     const filtered = (u.passkeys || []).filter((p) => p.id !== id);
     return { ...u, passkeys: [...filtered, entry] };
   });
@@ -255,8 +305,9 @@ export async function addMemberPasskey(vault, rawKey, member, id, salt, output, 
 }
 
 export function removeMemberPasskey(vault, member, passkeyId) {
+  const norm = normalizeMemberId(member);
   const users = vault.users.map((u) => {
-    if (u.member !== member) return u;
+    if (normalizeMemberId(u.member) !== norm) return u;
     return { ...u, passkeys: (u.passkeys || []).filter((p) => p.id !== passkeyId) };
   });
   return { ...vault, users };
@@ -267,7 +318,7 @@ export async function unlockPasskey(vault, credentialId, output) {
     const pk = (user.passkeys || []).find((p) => p.id === credentialId);
     if (!pk) continue;
     const rawKey = await open(await importKey(output), pk.box, `passkey/${user.member}`);
-    return unlockContent(vault, rawKey, user.member);
+    return unlockContent(vault, rawKey, normalizeMemberId(user.member));
   }
   throw new Error('Passkey not found');
 }

@@ -283,7 +283,7 @@ export function openTxDialog(tx = null, preset = {}) {
   const toAccSel = el('txToAccount');
   const targetAccId = preset.accountId || tx?.account_id || pref?.account_id || '';
   const targetCatId = tx?.category_id || preset.categoryId || pref?.category_id || '';
-  const fallbackMember = (tx?.created_by === 'Z' || tx?.created_by === 'S') ? tx.created_by : state.member;
+  const fallbackMember = (tx?.created_by === 'Jonathan' || tx?.created_by === 'ShinyRyo') ? tx.created_by : state.member;
   applyAccountFiltersFor(
     el('txMemberFilter'),
     el('txCurrencyFilter'),

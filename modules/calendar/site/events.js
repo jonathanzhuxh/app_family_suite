@@ -171,10 +171,10 @@ export function eventMemberText(ev, contents) {
     return displayMemberName(item?.member || 'family', contents);
   }
   if (layer === 'journal') {
-    return displayMemberName(item?.created_by || item?.updated_by || 'Z', contents);
+    return displayMemberName(item?.created_by || item?.updated_by || 'Jonathan', contents);
   }
   if (layer === 'health') {
-    return displayMemberName(item?.member || 'J', contents);
+    return displayMemberName(item?.member || 'Jerry', contents);
   }
   if (layer === 'tasks' && item?.member) {
     return displayMemberName(item.member, contents);
@@ -293,7 +293,7 @@ export function buildAgendaGroups({
         title: j.title || '成长日志',
         note: j.content ? j.content.slice(0, 80) : '',
         searchNote: j.content || '',
-        member: displayMemberName(j.created_by || j.updated_by || 'Z', contents),
+        member: displayMemberName(j.created_by || j.updated_by || 'Jonathan', contents),
         href: '/modules/journal/',
       };
       if (diff < 0) {
@@ -362,7 +362,7 @@ export function buildAgendaGroups({
         badge: `Health · ${labelFor(HEALTH_RECORD_TYPE_LABELS, h.record_type, '医疗')}`,
         title: h.item || '医疗记录',
         note: [h.clinic, h.note].filter(Boolean).join(' · '),
-        member: displayMemberName(h.member || 'J', contents),
+        member: displayMemberName(h.member || 'Jerry', contents),
         href: '/modules/health/',
       };
       if (diff < 0) {

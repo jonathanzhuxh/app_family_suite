@@ -97,7 +97,7 @@ function render() {
     });
     const pendingLink = el('pending-changes')?.querySelector('a');
     if (pendingLink) {
-      pendingLink.href = session.member === 'Z' ? '/modules/settings/?tab=admin' : '/modules/settings/?tab=profile';
+      pendingLink.href = session.member === 'Jonathan' ? '/modules/settings/?tab=admin' : '/modules/settings/?tab=profile';
     }
     renderModules();
   }

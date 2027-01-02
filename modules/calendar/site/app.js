@@ -156,7 +156,7 @@ function renderDetailItem(ev) {
     return detailCard(ev.tone, head, item.title, item.note ? `<p class="cal-ev-note">${escapeHtml(item.note)}</p>` : '');
   }
   if (layer === 'journal') {
-    const head = `<span class="fam-badge fam-badge-success">Journal</span><span class="fam-badge">${escapeHtml(displayMemberName(item.created_by || item.updated_by || 'Z', contents))}</span>`;
+    const head = `<span class="fam-badge fam-badge-success">Journal</span><span class="fam-badge">${escapeHtml(displayMemberName(item.created_by || item.updated_by || 'Jonathan', contents))}</span>`;
     return detailCard('journal', head, item.title, item.content ? `<p class="cal-journal-preview">${escapeHtml(item.content)}</p>` : '', '<div class="cal-ev-links"><a class="cal-ev-link" href="/modules/journal/">前往 Journal →</a></div>');
   }
   if (layer === 'tasks') {

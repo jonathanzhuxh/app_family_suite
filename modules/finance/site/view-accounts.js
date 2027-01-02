@@ -108,8 +108,8 @@ function renderOwnerTabs() {
   if (!root) return;
   const defs = [
     { key: 'all', label: '家庭合计' },
-    { key: 'Z', label: memberLabel('Z') },
-    { key: 'S', label: memberLabel('S') },
+    { key: 'Jonathan', label: memberLabel('Jonathan') },
+    { key: 'ShinyRyo', label: memberLabel('ShinyRyo') },
   ];
   root.textContent = '';
   for (const def of defs) {
@@ -231,7 +231,7 @@ export function renderAccountsView() {
       const left = node('div', 'account-card-info');
       left.appendChild(node('div', 'account-name', stripDupCurrency(acc.name, acc.currency)));
       const tags = node('div', 'account-tags');
-      tags.appendChild(node('span', `tx-badge ${acc.owner === 'S' ? 'tx-badge-s' : acc.owner === 'Z' ? 'tx-badge-z' : 'tx-badge-muted'}`, memberLabel(acc.owner)));
+      tags.appendChild(node('span', `tx-badge ${acc.owner === 'ShinyRyo' ? 'tx-badge-shinyryo' : acc.owner === 'Jonathan' ? 'tx-badge-jonathan' : 'tx-badge-muted'}`, memberLabel(acc.owner)));
       tags.appendChild(node('span', 'tx-badge tx-badge-muted', acc.currency));
       if (Number(acc.archived)) tags.appendChild(node('span', 'tx-badge tx-badge-muted', '已归档'));
       left.appendChild(tags);

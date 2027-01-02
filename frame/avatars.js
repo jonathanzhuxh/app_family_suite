@@ -2,6 +2,8 @@
  * Cross-device member avatar helper for Family Suite.
  * Reads instant cache from localStorage and syncs profile/avatars.json via FamilyGitHubStore.
  */
+import { MEMBERS, normalizeMemberId } from './vault.js?v=59';
+
 function escHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -13,7 +15,7 @@ function escHtml(value) {
 
 export const AVATARS_PATH = 'profile/avatars.json';
 export const AVATARS_CACHE_KEY = 'jz-family-avatars-v1';
-const VALID_MEMBERS = new Set(['Z', 'S', 'J']);
+const VALID_MEMBERS = new Set(MEMBERS);
 const DATA_IMAGE_RE = /^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i;
 const MAX_AVATAR_DATA_CHARS = 65536;
 
@@ -27,9 +29,9 @@ function sanitizeAvatars(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out = {};
   for (const [k, v] of Object.entries(raw)) {
-    const code = String(k || '').trim().toUpperCase();
-    if (!VALID_MEMBERS.has(code)) continue;
-    if (isValidAvatarUrl(v)) out[code] = v.trim();
+    const member = normalizeMemberId(k);
+    if (!VALID_MEMBERS.has(member)) continue;
+    if (isValidAvatarUrl(v)) out[member] = v.trim();
   }
   return out;
 }
@@ -72,7 +74,7 @@ export async function loadAvatars(store, hasToken) {
 }
 
 export async function saveMemberAvatar(store, member, dataUrl) {
-  const code = String(member || '').trim().toUpperCase();
+  const code = normalizeMemberId(member);
   if (!VALID_MEMBERS.has(code)) throw new Error('无效的家庭成员标识');
   const cleanUrl = dataUrl ? String(dataUrl).trim() : '';
   if (cleanUrl && !isValidAvatarUrl(cleanUrl)) {
@@ -163,7 +165,7 @@ export async function compressAvatarFile(file) {
 }
 
 export function renderAvatarHtml(member, displayName, avatarUrl = '', sizeClass = '') {
-  const code = String(member || '').trim().toUpperCase();
+  const code = normalizeMemberId(member);
   const tone = VALID_MEMBERS.has(code) ? code.toLowerCase() : 'default';
   const label = String(displayName || code || '成员').trim();
   const cls = ['suite-avatar', `suite-avatar-${tone}`, sizeClass].filter(Boolean).join(' ');

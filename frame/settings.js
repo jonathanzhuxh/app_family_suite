@@ -1,6 +1,7 @@
 import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
-  memberDisplayName, MEMBERS, random, removeMemberPasskey, unlockWithContentKey, updateMemberCredentials,
+  memberDisplayName, MEMBERS, normalizeMemberId, random, removeMemberPasskey,
+  unlockWithContentKey, updateMemberCredentials,
 } from './vault.js?v=59';
 import { accessPath } from './routes.js?v=59';
 import { clearSession, readSession } from './session.js?v=59';
@@ -30,7 +31,7 @@ let writeTokenKey = null, activeWriteToken = '', writeTokenSource = '', pendingW
 let avatars = readCachedAvatars(), avatarFeedback = '', avatarSynced = false;
 let expiryTimer = null, pendingPasskey = null, ready = false, busy = false, generation = 0;
 
-const isAdminMember = (member) => member === 'Z';
+const isAdminMember = (member) => member === 'Jonathan';
 
 const normalizeTab = (rawTab, member = '') => {
   const admin = isAdminMember(member);
@@ -79,7 +80,7 @@ function setActiveTab(tab, { updateUrl = true } = {}) {
 const otherMembers = () => MEMBERS.filter((m) => m !== session?.member);
 const selectedTargetMember = () => {
   const sel = el('partner-member');
-  return sel && MEMBERS.includes(sel.value) && sel.value !== session?.member ? sel.value : (otherMembers()[0] || 'S');
+  return sel && MEMBERS.includes(sel.value) && sel.value !== session?.member ? sel.value : (otherMembers()[0] || 'ShinyRyo');
 };
 const setNodeFeedback = (node, message = '', error = false) => {
   if (!node) return;
@@ -161,7 +162,7 @@ function renderPasskeys() {
   const listEl = el('passkey-list'), stateEl = el('passkey-state');
   if (!listEl || !stateEl || !session || !vault) return;
   const myName = displayNameFor(session.member);
-  const pks = vault.users.find((u) => u.member === session.member)?.passkeys || [];
+  const pks = vault.users.find((u) => normalizeMemberId(u.member) === session.member)?.passkeys || [];
   stateEl.textContent = pks.length ? `${myName} 已绑定 ${pks.length} 个通行密钥（FaceID / 指纹）。` : `${myName} 尚未绑定通行密钥。`;
   listEl.replaceChildren(...pks.map((pk) => {
     const li = Object.assign(document.createElement('li'), { className: 'passkey-item' });
@@ -189,7 +190,7 @@ function renderPartnerSelector() {
   if (!sel || !session) return;
   const prev = sel.value, others = otherMembers();
   sel.replaceChildren(...others.map((m) => {
-    const configured = vault?.users?.some((u) => u.member === m);
+    const configured = vault?.users?.some((u) => normalizeMemberId(u.member) === m);
     const label = displayNameFor(m);
     return new Option(configured ? label : `${label}（尚未启用）`, m);
   }));

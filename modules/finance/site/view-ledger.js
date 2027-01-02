@@ -220,7 +220,7 @@ export function renderLedgerView() {
         titleText = cat ? `${cat.group_name} · ${cat.name}` : (TX_KIND_LABELS[tx.kind] || tx.kind);
       }
       titleLine.appendChild(node('span', 'tx-title', titleText));
-      const memberCls = tx.created_by === 'S' ? 'tx-badge-s' : tx.created_by === 'Z' ? 'tx-badge-z' : 'tx-badge-import';
+      const memberCls = tx.created_by === 'ShinyRyo' ? 'tx-badge-shinyryo' : tx.created_by === 'Jonathan' ? 'tx-badge-jonathan' : 'tx-badge-import';
       titleLine.appendChild(node('span', `tx-badge ${memberCls}`, memberLabel(tx.created_by)));
       if (!Number(tx.include_in_stats) && (tx.kind === 'expense' || tx.kind === 'income')) {
         titleLine.appendChild(node('span', 'tx-badge tx-badge-muted', '不计报表'));

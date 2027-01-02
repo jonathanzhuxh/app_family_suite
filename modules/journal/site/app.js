@@ -38,7 +38,7 @@ function render() {
     .filter((r) => matchesSearch([
       r.title,
       r.content,
-      displayMemberName(r.created_by || r.updated_by || 'Z', state.ctx.contents),
+      displayMemberName(r.created_by || r.updated_by || 'Jonathan', state.ctx.contents),
       r.record_date,
     ], state.search))
     .sort((a, b) => (
@@ -58,7 +58,7 @@ function render() {
         <div class="fam-row-title">${escapeHtml(r.title)}</div>
         <div class="fam-row-meta">
           <span>${escapeHtml(r.record_date)}</span>
-          <span class="fam-badge">${escapeHtml(displayMemberName(r.created_by || r.updated_by || 'Z', state.ctx.contents))}</span>
+          <span class="fam-badge">${escapeHtml(displayMemberName(r.created_by || r.updated_by || 'Jonathan', state.ctx.contents))}</span>
         </div>
         ${r.content ? `<p class="fam-journal-body">${escapeHtml(r.content)}</p>` : ''}
       </div>
@@ -124,7 +124,7 @@ async function init() {
     if (existing && !canEditEntry(existing)) return;
     const ok = await domain.saveEvent(state.editingId || uid('jrn'), {
       record_date: el('f-date').value,
-      member: existing?.member || (state.ctx.isChild ? 'J' : 'family'),
+      member: existing?.member || (state.ctx.isChild ? 'Jerry' : 'family'),
       title,
       content: el('f-content').value.trim(),
       created_by: existing?.created_by || state.ctx.member,

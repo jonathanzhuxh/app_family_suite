@@ -10,7 +10,7 @@ import { ageInMonths, describePercentile, renderGrowthChartSvg } from './who-gro
 import { evaluateVaccinationMatrix, isVaccineRecord } from './vaccine-schedule.js?v=59';
 
 const toast = createToastController('toast');
-const ACTIVE_MEMBER = 'J';
+const ACTIVE_MEMBER = 'Jerry';
 const CLINIC_TYPES = HEALTH_RECORD_TYPES.filter((t) => t.value !== 'vaccine');
 
 const VAX_STATUS_META = Object.freeze({
@@ -42,8 +42,8 @@ function sortByDateDesc(list) {
 
 function hydrate(events) {
   state.allProfiles = replayEventsByEntity(events, 'health_profile');
-  state.measurements = replayEventsByEntity(events, 'measurement').filter((r) => (r.member || 'J') === ACTIVE_MEMBER);
-  state.medical = replayEventsByEntity(events, 'medical').filter((r) => (r.member || 'J') === ACTIVE_MEMBER);
+  state.measurements = replayEventsByEntity(events, 'measurement').filter((r) => (r.member || 'Jerry') === ACTIVE_MEMBER);
+  state.medical = replayEventsByEntity(events, 'medical').filter((r) => (r.member || 'Jerry') === ACTIVE_MEMBER);
 }
 
 const applyLocal = (ev) => {

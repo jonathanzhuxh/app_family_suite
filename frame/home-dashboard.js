@@ -8,7 +8,7 @@ const RAIN_WEIGHTS = Object.freeze({
   heavy_rain: 3,
 });
 
-function countSunnyStars(events, member = 'J') {
+function countSunnyStars(events, member = 'Jerry') {
   let total = 0;
   for (const w of events || []) {
     if (!w || w.member !== member || w.kind !== 'sunny') continue;
@@ -95,10 +95,10 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
   }
 
   function renderChildCards() {
-    const jWeather = model.weather.filter((w) => w.member === 'J');
-    const stars = countSunnyStars(jWeather, 'J');
+    const jWeather = model.weather.filter((w) => w.member === 'Jerry');
+    const stars = countSunnyStars(jWeather, 'Jerry');
     const drops = countRainDrops(jWeather);
-    const jOpenWishes = model.wishlist.filter((w) => w.member === 'J' && w.status !== 'done').length;
+    const jOpenWishes = model.wishlist.filter((w) => w.member === 'Jerry' && w.status !== 'done').length;
 
     return `
       <div class="dash-kpi-grid is-child">
@@ -127,7 +127,7 @@ export function createHomeDashboard({ container, store, hasToken, isChild, onSyn
       return d !== null && d >= 0 && d <= 7;
     }).length;
     const openWishes = model.wishlist.filter((w) => w.status !== 'done').length;
-    const jStars = countSunnyStars(model.weather, 'J');
+    const jStars = countSunnyStars(model.weather, 'Jerry');
     const rainDrops = countRainDrops(model.weather);
 
     return `

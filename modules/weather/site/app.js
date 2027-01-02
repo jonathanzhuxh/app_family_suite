@@ -111,7 +111,7 @@ function render() {
   const memberScoped = state.events.filter((e) => {
     const rd = e.record_date || '';
     if (rd < start || rd > end) return false;
-    if (state.ctx.isChild && e.member !== 'J') return false;
+    if (state.ctx.isChild && e.member !== 'Jerry') return false;
     if (state.filter !== 'all' && e.member !== state.filter) return false;
     return true;
   });
@@ -277,7 +277,7 @@ function openModal(row = null) {
   el('dlg-title').textContent = row ? '编辑晴雨记录' : '记一条艳阳高照';
   el('f-kind').value = row?.kind || 'sunny';
   const opts = memberOptions(state.ctx.contents);
-  el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${(row?.member || 'J') === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
+  el('f-member').innerHTML = opts.map((o) => `<option value="${o.value}" ${(row?.member || 'Jerry') === o.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   el('f-date').value = row?.record_date || todayIso();
   el('f-points').value = String(Math.min(10, Math.max(1, Math.trunc(Number(row?.points || 1)))));
   el('f-title').value = row?.title || '';
@@ -310,7 +310,7 @@ async function init() {
   if (!state.ctx) return;
 
   if (state.ctx.isChild) {
-    state.filter = 'J';
+    state.filter = 'Jerry';
     el('add-btn').hidden = true;
   } else {
     el('add-btn').hidden = false;

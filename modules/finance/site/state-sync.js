@@ -31,7 +31,7 @@ const initYm = getCurrentYm();
 
 export const state = {
   ctx: null,
-  member: 'Z',
+  member: 'Jonathan',
   store: null,
   contents: null,
   SQL: null,
@@ -446,8 +446,8 @@ export function populateMemberSelect(sel, { includeAll = false, includeImport = 
   const prev = sel.value;
   sel.textContent = '';
   if (includeAll) sel.appendChild(new Option(allLabel, 'all'));
-  sel.appendChild(new Option(memberLabel('Z'), 'Z'));
-  sel.appendChild(new Option(memberLabel('S'), 'S'));
+  sel.appendChild(new Option(memberLabel('Jonathan'), 'Jonathan'));
+  sel.appendChild(new Option(memberLabel('ShinyRyo'), 'ShinyRyo'));
   if (includeImport) sel.appendChild(new Option(memberLabel('import'), 'import'));
   if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
 }
@@ -561,7 +561,7 @@ export function populateCascadingCategories(
 export function applyAccountFiltersFor(memberSel, currencySel, typeSel, accId, fallbackMember) {
   const acc = accId ? getAccountMap().get(accId) : null;
   if (acc) {
-    memberSel.value = (acc.owner === 'Z' || acc.owner === 'S') ? acc.owner : fallbackMember;
+    memberSel.value = (acc.owner === 'Jonathan' || acc.owner === 'ShinyRyo') ? acc.owner : fallbackMember;
     populateCurrencyFilter(currencySel, acc.currency || 'all');
     typeSel.value = acc.account_type || 'all';
   } else {

@@ -55,7 +55,7 @@ export function openAccountDialog(acc = null, balanceInfo = null) {
   setFormError(el('accountFormError'));
   el('accName').value = acc?.name || '';
   populateMemberSelect(el('accOwner'));
-  el('accOwner').value = acc?.owner === 'S' ? 'S' : (acc?.owner === 'Z' ? 'Z' : state.member);
+  el('accOwner').value = acc?.owner === 'ShinyRyo' ? 'ShinyRyo' : (acc?.owner === 'Jonathan' ? 'Jonathan' : state.member);
   el('accType').value = ['cash', 'debit', 'credit', 'asset'].includes(acc?.account_type) ? acc.account_type : 'debit';
 
   const cur = String(acc?.currency || 'SGD').toUpperCase();
@@ -134,7 +134,7 @@ export async function saveAccountForm(e) {
   const isNew = !state.editingAccountId;
   const nowIso = new Date().toISOString();
   const existingAcc = state.editingAccountId ? getAccountMap().get(state.editingAccountId) : null;
-  const owner = el('accOwner').value === 'S' ? 'S' : 'Z';
+  const owner = el('accOwner').value === 'ShinyRyo' ? 'ShinyRyo' : 'Jonathan';
   const accountType = el('accType').value;
   const archived = el('accArchived').checked ? 1 : 0;
   const notes = el('accNotes').value.trim();
@@ -143,7 +143,7 @@ export async function saveAccountForm(e) {
     || newFxRate !== null
     || !existingAcc
     || String(existingAcc.name || '') !== name
-    || (existingAcc.owner === 'S' ? 'S' : 'Z') !== owner
+    || (existingAcc.owner === 'ShinyRyo' ? 'ShinyRyo' : 'Jonathan') !== owner
     || String(existingAcc.account_type || '') !== accountType
     || String(existingAcc.currency || '').toUpperCase() !== currency
     || (Number(existingAcc.archived || 0) ? 1 : 0) !== archived
