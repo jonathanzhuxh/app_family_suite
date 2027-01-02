@@ -1,8 +1,8 @@
 // Slim Finance v2 entrypoint wired onto bootstrapSuiteModule (parent-only).
-import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=67';
-import { loadSqlJs } from '/frame/family-db.js?v=67';
-import { closeDialog, el, isDesktopPointer } from '/frame/family-ui.js?v=67';
-import { getCurrentYm, shiftYearMonth, stepForCurrency } from './finance-model.js?v=67';
+import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=68';
+import { loadSqlJs } from '/frame/family-db.js?v=68';
+import { closeDialog, el, isDesktopPointer } from '/frame/family-ui.js?v=68';
+import { getCurrentYm, shiftYearMonth, stepForCurrency } from './finance-model.js?v=68';
 import {
   clearTxFlushTimer,
   flushPendingTxShards,
@@ -14,16 +14,16 @@ import {
   state,
   syncFromRemote,
   toast,
-} from './state-sync.js?v=67';
-import { renderLedgerView, setLedgerOpenTxHandler } from './view-ledger.js?v=67';
+} from './state-sync.js?v=68';
+import { renderLedgerView, setLedgerOpenTxHandler } from './view-ledger.js?v=68';
 import {
   cancelAccountReorderMode,
   enterAccountReorderMode,
   renderAccountsView,
   saveAccountReorderMode,
   setAccountsOpenHandler,
-} from './view-accounts.js?v=67';
-import { renderTrendsView } from './view-trends.js?v=67';
+} from './view-accounts.js?v=68';
+import { renderTrendsView } from './view-trends.js?v=68';
 import {
   addFxCurrency,
   addQuickNote,
@@ -32,7 +32,7 @@ import {
   saveDefaultExpensePrefs,
   saveFxRates,
   setBudgetsOpenHandler,
-} from './view-budgets.js?v=67';
+} from './view-budgets.js?v=68';
 import {
   addCategoryGroup,
   deleteCategory,
@@ -40,7 +40,7 @@ import {
   renderCategoriesView,
   saveCategoryForm,
   syncCategoryGroupSuggestions,
-} from './view-categories.js?v=67';
+} from './view-categories.js?v=68';
 import {
   addTemplateGroup,
   deleteRecurring,
@@ -51,7 +51,7 @@ import {
   syncRecAccountDropdown,
   syncRecurringFormUi,
   syncRecCategoryDropdowns,
-} from './view-templates.js?v=67';
+} from './view-templates.js?v=68';
 import {
   clearTxDraft,
   deleteCurrentTransaction,
@@ -63,7 +63,7 @@ import {
   syncTxCategoryDropdowns,
   syncTxCurrencyAndTransferUi,
   syncTxKindUi,
-} from './dialog-tx.js?v=67';
+} from './dialog-tx.js?v=68';
 import {
   deleteAccount,
   deleteBudget,
@@ -72,7 +72,7 @@ import {
   saveAccountForm,
   saveBudgetForm,
   syncBudgetScopeUi,
-} from './dialog-entities.js?v=67';
+} from './dialog-entities.js?v=68';
 
 function renderAll() {
   if (!state.config || !state.db) return;

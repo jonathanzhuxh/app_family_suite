@@ -1,14 +1,14 @@
-import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=67';
-import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=67';
-import { clearSession, readSession } from './session.js?v=67';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=67';
-import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=67';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=67';
-import { FamilyGitHubStore } from './family-db.js?v=67';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=67';
-import { createHomeDashboard } from './home-dashboard.js?v=67';
-import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=67';
-import { registerServiceWorker } from './suite-bootstrap.js?v=67';
+import { isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=68';
+import { accessPath, FAMILY_APPS, FAMILY_MODULE_GROUPS, FAMILY_MODULES, safeRoute } from './routes.js?v=68';
+import { clearSession, readSession } from './session.js?v=68';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=68';
+import { escapeHtml, renderSuiteUserMenu, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=68';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=68';
+import { FamilyGitHubStore } from './family-db.js?v=68';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=68';
+import { createHomeDashboard } from './home-dashboard.js?v=68';
+import { maybePlaySeasonalFx, stopSeasonalFx } from '../assets/seasonal-fx.js?v=68';
+import { registerServiceWorker } from './suite-bootstrap.js?v=68';
 
 const el = (id) => document.getElementById(id);
 let vault = null;
