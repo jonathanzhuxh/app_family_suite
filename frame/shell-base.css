@@ -68,6 +68,10 @@ html {
 :is(.private-project, .family-project) .project-shell-bar .project-shell-title b {
   color: var(--project-accent);
 }
+:is(.private-project, .family-project) :where(button, a, select, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
 :is(.private-project, .family-project) .project-shell-bar .project-shell-action {
   display: inline-flex;
   align-items: center;
@@ -79,6 +83,8 @@ html {
   color: var(--project-chrome-text);
   text-decoration: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 :is(.private-project, .family-project) .project-shell-bar .project-shell-action,
 :is(.private-project, .family-project) .project-shell-bar .project-shell-tools .project-shell-action {
@@ -96,6 +102,8 @@ html {
   border-radius: var(--project-radius);
   background: var(--project-chrome-surface);
   color: var(--project-accent);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 :is(.private-project, .family-project) .project-shell-bar .project-shell-action:focus-visible {
   outline: 2px solid var(--project-accent);

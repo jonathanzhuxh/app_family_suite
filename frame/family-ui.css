@@ -87,6 +87,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+:where(button, a, select, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 body.fam-body {
   margin: 0;
   background: var(--bg);

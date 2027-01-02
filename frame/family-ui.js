@@ -207,7 +207,7 @@ export async function copyText(text) {
   }
 }
 
-import { renderAvatarHtml } from './avatars.js?v=64';
+import { renderAvatarHtml } from './avatars.js?v=65';
 
 const ROLE_LABELS = Object.freeze({ Jonathan: '家长 · 管理员', ShinyRyo: '家长', Jerry: '小朋友' });
 

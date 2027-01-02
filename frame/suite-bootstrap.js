@@ -3,18 +3,18 @@
  * Handles session verification, role guard, FamilyGitHubStore initialization,
  * header rendering, SW registration, pre-auth flash concealment, and lock/pagehide cleanup.
  */
-import { clearSession, readSession } from './session.js?v=64';
-import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=64';
-import { accessPath } from './routes.js?v=64';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=64';
-import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=64';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=64';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=64';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=64';
+import { clearSession, readSession } from './session.js?v=65';
+import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=65';
+import { accessPath } from './routes.js?v=65';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=65';
+import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=65';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=65';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=65';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=65';
 import {
   createToastController, nowTimeHm, renderSuiteShellHeader, setSuiteHeaderSearch,
   syncSuiteHeaderSearch, updateShellSyncButton, updateSuiteShellAvatar,
-} from './family-ui.js?v=64';
+} from './family-ui.js?v=65';
 
 export { createToastController };
 
@@ -81,37 +81,207 @@ export function setSuiteSyncStatus(kind, text) {
 }
 
 let swUpdateBound = false;
+let swReloading = false;
+let swHadController = false;
+let runtimeHardeningBound = false;
+let storagePersistChecked = false;
+let lastErrorNoticeAt = 0;
+let errorNoticeTimer = null;
+let preOfflineSyncState = null;
 
-function showSwUpdateToast() {
-  if (document.getElementById('sw-update-toast') || !document.body) return;
-  const bar = document.createElement('div');
-  bar.id = 'sw-update-toast';
-  bar.className = 'sw-update-toast';
-  bar.setAttribute('role', 'status');
-  bar.setAttribute('aria-live', 'polite');
-  const label = document.createElement('span');
-  label.textContent = '已更新到新版';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'sw-update-btn';
-  btn.textContent = '立即刷新';
-  btn.addEventListener('click', () => location.reload());
-  bar.append(label, btn);
-  document.body.appendChild(bar);
+const STORAGE_PERSIST_KEY = 'jz_family_storage_persist_checked';
+const ERROR_NOTICE_COOLDOWN_MS = 12000;
+
+function showRuntimeNotice(message) {
+  if (!document.body) return;
+  const toastEl = document.getElementById('toast');
+  if (toastEl) {
+    createToastController(toastEl)(message, true, 5000);
+    return;
+  }
+  let bar = document.getElementById('suite-error-toast');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'suite-error-toast';
+    bar.className = 'sw-update-toast is-error';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'polite');
+    document.body.appendChild(bar);
+  }
+  bar.textContent = String(message || '');
+  bar.hidden = false;
+  if (errorNoticeTimer) clearTimeout(errorNoticeTimer);
+  errorNoticeTimer = setTimeout(() => {
+    if (bar) bar.hidden = true;
+  }, 5000);
+}
+
+function handleGlobalRuntimeFailure(errLike, fallbackMessage = '') {
+  try {
+    const name = String(errLike?.name || '');
+    const msg = String(errLike?.message || fallbackMessage || (typeof errLike === 'string' ? errLike : '') || '');
+    const code = Number(errLike?.code || 0);
+    if (name === 'AbortError' || /\bAbortError\b/i.test(msg)) return;
+    if (/ResizeObserver loop/i.test(msg)) return;
+    const now = Date.now();
+    if (now - lastErrorNoticeAt < ERROR_NOTICE_COOLDOWN_MS) return;
+    lastErrorNoticeAt = now;
+
+    let notice = '页面运行出现异常，如操作无响应请刷新';
+    if (name === 'QuotaExceededError' || code === 22 || /QuotaExceededError|exceeded the quota|storage quota/i.test(msg)) {
+      notice = '存储空间不足，请清理旧缓存或导出备份';
+    } else if (
+      name === 'ChunkLoadError'
+      || /ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i.test(msg)
+    ) {
+      notice = '模块资源加载失败，请检查网络后刷新页面';
+    }
+    showRuntimeNotice(notice);
+  } catch {
+    // Keep error boundary fail-safe.
+  }
+}
+
+function readCurrentSyncState() {
+  const dot = document.getElementById('suite-user-sync-dot');
+  const sub = document.getElementById('suite-menu-sync-sub');
+  return {
+    kind: dot?.dataset.state || 'idle',
+    text: sub?.textContent?.trim() || '',
+  };
+}
+
+function applyOfflineIndicator() {
+  if (navigator.onLine !== false) return;
+  const sub = document.getElementById('suite-menu-sync-sub');
+  const dot = document.getElementById('suite-user-sync-dot');
+  if (!sub && !dot) return;
+  const cur = readCurrentSyncState();
+  if (cur.text !== '离线中') {
+    preOfflineSyncState = cur.kind === 'syncing' ? { kind: 'idle', text: '' } : cur;
+  }
+  setSuiteSyncStatus('idle', '离线中');
+}
+
+function clearOfflineIndicator() {
+  if (navigator.onLine === false) return;
+  const cur = readCurrentSyncState();
+  if (cur.text === '离线中') {
+    const prev = preOfflineSyncState;
+    preOfflineSyncState = null;
+    setSuiteSyncStatus(prev?.kind || 'idle', prev?.text || '');
+  } else {
+    preOfflineSyncState = null;
+  }
+}
+
+async function ensurePersistentStorage() {
+  if (storagePersistChecked) return;
+  storagePersistChecked = true;
+  try {
+    if (sessionStorage.getItem(STORAGE_PERSIST_KEY)) return;
+    sessionStorage.setItem(STORAGE_PERSIST_KEY, '1');
+  } catch {
+    // Ignore restricted sessionStorage.
+  }
+  try {
+    if (!navigator.storage?.persisted) return;
+    const persisted = await navigator.storage.persisted();
+    if (!persisted && typeof navigator.storage.persist === 'function') {
+      await navigator.storage.persist();
+    }
+  } catch {
+    // Ignore StorageManager failures.
+  }
+}
+
+function initRuntimeHardening() {
+  if (!runtimeHardeningBound) {
+    runtimeHardeningBound = true;
+    window.addEventListener('error', (event) => {
+      handleGlobalRuntimeFailure(event.error, event.message);
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      handleGlobalRuntimeFailure(event.reason);
+    });
+    window.addEventListener('offline', applyOfflineIndicator);
+    window.addEventListener('online', clearOfflineIndicator);
+  }
+  ensurePersistentStorage();
+}
+
+function showSwUpdateToast(worker) {
+  if (!worker) return;
+  const mount = () => {
+    const existing = document.getElementById('sw-update-toast');
+    if (existing) {
+      existing._waitingWorker = worker;
+      return;
+    }
+    if (!document.body) return;
+    const bar = document.createElement('div');
+    bar.id = 'sw-update-toast';
+    bar.className = 'sw-update-toast';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'polite');
+    bar._waitingWorker = worker;
+    const label = document.createElement('span');
+    label.textContent = '发现新版本';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sw-update-btn';
+    btn.textContent = '立即刷新';
+    btn.addEventListener('click', () => {
+      btn.disabled = true;
+      const target = bar._waitingWorker;
+      if (!target || target.state === 'redundant' || target.state === 'activated') {
+        if (!swReloading) {
+          swReloading = true;
+          location.reload();
+        }
+        return;
+      }
+      target.postMessage({ type: 'SKIP_WAITING' });
+    });
+    bar.append(label, btn);
+    document.body.appendChild(bar);
+  };
+  if (document.body) mount();
+  else document.addEventListener('DOMContentLoaded', mount, { once: true });
 }
 
 export function registerServiceWorker() {
+  initRuntimeHardening();
   if (!('serviceWorker' in navigator)) return;
   if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  if (!swUpdateBound) {
-    swUpdateBound = true;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController) showSwUpdateToast();
-    });
-  }
+  if (swUpdateBound) return;
+  swUpdateBound = true;
+  swHadController = Boolean(navigator.serviceWorker.controller);
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!swHadController) {
+      swHadController = true;
+      return;
+    }
+    if (swReloading) return;
+    swReloading = true;
+    location.reload();
+  });
+
   navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
     .then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        showSwUpdateToast(reg.waiting);
+      }
+      reg.addEventListener('updatefound', () => {
+        const installing = reg.installing;
+        if (!installing) return;
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+            showSwUpdateToast(reg.waiting || installing);
+          }
+        });
+      });
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) reg.update().catch(() => {});
       });
@@ -314,6 +484,7 @@ export async function bootstrapSuiteModule({
     settingsHref: '/modules/settings/',
     search,
   });
+  if (navigator.onLine === false) applyOfflineIndicator();
 
   if (hasToken) {
     loadAvatars(store, hasToken).then((avatars) => {
