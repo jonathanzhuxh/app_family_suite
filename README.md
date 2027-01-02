@@ -36,6 +36,23 @@
 
 - 统一入口：<https://family.jonathanzhuxh.com/>（需通过家庭成员账号解锁）
 
+## 学习与自托管说明
+
+本仓库为纯静态前端代码，不含任何真实家庭数据或密钥。如需 Fork 后用于个人学习或非商业自建，只需准备以下 3 项配置：
+
+1. **托管站点**：Fork 本仓库并开启 GitHub Pages（或任意静态托管服务），按需替换 `CNAME` 与 `manifest.webmanifest` 中的站点信息。
+2. **私有数据仓库**：另建一个私有 GitHub 仓库存放业务数据，常见分片结构示例：
+   ```text
+   database/
+     schema.sql        # 表结构定义
+     family.sqlite     # 前端按需加载的 SQLite 数据文件
+   modules/<domain>/   # 按业务域拆分的 JSON/HTML 数据
+   profile/            # 成员非敏感配置（如头像索引）
+   ```
+3. **客户端鉴权与加密**：在 `auth/` 初始化自己的档案配置与加密回写令牌（仅在浏览器本地使用 Web Crypto API 加解密），切勿将明文密钥、Token 或真实个人隐私提交到公开仓库。
+
+> 安全问题反馈请见 [SECURITY.md](./SECURITY.md)。
+
 ## 版权与许可
 
 © 2027 Jonathan Zhu. 本仓库采用 [PolyForm Noncommercial License 1.0.0](./LICENSE) 许可：
