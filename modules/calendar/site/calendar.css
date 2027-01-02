@@ -168,7 +168,7 @@
   color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
-.cal-cell.is-today .cal-day-num { background: var(--accent); color: #ffffff; }
+.cal-cell.is-today .cal-day-num { background: var(--accent); color: var(--on-accent, #ffffff); }
 
 .cal-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cal-chip,
@@ -213,9 +213,9 @@
 .cal-mini-dot { width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0; }
 .cal-mini-dot { width: 5px; height: 5px; }
 .tone-birthday.cal-dot, .tone-date.cal-dot, .tone-birthday.cal-mini-dot, .tone-date.cal-mini-dot { background: #7e22ce; }
-.tone-journal.cal-dot, .tone-journal.cal-mini-dot { background: #059669; }
+.tone-journal.cal-dot, .tone-journal.cal-mini-dot { background: var(--success); }
 .tone-task.cal-dot, .tone-task.cal-mini-dot { background: #2563eb; }
-.tone-task-overdue.cal-dot, .tone-health.cal-dot, .tone-task-overdue.cal-mini-dot, .tone-health.cal-mini-dot { background: #b91c1c; }
+.tone-task-overdue.cal-dot, .tone-health.cal-dot, .tone-task-overdue.cal-mini-dot, .tone-health.cal-mini-dot { background: var(--danger); }
 .tone-task-done.cal-dot, .tone-task-done.cal-mini-dot { background: #94a3b8; }
 .tone-vault.cal-dot, .tone-vault.cal-mini-dot { background: #4f46e5; }
 .cal-dot-more { font-size: 9px; font-weight: 700; line-height: 1; color: var(--muted); }
@@ -357,10 +357,10 @@
 }
 .cal-mini-day:hover { background: var(--surface); border-color: var(--border); }
 .cal-mini-day.has-events { background: var(--surface); font-weight: 700; color: var(--heading); }
-.cal-mini-day.is-today { background: var(--accent); color: #ffffff; }
+.cal-mini-day.is-today { background: var(--accent); color: var(--on-accent, #ffffff); }
 .cal-mini-day.is-selected:not(.is-today) { border-color: var(--accent); background: var(--accent-soft); }
 .cal-mini-dots { display: flex; align-items: center; gap: 2px; min-height: 5px; }
-.cal-mini-day.is-today .cal-mini-dot { background: #ffffff; }
+.cal-mini-day.is-today .cal-mini-dot { background: var(--on-accent, #ffffff); }
 
 /* Agenda (Tasks) View */
 .cal-agenda-wrap {
@@ -516,4 +516,41 @@
 @media (prefers-reduced-motion: reduce) {
   .cal-layer-chip,
   .cal-cell { transition: none !important; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .cal-cell.is-weekend:not(.is-outside),
+  .cal-week-col.is-weekend {
+    background: #192334;
+  }
+  .cal-chip.tone-birthday,
+  .cal-chip.tone-date,
+  .cal-week-ev.tone-birthday,
+  .cal-week-ev.tone-date {
+    background: #3b0764;
+    color: #d8b4fe;
+    border-color: #6b21a8;
+  }
+  .cal-chip.tone-task,
+  .cal-week-ev.tone-task {
+    background: #172554;
+    color: #93c5fd;
+  }
+  .cal-chip.tone-vault,
+  .cal-week-ev.tone-vault {
+    background: #1e1b4b;
+    color: #a5b4fc;
+  }
+  .tone-birthday.cal-dot, .tone-date.cal-dot, .tone-birthday.cal-mini-dot, .tone-date.cal-mini-dot { background: #c084fc; }
+  .tone-task.cal-dot, .tone-task.cal-mini-dot { background: #60a5fa; }
+  .tone-vault.cal-dot, .tone-vault.cal-mini-dot { background: #818cf8; }
+  .cal-agenda-row.tone-birthday,
+  .cal-agenda-row.tone-date,
+  .cal-ev-card.tone-birthday,
+  .cal-ev-card.tone-date { border-left-color: #c084fc; }
+  .cal-agenda-row.tone-task,
+  .cal-ev-card.tone-task { border-left-color: #60a5fa; }
+  .cal-agenda-row.tone-vault,
+  .cal-ev-card.tone-vault { border-left-color: #818cf8; }
+  .cal-week-ev:hover { filter: brightness(1.08); }
 }

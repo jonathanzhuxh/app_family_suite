@@ -1,5 +1,6 @@
 /* Shared chrome presentation for Private & Family Suite app chrome. */
 html {
+  color-scheme: light dark;
   scrollbar-gutter: stable;
 }
 
@@ -8,6 +9,7 @@ html {
   --project-font-title: var(--font-display, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif);
   --project-chrome-bg: #f8fafce8;
   --project-chrome-surface: #fff;
+  --project-chrome-hover: #f1f5f9;
   --project-chrome-border: #e2e8f0;
   --project-chrome-ink: #0f172a;
   --project-chrome-text: #334155;
@@ -15,6 +17,18 @@ html {
   --project-radius: 8px;
   --project-touch: 44px;
   --project-shell-height: 69px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(.private-project, .family-project) {
+    --project-chrome-bg: #0f172ae8;
+    --project-chrome-surface: #1e293b;
+    --project-chrome-hover: #273549;
+    --project-chrome-border: #334155;
+    --project-chrome-ink: #f8fafc;
+    --project-chrome-text: #cbd5e1;
+    --project-chrome-muted: #94a3b8;
+  }
 }
 
 :is(.private-project, .family-project) .project-shell-bar {

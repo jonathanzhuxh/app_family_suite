@@ -3,18 +3,18 @@
  * Handles session verification, role guard, FamilyGitHubStore initialization,
  * header rendering, SW registration, pre-auth flash concealment, and lock/pagehide cleanup.
  */
-import { clearSession, readSession } from './session.js?v=62';
-import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=62';
-import { accessPath } from './routes.js?v=62';
-import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=62';
-import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=62';
-import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=62';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=62';
-import { loadAvatars, readCachedAvatars } from './avatars.js?v=62';
+import { clearSession, readSession } from './session.js?v=63';
+import { DEFAULT_USERNAMES, isChildMember, memberDisplayName, unlockWithContentKey } from './vault.js?v=63';
+import { accessPath } from './routes.js?v=63';
+import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=63';
+import { FamilyGitHubStore, getOutboxCount, parseJsonl, sortEvents } from './family-db.js?v=63';
+import { deriveFamilyTokenKey, loadFamilyWriteToken } from './write-token.js?v=63';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=63';
+import { loadAvatars, readCachedAvatars } from './avatars.js?v=63';
 import {
   createToastController, nowTimeHm, renderSuiteShellHeader, setSuiteHeaderSearch,
   syncSuiteHeaderSearch, updateShellSyncButton, updateSuiteShellAvatar,
-} from './family-ui.js?v=62';
+} from './family-ui.js?v=63';
 
 export { createToastController };
 

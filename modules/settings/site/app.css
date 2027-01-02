@@ -5,7 +5,7 @@
 }
 .settings-status-banner[data-error] {
   background: var(--danger-bg);
-  border-color: #fecaca;
+  border-color: var(--danger-border, #fecaca);
   color: var(--danger);
 }
 
@@ -107,7 +107,7 @@
 }
 .settings-status-box[data-error] {
   background: var(--danger-bg);
-  border-color: #fecaca;
+  border-color: var(--danger-border, #fecaca);
   color: var(--danger);
   font-weight: 500;
 }

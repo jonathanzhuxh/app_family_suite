@@ -6,10 +6,14 @@
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px;
   border-radius: 9999px; font-size: 12px; font-weight: 700;
-  font-variant-numeric: tabular-nums; background: var(--danger); color: #ffffff;
+  font-variant-numeric: tabular-nums; background: var(--danger); color: var(--on-danger, #ffffff);
 }
 .fam-tab.active .tab-badge,
 .fam-tab[aria-selected='true'] .tab-badge { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  .fam-tab.active .tab-badge,
+  .fam-tab[aria-selected='true'] .tab-badge { background: rgba(15, 23, 42, 0.16); color: var(--on-accent); }
+}
 
 .storage-section-head {
   display: flex; align-items: flex-end; justify-content: space-between;

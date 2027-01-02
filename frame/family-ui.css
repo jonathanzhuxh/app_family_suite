@@ -1,5 +1,6 @@
-/* Shared UI primitives for Family Suite (Crisp White & Slate · Warm Amber #b45309 · Light-only). */
+/* Shared UI primitives for Family Suite (Crisp White & Slate · Warm Amber · Light & Dark). */
 :root {
+  color-scheme: light dark;
   --bg: #f8fafc;
   --surface: #ffffff;
   --surface-muted: #f1f5f9;
@@ -14,22 +15,74 @@
   --accent: #b45309;
   --accent-hover: #92400e;
   --accent-soft: #fffbeb;
+  --accent-soft-hover: #fef3c7;
   --accent-border: #fde68a;
+  --on-accent: #ffffff;
   --success: #059669;
   --success-soft: #ecfdf5;
   --warning: #d97706;
   --warning-soft: #fffbeb;
+  --warning-badge-bg: #fef3c7;
+  --warning-badge-fg: #92400e;
   --danger: #b91c1c;
   --danger-bg: #fef2f2;
+  --danger-hover-bg: #fee2e2;
+  --danger-border: #fecaca;
+  --on-danger: #ffffff;
+  --toast-bg: #0f172a;
+  --toast-fg: #ffffff;
+  --toast-border: transparent;
+  --backdrop-scrim: rgba(15, 23, 42, 0.45);
   --radius: 8px;
   --radius-card: 12px;
   --radius-inner: 6px;
   --touch-min: 44px;
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
   --shadow-md: 0 8px 28px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-fab: 0 8px 20px rgba(180, 83, 9, 0.34);
   --font-display: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
   --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-muted: #273549;
+    --header-bg: #0f172ae8;
+    --border: #334155;
+    --border-strong: #475569;
+    --hairline: rgba(248, 250, 252, 0.08);
+    --heading: #f8fafc;
+    --body: #cbd5e1;
+    --muted: #94a3b8;
+    --subtle: #64748b;
+    --accent: #fbbf24;
+    --accent-hover: #fcd34d;
+    --accent-soft: #451a03;
+    --accent-soft-hover: #78350f;
+    --accent-border: #78350f;
+    --on-accent: #0f172a;
+    --success: #34d399;
+    --success-soft: #064e3b;
+    --warning: #fbbf24;
+    --warning-soft: #451a03;
+    --warning-badge-bg: #451a03;
+    --warning-badge-fg: #fcd34d;
+    --danger: #f87171;
+    --danger-bg: #450a0a;
+    --danger-hover-bg: #7f1d1d;
+    --danger-border: #991b1b;
+    --on-danger: #0f172a;
+    --toast-bg: #334155;
+    --toast-fg: #f8fafc;
+    --toast-border: #475569;
+    --backdrop-scrim: rgba(2, 6, 23, 0.68);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
+    --shadow-fab: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -215,7 +268,7 @@ body.fam-body {
 .fam-tab:hover { color: var(--heading); border-color: var(--border-strong); }
 .fam-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fam-tab.active,
-.fam-tab[aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.fam-tab[aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* Segmented Controls */
 .fam-seg,
@@ -307,10 +360,10 @@ body.fam-body {
 .fam-btn:hover { background: var(--surface-muted); color: var(--heading); }
 .fam-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fam-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.fam-btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
-.fam-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; }
-.fam-btn-danger { background: var(--danger-bg); border-color: #fecaca; color: var(--danger); }
-.fam-btn-danger:hover { background: #fee2e2; color: var(--danger); }
+.fam-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.fam-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.fam-btn-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+.fam-btn-danger:hover { background: var(--danger-hover-bg); color: var(--danger); }
 .fam-btn-sm { min-height: var(--touch-min); padding: 0 12px; font-size: 13px; }
 
 /* Lists & Cards */
@@ -366,8 +419,11 @@ body.fam-body {
 .fam-badge-accent { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
 .fam-badge-danger { background: var(--danger-bg); color: var(--danger); }
 .fam-badge-success { background: var(--success-soft); color: var(--success); }
-.fam-badge-warn { background: #fef3c7; color: #92400e; }
+.fam-badge-warn { background: var(--warning-badge-bg); color: var(--warning-badge-fg); }
 .fam-badge-muted { background: var(--surface-muted); color: var(--subtle); }
+@media (prefers-color-scheme: dark) {
+  .fam-badge-muted { color: var(--muted); }
+}
 
 .fam-alert-banner {
   display: flex;
@@ -414,7 +470,7 @@ body.fam-body {
   box-shadow: var(--shadow-md);
   overflow-y: auto;
 }
-.fam-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.fam-dialog::backdrop { background: var(--backdrop-scrim); }
 .fam-dialog-form,
 .dialog-form {
   padding: 20px 22px;
@@ -593,13 +649,14 @@ body.fam-body {
   z-index: 100;
   max-width: min(92vw, 420px);
   padding: 10px 18px;
+  border: 1px solid var(--toast-border);
   border-radius: var(--radius);
-  background: var(--heading);
-  color: #ffffff;
+  background: var(--toast-bg);
+  color: var(--toast-fg);
   font: 500 14px/1.4 var(--font-sans);
   box-shadow: var(--shadow-md);
 }
-.fam-toast.is-error { background: var(--danger); }
+.fam-toast.is-error { background: var(--danger); color: var(--on-danger); border-color: transparent; }
 .fam-hidden, .hidden { display: none !important; }
 [hidden] { display: none !important; }
 
@@ -613,12 +670,12 @@ body.fam-body {
   border: 0;
   border-radius: 9999px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
   font: 600 28px/1 var(--font-sans);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px rgba(180, 83, 9, 0.34);
+  box-shadow: var(--shadow-fab);
   cursor: pointer;
   transition: transform 0.15s ease-out, background-color 0.15s ease-out;
 }

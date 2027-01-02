@@ -39,6 +39,19 @@
   color: #1d4ed8;
 }
 
+@media (prefers-color-scheme: dark) {
+  .outings-badge-rain {
+    background: #042f2e;
+    border-color: #115e59;
+    color: #2dd4bf;
+  }
+
+  .outings-badge-paid {
+    background: #172554;
+    color: #93c5fd;
+  }
+}
+
 .outings-note {
   margin: 8px 0 0;
   font-size: 13.5px;
@@ -55,7 +68,7 @@
 
 .outings-visit-btn:hover {
   border-color: var(--accent);
-  background: #fef3c7;
+  background: var(--accent-soft-hover, #fef3c7);
   color: var(--accent-hover);
 }
 

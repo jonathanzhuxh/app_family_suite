@@ -5,6 +5,10 @@
   --expense-soft: var(--danger-bg);
   --transfer: #1d4ed8;
 }
+@media (prefers-color-scheme: dark) {
+  :root { --transfer: #60a5fa; }
+  .tx-badge-jonathan { background: #172554; color: #93c5fd; }
+}
 
 .fin-main { padding-top: 20px; }
 .view-section { display: flex; flex-direction: column; gap: 16px; }

@@ -13,7 +13,7 @@
 }
 .task-board-btn:hover {
   border-color: var(--accent);
-  background: #fef3c7;
+  background: var(--accent-soft-hover, #fef3c7);
   color: var(--accent-hover);
 }
 
