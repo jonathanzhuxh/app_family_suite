@@ -2,7 +2,7 @@
  * Cross-device member avatar helper for Family Suite.
  * Reads instant cache from localStorage and syncs profile/avatars.json via FamilyGitHubStore.
  */
-import { MEMBERS, normalizeMemberId } from './vault.js?v=66';
+import { MEMBERS, normalizeMemberId } from './vault.js?v=67';
 
 function escHtml(value) {
   return String(value ?? '')

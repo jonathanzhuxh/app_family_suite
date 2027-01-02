@@ -1,12 +1,12 @@
 // Trends analysis view: KPIs, category breakdown drill-down, tap-friendly
 // hairline trend bar chart, category x month comparison matrix, and member split.
-import { el } from '/frame/family-ui.js?v=66';
+import { el } from '/frame/family-ui.js?v=67';
 import {
   buildCategoryMatrix,
   buildTrendSeries,
   formatMinorMoney,
   txToSgdMinor,
-} from './finance-model.js?v=66';
+} from './finance-model.js?v=67';
 import {
   getAllTransactions,
   getCategoryMap,
@@ -17,7 +17,7 @@ import {
   node,
   state,
   triggerSwitchTab,
-} from './state-sync.js?v=66';
+} from './state-sync.js?v=67';
 
 function fmtMatrixCell(minorVal) {
   if (!minorVal) return '—';

@@ -262,16 +262,17 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v0.4',
+    version: 'v0.99',
     date: '2027-01-01',
-    title: '新增 Outings 周末溜娃去处 · 首页四组清晰分区',
+    title: '底层仓库重整与框架定型 · 新增 Outings 周末溜娃去处',
     items: [
+      '完成底层仓库对称重整与大幅度清理：收口框架底座（frame/）与业务模块（modules/）目录结构，清理冗余旧代码与历史包袱，正式确定整体架构。',
       '新增「Outings · 周末去哪玩」模块：集中记录去过且值得二刷的亲子去处，支持按室内/户外/室内外/雨天友好、免费或付费筛选，以及按星级、最近去过和去过次数排序；家长可一键点「+1 去过」顺手更新次数与最近日期，小朋友登录后也可自由查阅与搜索。',
       '首页功能卡片重新整理为「生活账务」「日程决策」「亲子记录」「系统支持」4 个分组（4 / 4 / 4 / 3），桌面端一排刚好放满不留空位，手机端依然保持整齐的 2 列小卡片。',
     ],
   },
   {
-    version: 'v0.3',
+    version: 'v0.9',
     date: '2026-12-31',
     title: '首页清爽双卡概览 · 日历四视图 · 看板去繁就简',
     items: [
@@ -282,7 +283,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v0.2',
+    version: 'v0.5',
     date: '2026-12-27',
     title: '多账号协作升级 · Contact 联系卡与 Feedback 工单上线',
     items: [
