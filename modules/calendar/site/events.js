@@ -1,6 +1,6 @@
-import { displayMemberName } from '/frame/suite-bootstrap.js?v=60';
-import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/frame/family-enums.js?v=60';
-import { daysUntil, matchesSearch } from '/frame/family-ui.js?v=60';
+import { displayMemberName } from '/frame/suite-bootstrap.js?v=61';
+import { HEALTH_RECORD_TYPE_LABELS, VAULT_CATEGORY_LABELS, labelFor } from '/frame/family-enums.js?v=61';
+import { daysUntil, matchesSearch } from '/frame/family-ui.js?v=61';
 
 export const KIND_LABELS = Object.freeze({
   birthday: '生日',

@@ -1,4 +1,4 @@
-import { createRouter } from '/frame/routes-core.js?v=60';
+import { createRouter } from '/frame/routes-core.js?v=61';
 
 export const FAMILY_MODULE_GROUPS = Object.freeze([
   { id: 'living', title: '生活账务', cols: 4 },

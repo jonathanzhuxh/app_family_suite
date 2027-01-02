@@ -1,8 +1,8 @@
 // Slim Finance v2 entrypoint wired onto bootstrapSuiteModule (parent-only).
-import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=60';
-import { loadSqlJs } from '/frame/family-db.js?v=60';
-import { closeDialog, el } from '/frame/family-ui.js?v=60';
-import { getCurrentYm, shiftYearMonth, stepForCurrency } from './finance-model.js?v=60';
+import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=61';
+import { loadSqlJs } from '/frame/family-db.js?v=61';
+import { closeDialog, el } from '/frame/family-ui.js?v=61';
+import { getCurrentYm, shiftYearMonth, stepForCurrency } from './finance-model.js?v=61';
 import {
   clearTxFlushTimer,
   flushPendingTxShards,
@@ -14,16 +14,16 @@ import {
   state,
   syncFromRemote,
   toast,
-} from './state-sync.js?v=60';
-import { renderLedgerView, setLedgerOpenTxHandler } from './view-ledger.js?v=60';
+} from './state-sync.js?v=61';
+import { renderLedgerView, setLedgerOpenTxHandler } from './view-ledger.js?v=61';
 import {
   cancelAccountReorderMode,
   enterAccountReorderMode,
   renderAccountsView,
   saveAccountReorderMode,
   setAccountsOpenHandler,
-} from './view-accounts.js?v=60';
-import { renderTrendsView } from './view-trends.js?v=60';
+} from './view-accounts.js?v=61';
+import { renderTrendsView } from './view-trends.js?v=61';
 import {
   addFxCurrency,
   addQuickNote,
@@ -32,7 +32,7 @@ import {
   saveDefaultExpensePrefs,
   saveFxRates,
   setBudgetsOpenHandler,
-} from './view-budgets.js?v=60';
+} from './view-budgets.js?v=61';
 import {
   addCategoryGroup,
   deleteCategory,
@@ -40,7 +40,7 @@ import {
   renderCategoriesView,
   saveCategoryForm,
   syncCategoryGroupSuggestions,
-} from './view-categories.js?v=60';
+} from './view-categories.js?v=61';
 import {
   addTemplateGroup,
   deleteRecurring,
@@ -51,16 +51,17 @@ import {
   syncRecAccountDropdown,
   syncRecurringFormUi,
   syncRecCategoryDropdowns,
-} from './view-templates.js?v=60';
+} from './view-templates.js?v=61';
 import {
   deleteCurrentTransaction,
+  formatTxAmountInput,
   openTxDialog,
   saveTransaction,
   syncTxAccountDropdown,
   syncTxCategoryDropdowns,
   syncTxCurrencyAndTransferUi,
   syncTxKindUi,
-} from './dialog-tx.js?v=60';
+} from './dialog-tx.js?v=61';
 import {
   deleteAccount,
   deleteBudget,
@@ -69,7 +70,7 @@ import {
   saveAccountForm,
   saveBudgetForm,
   syncBudgetScopeUi,
-} from './dialog-entities.js?v=60';
+} from './dialog-entities.js?v=61';
 
 function renderAll() {
   if (!state.config || !state.db) return;
@@ -237,6 +238,9 @@ function bindEvents() {
     btn.addEventListener('click', () => {
       state.txKind = btn.dataset.kind;
       syncTxKindUi();
+      if (window.innerWidth > 820 && state.txKind !== 'template') {
+        setTimeout(() => el('txAmount').focus(), 20);
+      }
     });
   });
   for (const id of ['txMemberFilter', 'txCurrencyFilter', 'txAccountTypeFilter']) {
@@ -251,6 +255,8 @@ function bindEvents() {
   el('txAccount').addEventListener('change', syncTxCurrencyAndTransferUi);
   el('txToAccount').addEventListener('change', syncTxCurrencyAndTransferUi);
   el('txAmount').addEventListener('input', syncTxCurrencyAndTransferUi);
+  el('txAmount').addEventListener('blur', () => formatTxAmountInput(el('txAmount'), el('txAccount')));
+  el('txToAmount').addEventListener('blur', () => formatTxAmountInput(el('txToAmount'), el('txToAccount')));
   el('txForm').addEventListener('submit', (e) => {
     e.preventDefault();
     saveTransaction({ keepOpen: false });

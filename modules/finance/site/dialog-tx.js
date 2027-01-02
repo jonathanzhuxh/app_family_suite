@@ -1,5 +1,5 @@
 // Quick-entry / Edit transaction / Edit or Delete balance_update dialog.
-import { closeDialog, el, openDialog } from '/frame/family-ui.js?v=60';
+import { closeDialog, el, openDialog } from '/frame/family-ui.js?v=61';
 import {
   TX_KIND_LABELS,
   convertMinorRaw,
@@ -11,7 +11,7 @@ import {
   stepForCurrency,
   toMinor,
   todayIsoDate,
-} from './finance-model.js?v=60';
+} from './finance-model.js?v=61';
 import {
   UNGROUPED_TEMPLATE_KEY,
   applyAccountFiltersFor,
@@ -36,7 +36,7 @@ import {
   triggerRenderAll,
   triggerSwitchTab,
   upsertEventsIntoState,
-} from './state-sync.js?v=60';
+} from './state-sync.js?v=61';
 
 let txSaving = false;
 
@@ -93,7 +93,9 @@ export function syncTxCurrencyAndTransferUi() {
   const fromCur = fromAcc?.currency || 'SGD';
   const toCur = toAcc?.currency || 'SGD';
   el('txCurrencyTag').textContent = fromCur;
-  el('txAmount').step = stepForCurrency(fromCur, fxScaleMap);
+  const fromStep = stepForCurrency(fromCur, fxScaleMap);
+  el('txAmount').step = fromStep;
+  el('txAmount').placeholder = fromStep === '1' ? '0' : (fromStep === '0.001' ? '0.000' : '0.00');
 
   const isCrossCurrencyTransfer = state.txKind === 'transfer' && fromCur !== toCur;
   el('txToAmountRow').classList.toggle('hidden', !isCrossCurrencyTransfer);
@@ -108,6 +110,18 @@ export function syncTxCurrencyAndTransferUi() {
       el('txToAmount').placeholder = dstMinor !== null ? formatMajorInput(dstMinor, toCur, fxScaleMap) : '请填写转入金额';
     }
   }
+}
+
+export function formatTxAmountInput(inputEl, accountEl = el('txAccount')) {
+  if (!inputEl) return;
+  const raw = String(inputEl.value ?? '').trim();
+  if (!raw) return;
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return;
+  if (state.txKind !== 'balance_update' && num < 0) return;
+  const fxScaleMap = getFxScaleMap();
+  const cur = getAccountMap().get(accountEl?.value)?.currency || 'SGD';
+  inputEl.value = formatMajorInput(toMinor(num, cur, fxScaleMap), cur, fxScaleMap);
 }
 
 function renderTxTemplatePicker() {
