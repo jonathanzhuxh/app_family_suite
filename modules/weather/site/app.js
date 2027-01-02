@@ -1,12 +1,12 @@
 import {
   bootstrapSuiteModule, displayMemberName, memberOptions,
   readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/frame/suite-bootstrap.js?v=68';
-import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=68';
+} from '/frame/suite-bootstrap.js?v=69';
+import { applyEventToList, createDomainController } from '/frame/suite-domain.js?v=69';
 import {
   closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, openDialog, todayIso,
-} from '/frame/family-ui.js?v=68';
-import { WEATHER_KIND_LABELS } from '/frame/family-enums.js?v=68';
+} from '/frame/family-ui.js?v=69';
+import { WEATHER_KIND_LABELS } from '/frame/family-enums.js?v=69';
 
 const VALID_KINDS = new Set(['sunny', 'rainy', 'moderate_rain', 'heavy_rain']);
 const isRainyKind = (kind) => kind === 'rainy' || kind === 'moderate_rain' || kind === 'heavy_rain';

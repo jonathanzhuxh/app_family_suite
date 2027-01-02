@@ -2,21 +2,21 @@ import {
   addMemberPasskey, changeOwnPassword, decode, DEFAULT_USERNAMES, isChildMember,
   memberDisplayName, MEMBERS, normalizeMemberId, random, removeMemberPasskey,
   unlockWithContentKey, updateMemberCredentials,
-} from './vault.js?v=68';
-import { accessPath } from './routes.js?v=68';
-import { clearSession, readSession } from './session.js?v=68';
-import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=68';
+} from './vault.js?v=69';
+import { accessPath } from './routes.js?v=69';
+import { clearSession, readSession } from './session.js?v=69';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=69';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
   loadFamilyWriteToken, maskWriteToken, saveFamilyWriteToken,
-} from './write-token.js?v=68';
-import { deriveVaultFieldKey } from './vault-crypto.js?v=68';
-import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=68';
-import { exportFamilySqlite } from './family-export.js?v=68';
-import { exportFamilyMarkdown } from './family-export-md.js?v=68';
-import { registerServiceWorker } from './suite-bootstrap.js?v=68';
-import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=68';
-import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=68';
+} from './write-token.js?v=69';
+import { deriveVaultFieldKey } from './vault-crypto.js?v=69';
+import { clearFamilyCache, FamilyGitHubStore, getCacheStats, getOutboxCount } from './family-db.js?v=69';
+import { exportFamilySqlite } from './family-export.js?v=69';
+import { exportFamilyMarkdown } from './family-export-md.js?v=69';
+import { registerServiceWorker } from './suite-bootstrap.js?v=69';
+import { nowTimeHm, renderSuiteShellHeader, updateShellSyncButton, updateSuiteShellAvatar } from './family-ui.js?v=69';
+import { compressAvatarFile, loadAvatars, readCachedAvatars, renderAvatarHtml, saveMemberAvatar } from './avatars.js?v=69';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');

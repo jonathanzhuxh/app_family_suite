@@ -1,8 +1,8 @@
 import {
   bootstrapSuiteModule, createToastController, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/frame/suite-bootstrap.js?v=68';
-import { closeDialog, copyText, el, emptyStateHtml, escapeHtml, matchesSearch, nowTimeHm, openDialog } from '/frame/family-ui.js?v=68';
-import { sortEvents } from '/frame/family-db.js?v=68';
+} from '/frame/suite-bootstrap.js?v=69';
+import { closeDialog, copyText, el, emptyStateHtml, escapeHtml, matchesSearch, nowTimeHm, openDialog } from '/frame/family-ui.js?v=69';
+import { sortEvents } from '/frame/family-db.js?v=69';
 
 const DEFAULT_CATEGORIES = ['纸品', '清洁', '洗衣', '饮料', '护理', '洗浴', '厨房', '宠物', '药品', '口腔'];
 const toast = createToastController('toast');
