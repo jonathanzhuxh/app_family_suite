@@ -238,7 +238,7 @@ export async function updateMemberCredentials(vault, rawKey, targetMember, newUs
     'content',
   );
   const existingUser = vault.users.find((u) => normalizeMemberId(u.member) === normTarget);
-  const slotMember = existingUser ? existingUser.member : normTarget;
+  const slotMember = normTarget;
   const salt = random(16);
   const pwKey = await passwordKey(cleanName, newPassword, salt);
   const passwordSlot = {
@@ -250,7 +250,13 @@ export async function updateMemberCredentials(vault, rawKey, targetMember, newUs
   const users = vault.users.map((u) => {
     if (normalizeMemberId(u.member) !== normTarget) return u;
     matched = true;
-    return { ...u, password: passwordSlot };
+    const migratedFromLegacy = u.member !== normTarget;
+    return {
+      ...u,
+      member: normTarget,
+      password: passwordSlot,
+      passkeys: migratedFromLegacy ? [] : (u.passkeys || []),
+    };
   });
   if (!matched) {
     users.push({ member: slotMember, password: passwordSlot, passkeys: [] });
