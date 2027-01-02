@@ -33,7 +33,18 @@
           "ciphertext": "C5n7n2DcDX7zAWgIrc-L7DdIxeu4ltBbKR0e2A7IKHt-sz6Zh7y7OQGA75YjR5tS"
         }
       },
-      "passkeys": []
+      "passkeys": [
+        {
+          "id": "y0yUO47E9MAKUgqc2ObEeVZRcNo",
+          "salt": "iNOMufKyroMWLUO0wQfKN6yglSUWKI3Emtm8wJrPNko",
+          "label": "ShinyRyo 设备",
+          "createdAt": "2027-01-02",
+          "box": {
+            "iv": "s9F8LrZBP_dfTHbl",
+            "ciphertext": "q1xbHYihXaY04DPzT1yHV55A6w1mYr9CtrHC5fKtSt2sFRe-f16o3Gff39zT7tAo"
+          }
+        }
+      ]
     },
     {
       "member": "Jerry",
