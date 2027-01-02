@@ -1,5 +1,5 @@
 // Templates management view & dialog (amount_minor / to_amount_minor).
-import { closeDialog, el, openDialog } from '/frame/family-ui.js?v=63';
+import { closeDialog, el, openDialog } from '/frame/family-ui.js?v=64';
 import {
   TX_KIND_LABELS,
   formatMajorInput,
@@ -7,8 +7,8 @@ import {
   makeId,
   stepForCurrency,
   toMinor,
-} from './finance-model.js?v=63';
-import { wireTwoLevelDrag } from './drag-reorder.js?v=63';
+} from './finance-model.js?v=64';
+import { wireTwoLevelDrag } from './drag-reorder.js?v=64';
 import {
   UNGROUPED_TEMPLATE_KEY,
   applyAccountFiltersFor,
@@ -25,7 +25,7 @@ import {
   state,
   toast,
   updateFinanceConfig,
-} from './state-sync.js?v=63';
+} from './state-sync.js?v=64';
 
 let onUseTemplate = null;
 export function setTemplatesUseHandler(fn) {

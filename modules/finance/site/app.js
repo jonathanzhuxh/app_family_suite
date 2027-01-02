@@ -1,8 +1,8 @@
 // Slim Finance v2 entrypoint wired onto bootstrapSuiteModule (parent-only).
-import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=63';
-import { loadSqlJs } from '/frame/family-db.js?v=63';
-import { closeDialog, el } from '/frame/family-ui.js?v=63';
-import { getCurrentYm, shiftYearMonth, stepForCurrency } from './finance-model.js?v=63';
+import { bootstrapSuiteModule } from '/frame/suite-bootstrap.js?v=64';
+import { loadSqlJs } from '/frame/family-db.js?v=64';
+import { closeDialog, el, isDesktopPointer } from '/frame/family-ui.js?v=64';
+import { getCurrentYm, shiftYearMonth, stepForCurrency } from './finance-model.js?v=64';
 import {
   clearTxFlushTimer,
   flushPendingTxShards,
@@ -14,16 +14,16 @@ import {
   state,
   syncFromRemote,
   toast,
-} from './state-sync.js?v=63';
-import { renderLedgerView, setLedgerOpenTxHandler } from './view-ledger.js?v=63';
+} from './state-sync.js?v=64';
+import { renderLedgerView, setLedgerOpenTxHandler } from './view-ledger.js?v=64';
 import {
   cancelAccountReorderMode,
   enterAccountReorderMode,
   renderAccountsView,
   saveAccountReorderMode,
   setAccountsOpenHandler,
-} from './view-accounts.js?v=63';
-import { renderTrendsView } from './view-trends.js?v=63';
+} from './view-accounts.js?v=64';
+import { renderTrendsView } from './view-trends.js?v=64';
 import {
   addFxCurrency,
   addQuickNote,
@@ -32,7 +32,7 @@ import {
   saveDefaultExpensePrefs,
   saveFxRates,
   setBudgetsOpenHandler,
-} from './view-budgets.js?v=63';
+} from './view-budgets.js?v=64';
 import {
   addCategoryGroup,
   deleteCategory,
@@ -40,7 +40,7 @@ import {
   renderCategoriesView,
   saveCategoryForm,
   syncCategoryGroupSuggestions,
-} from './view-categories.js?v=63';
+} from './view-categories.js?v=64';
 import {
   addTemplateGroup,
   deleteRecurring,
@@ -51,17 +51,19 @@ import {
   syncRecAccountDropdown,
   syncRecurringFormUi,
   syncRecCategoryDropdowns,
-} from './view-templates.js?v=63';
+} from './view-templates.js?v=64';
 import {
+  clearTxDraft,
   deleteCurrentTransaction,
   formatTxAmountInput,
   openTxDialog,
   saveTransaction,
+  saveTxDraft,
   syncTxAccountDropdown,
   syncTxCategoryDropdowns,
   syncTxCurrencyAndTransferUi,
   syncTxKindUi,
-} from './dialog-tx.js?v=63';
+} from './dialog-tx.js?v=64';
 import {
   deleteAccount,
   deleteBudget,
@@ -70,7 +72,7 @@ import {
   saveAccountForm,
   saveBudgetForm,
   syncBudgetScopeUi,
-} from './dialog-entities.js?v=63';
+} from './dialog-entities.js?v=64';
 
 function renderAll() {
   if (!state.config || !state.db) return;
@@ -92,7 +94,7 @@ function switchTab(tab) {
     const active = btn.dataset.tab === tab;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
-    if (active && window.innerWidth <= 820) {
+    if (active && (window.innerWidth <= 820 || !isDesktopPointer())) {
       btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     }
   });
@@ -230,15 +232,30 @@ function bindEvents() {
 
   // Dialog close buttons
   document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
-    btn.addEventListener('click', () => closeDialog(el(btn.dataset.closeDialog)));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.closeDialog === 'txDialog' && !state.editingTxId) clearTxDraft();
+      closeDialog(el(btn.dataset.closeDialog));
+    });
   });
 
   // Tx dialog events
+  const txDialogEl = el('txDialog');
+  const txFormEl = el('txForm');
+  txFormEl.addEventListener('input', () => saveTxDraft());
+  txFormEl.addEventListener('change', () => saveTxDraft());
+  txDialogEl.addEventListener('cancel', () => {
+    if (!state.editingTxId) clearTxDraft();
+  });
+  txDialogEl.addEventListener('close', () => {
+    if (!state.editingTxId) clearTxDraft();
+  });
+
   document.querySelectorAll('#txKindTabs .kind-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.txKind = btn.dataset.kind;
       syncTxKindUi();
-      if (window.innerWidth > 820 && state.txKind !== 'template') {
+      saveTxDraft({ onlyIfExistingOrContent: true });
+      if (isDesktopPointer() && state.txKind !== 'template') {
         setTimeout(() => el('txAmount').focus(), 20);
       }
     });
@@ -257,7 +274,7 @@ function bindEvents() {
   el('txAmount').addEventListener('input', syncTxCurrencyAndTransferUi);
   el('txAmount').addEventListener('blur', () => formatTxAmountInput(el('txAmount'), el('txAccount')));
   el('txToAmount').addEventListener('blur', () => formatTxAmountInput(el('txToAmount'), el('txToAccount')));
-  el('txForm').addEventListener('submit', (e) => {
+  txFormEl.addEventListener('submit', (e) => {
     e.preventDefault();
     saveTransaction({ keepOpen: false });
   });

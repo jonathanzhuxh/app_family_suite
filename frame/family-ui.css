@@ -460,7 +460,7 @@ body.fam-body {
 
 /* Dialogs & Forms */
 .fam-dialog {
-  width: min(560px, calc(100dvw - 24px));
+  width: min(560px, calc(100dvw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   max-height: min(92dvh, 780px);
   padding: 0;
   border: 1px solid var(--border);
@@ -469,11 +469,19 @@ body.fam-body {
   color: var(--heading);
   box-shadow: var(--shadow-md);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.fam-dialog::backdrop { background: var(--backdrop-scrim); }
+.fam-dialog::backdrop {
+  background: var(--backdrop-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
 .fam-dialog-form,
 .dialog-form {
-  padding: 20px 22px;
+  --fam-dlg-py: 20px;
+  --fam-dlg-px: 22px;
+  --fam-dlg-safe-b: 0px;
+  padding: var(--fam-dlg-py) var(--fam-dlg-px) calc(var(--fam-dlg-py) + var(--fam-dlg-safe-b));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -486,6 +494,18 @@ body.fam-body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.fam-dialog .fam-dialog-head,
+.fam-dialog .storage-modal-head,
+.fam-dialog .tasks-modal-head,
+.fam-dialog .dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: calc(-1 * var(--fam-dlg-py, 20px)) calc(-1 * var(--fam-dlg-px, 22px)) 0;
+  padding: var(--fam-dlg-py, 20px) var(--fam-dlg-px, 22px) 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 .fam-dialog-head .fam-section-title,
 .storage-modal-head .fam-section-title,
@@ -615,6 +635,15 @@ body.fam-body {
   padding-top: 10px;
   border-top: 1px solid var(--border);
 }
+.fam-dialog .fam-dialog-footer,
+.fam-dialog .dialog-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 4px calc(-1 * var(--fam-dlg-px, 22px)) calc(-1 * (var(--fam-dlg-py, 20px) + var(--fam-dlg-safe-b, 0px)));
+  padding: 10px var(--fam-dlg-px, 22px) calc(var(--fam-dlg-py, 20px) + var(--fam-dlg-safe-b, 0px));
+  background: var(--surface);
+}
 .fam-dialog-actions,
 .dialog-foot-right { display: flex; gap: 8px; margin-left: auto; }
 
@@ -689,6 +718,9 @@ body.fam-body {
   .fam-sticky-subnav-inner { padding: 8px 16px; }
   .fam-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
   .fam-toolbar-actions { justify-content: flex-end; }
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 820px) {
   .fam-input,
   .fam-select,
   .fam-textarea,
@@ -756,9 +788,36 @@ body.fam-body {
     max-height: 92dvh;
     margin: auto 0 0;
     border-radius: 16px 16px 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
   }
-  .dialog-form { padding: 16px; gap: 12px; }
+  .fam-dialog-form,
+  .dialog-form {
+    --fam-dlg-py: 16px;
+    --fam-dlg-px: 16px;
+    --fam-dlg-safe-b: env(safe-area-inset-bottom);
+    gap: 12px;
+  }
+}
+
+@media (max-height: 500px) {
+  .fam-dialog {
+    max-height: min(92dvh, calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+  .fam-dialog-form,
+  .dialog-form {
+    --fam-dlg-py: 12px;
+    --fam-dlg-px: 16px;
+    gap: 10px;
+  }
+  .fam-dialog .fam-dialog-head,
+  .fam-dialog .storage-modal-head,
+  .fam-dialog .tasks-modal-head,
+  .fam-dialog .dialog-head {
+    padding-bottom: 8px;
+  }
+  .fam-dialog .fam-dialog-footer,
+  .fam-dialog .dialog-foot {
+    padding-top: 8px;
+  }
 }
 
 @media (max-width: 359px) {

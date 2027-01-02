@@ -94,6 +94,9 @@
 .tx-template-item-info span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 540px) {
-  .fin-dialog { padding-bottom: env(safe-area-inset-bottom); }
   .amount-hero input { font-size: 26px; }
+}
+
+@media (max-height: 500px) {
+  .tx-template-picker { max-height: none; overflow-y: visible; }
 }

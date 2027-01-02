@@ -1,5 +1,5 @@
 // Quick-entry / Edit transaction / Edit or Delete balance_update dialog.
-import { closeDialog, el, openDialog } from '/frame/family-ui.js?v=63';
+import { closeDialog, el, isDesktopPointer, openDialog } from '/frame/family-ui.js?v=64';
 import {
   TX_KIND_LABELS,
   convertMinorRaw,
@@ -11,7 +11,7 @@ import {
   stepForCurrency,
   toMinor,
   todayIsoDate,
-} from './finance-model.js?v=63';
+} from './finance-model.js?v=64';
 import {
   UNGROUPED_TEMPLATE_KEY,
   applyAccountFiltersFor,
@@ -24,6 +24,7 @@ import {
   getTemplateGroups,
   node,
   populateCascadingCategories,
+  populateCurrencyFilter,
   populateFilteredAccounts,
   populateMemberSelect,
   populateToAccountSelect,
@@ -36,9 +37,66 @@ import {
   triggerRenderAll,
   triggerSwitchTab,
   upsertEventsIntoState,
-} from './state-sync.js?v=63';
+} from './state-sync.js?v=64';
+
+const TX_DRAFT_KEY = 'fam_finance_tx_draft_v1';
 
 let txSaving = false;
+
+function readTxDraft() {
+  try {
+    const raw = sessionStorage.getItem(TX_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (!['expense', 'income', 'transfer'].includes(parsed.kind)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearTxDraft() {
+  try {
+    sessionStorage.removeItem(TX_DRAFT_KEY);
+  } catch {}
+}
+
+export function saveTxDraft({ onlyIfExistingOrContent = false } = {}) {
+  if (state.editingTxId || !['expense', 'income', 'transfer'].includes(state.txKind)) return;
+  const amount = el('txAmount')?.value || '';
+  const toAmount = el('txToAmount')?.value || '';
+  const note = el('txNote')?.value || '';
+  if (
+    onlyIfExistingOrContent
+    && !String(amount).trim()
+    && !String(toAmount).trim()
+    && !String(note).trim()
+    && !readTxDraft()
+  ) {
+    return;
+  }
+  const draft = {
+    v: 1,
+    kind: state.txKind,
+    memberFilter: el('txMemberFilter')?.value || 'all',
+    currencyFilter: el('txCurrencyFilter')?.value || 'all',
+    accountTypeFilter: el('txAccountTypeFilter')?.value || 'all',
+    accountId: el('txAccount')?.value || '',
+    toAccountId: el('txToAccount')?.value || '',
+    txDate: el('txDate')?.value || '',
+    txTime: el('txTime')?.value || '',
+    amount,
+    toAmount,
+    categoryGroup: el('txCategoryGroup')?.value || '',
+    categoryId: el('txCategoryId')?.value || '',
+    note,
+    savedAt: Date.now(),
+  };
+  try {
+    sessionStorage.setItem(TX_DRAFT_KEY, JSON.stringify(draft));
+  } catch {}
+}
 
 function setTxButtonsDisabled(disabled) {
   for (const id of ['txSubmitBtn', 'txSaveContinueBtn', 'txDeleteBtn']) {
@@ -224,7 +282,8 @@ function renderTxTemplatePicker() {
       el('txToAmount').value = rec.to_amount_minor != null ? formatMajorInput(rec.to_amount_minor, toCur, fxScaleMap) : '';
       el('txNote').value = rec.note || rec.name || '';
       syncTxKindUi(rec.category_id || '');
-      if (window.innerWidth > 820) setTimeout(() => el('txAmount').focus(), 20);
+      saveTxDraft();
+      if (isDesktopPointer()) setTimeout(() => el('txAmount').focus(), 20);
     });
     box.appendChild(btn);
   }
@@ -274,9 +333,12 @@ export function openTxDialog(tx = null, preset = {}) {
   state.editingTxOrigShard = tx ? ledgerShardPath(tx.tx_date, state.member) : null;
 
   const isPlainNew = !tx && !preset.kind && !preset.accountId && !preset.categoryId;
-  const pref = isPlainNew ? getCurrentDefaultExpensePref() : null;
-  state.txKind = tx ? tx.kind : (preset.kind || (pref?.open_tab === 'expense' ? 'expense' : 'template'));
-  state.defaultExpenseCatId = isPlainNew ? (pref?.category_id || '') : '';
+  const draft = isPlainNew ? readTxDraft() : null;
+  const pref = isPlainNew && !draft ? getCurrentDefaultExpensePref() : null;
+  state.txKind = tx
+    ? tx.kind
+    : (draft ? draft.kind : (preset.kind || (pref?.open_tab === 'expense' ? 'expense' : 'template')));
+  state.defaultExpenseCatId = isPlainNew && !draft ? (pref?.category_id || '') : '';
 
   const isBalanceUpdate = state.txKind === 'balance_update';
   el('txDialogTitle').textContent = isBalanceUpdate
@@ -295,21 +357,34 @@ export function openTxDialog(tx = null, preset = {}) {
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
 
   const toAccSel = el('txToAccount');
-  const targetAccId = preset.accountId || tx?.account_id || pref?.account_id || '';
-  const targetCatId = tx?.category_id || preset.categoryId || pref?.category_id || '';
+  const targetAccId = draft?.accountId || preset.accountId || tx?.account_id || pref?.account_id || '';
+  const targetCatId = draft?.categoryId || tx?.category_id || preset.categoryId || pref?.category_id || '';
   const fallbackMember = (tx?.created_by === 'Jonathan' || tx?.created_by === 'ShinyRyo') ? tx.created_by : state.member;
-  applyAccountFiltersFor(
-    el('txMemberFilter'),
-    el('txCurrencyFilter'),
-    el('txAccountTypeFilter'),
-    targetAccId,
-    fallbackMember,
-  );
-  syncTxAccountDropdown(targetAccId);
+  if (draft) {
+    const memberFilterEl = el('txMemberFilter');
+    memberFilterEl.value = [...memberFilterEl.options].some((o) => o.value === draft.memberFilter)
+      ? draft.memberFilter
+      : state.member;
+    populateCurrencyFilter(el('txCurrencyFilter'), draft.currencyFilter || 'all');
+    const typeFilterEl = el('txAccountTypeFilter');
+    typeFilterEl.value = [...typeFilterEl.options].some((o) => o.value === draft.accountTypeFilter)
+      ? draft.accountTypeFilter
+      : 'all';
+    syncTxAccountDropdown(targetAccId);
+  } else {
+    applyAccountFiltersFor(
+      el('txMemberFilter'),
+      el('txCurrencyFilter'),
+      el('txAccountTypeFilter'),
+      targetAccId,
+      fallbackMember,
+    );
+    syncTxAccountDropdown(targetAccId);
+  }
   el('txAccount').disabled = isBalanceUpdate;
 
   const selectedAccId = el('txAccount').value;
-  populateToAccountSelect(toAccSel, activeAccounts, tx?.to_account_id || preset.toAccountId || '', selectedAccId);
+  populateToAccountSelect(toAccSel, activeAccounts, draft?.toAccountId || tx?.to_account_id || preset.toAccountId || '', selectedAccId);
 
   const fxScaleMap = getFxScaleMap();
   const fromCur = getAccountMap().get(selectedAccId)?.currency || tx?.currency || 'SGD';
@@ -317,18 +392,22 @@ export function openTxDialog(tx = null, preset = {}) {
 
   el('txAmount').value = tx
     ? formatMajorInput(tx.amount_minor, fromCur, fxScaleMap)
-    : (preset.amountMinor != null ? formatMajorInput(preset.amountMinor, fromCur, fxScaleMap) : '');
+    : (draft ? (draft.amount ?? '') : (preset.amountMinor != null ? formatMajorInput(preset.amountMinor, fromCur, fxScaleMap) : ''));
   el('txToAmount').value = tx && tx.to_amount_minor != null
     ? formatMajorInput(tx.to_amount_minor, toCur, fxScaleMap)
-    : (preset.toAmountMinor != null ? formatMajorInput(preset.toAmountMinor, toCur, fxScaleMap) : '');
-  el('txDate').value = tx ? tx.tx_date : todayIsoDate();
-  el('txTime').value = tx?.tx_time || nowTimeHm();
-  el('txNote').value = tx ? (tx.note || '') : (preset.note || '');
+    : (draft ? (draft.toAmount ?? '') : (preset.toAmountMinor != null ? formatMajorInput(preset.toAmountMinor, toCur, fxScaleMap) : ''));
+  el('txDate').value = tx ? tx.tx_date : (draft?.txDate || todayIsoDate());
+  el('txTime').value = tx?.tx_time || (draft?.txTime || nowTimeHm());
+  el('txNote').value = tx ? (tx.note || '') : (draft ? (draft.note ?? '') : (preset.note || ''));
 
   renderQuickNoteChips();
   syncTxKindUi(targetCatId);
+  if (draft && !draft.categoryId && draft.categoryGroup) {
+    syncTxCategoryDropdowns('', draft.categoryGroup);
+  }
   openDialog(el('txDialog'));
-  if (window.innerWidth > 820 && state.txKind !== 'template') {
+  if (draft) toast('已恢复上次未保存的草稿');
+  if (isDesktopPointer() && state.txKind !== 'template') {
     setTimeout(() => el('txAmount').focus(), 40);
   }
 }
@@ -345,7 +424,8 @@ function renderQuickNoteChips() {
       const cur = inp.value.trim();
       if (!cur) inp.value = tag;
       else if (!cur.includes(tag)) inp.value = `${cur} ${tag}`;
-      if (window.innerWidth > 820) inp.focus();
+      saveTxDraft();
+      if (isDesktopPointer()) inp.focus();
     });
     box.appendChild(btn);
   }
@@ -472,13 +552,14 @@ export async function saveTransaction({ keepOpen = false } = {}) {
       rehydrateDb();
     }
     triggerRenderAll();
+    if (!state.editingTxId) clearTxDraft();
     toast(state.editingTxId ? '流水已更新' : '已保存一笔记录');
 
     if (keepOpen) {
       el('txAmount').value = '';
       el('txToAmount').value = '';
       el('txNote').value = '';
-      if (window.innerWidth > 820) el('txAmount').focus();
+      if (isDesktopPointer()) el('txAmount').focus();
     } else {
       closeDialog(el('txDialog'));
     }

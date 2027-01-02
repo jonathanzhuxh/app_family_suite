@@ -1,13 +1,13 @@
 import {
   bootstrapSuiteModule, readCachedDomainEvents, replayEventsByEntity, uid,
-} from '/frame/suite-bootstrap.js?v=63';
-import { setFormBusy } from '/frame/suite-domain.js?v=63';
+} from '/frame/suite-bootstrap.js?v=64';
+import { setFormBusy } from '/frame/suite-domain.js?v=64';
 import {
   closeDialog, createToastController, el, emptyStateHtml, escapeHtml, matchesSearch, nowTimeHm, openDialog,
-} from '/frame/family-ui.js?v=63';
+} from '/frame/family-ui.js?v=64';
 import {
   BOARDS_DIR, BOARDS_INDEX_PATH, openBoardPreview, sanitizeBoardFilename,
-} from './preview.js?v=63';
+} from './preview.js?v=64';
 
 const toast = createToastController('toast');
 const state = {

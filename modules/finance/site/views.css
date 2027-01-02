@@ -213,6 +213,9 @@
 
 @media (max-width: 820px) {
   .report-grid, .pref-member-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 820px) {
   .filter-selects select, .fx-row input { font-size: 16px; }
 }
 

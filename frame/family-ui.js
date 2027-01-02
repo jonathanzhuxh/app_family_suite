@@ -8,6 +8,10 @@ export function el(id) {
   return document.getElementById(id);
 }
 
+export function isDesktopPointer() {
+  return Boolean(typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
+}
+
 export function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -203,7 +207,7 @@ export async function copyText(text) {
   }
 }
 
-import { renderAvatarHtml } from './avatars.js?v=63';
+import { renderAvatarHtml } from './avatars.js?v=64';
 
 const ROLE_LABELS = Object.freeze({ Jonathan: '家长 · 管理员', ShinyRyo: '家长', Jerry: '小朋友' });
 
