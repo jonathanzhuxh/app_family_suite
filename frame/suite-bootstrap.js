@@ -206,8 +206,23 @@ export async function bootstrapSuiteModule({
   const displayName = memberDisplayName(session.contents, session.member);
   let locked = false;
 
+  const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+  let idleTimer = null;
+  let expiryTimer = null;
+  let lastActivityAt = Date.now();
+  const IDLE_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+
+  const cleanupTimers = () => {
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
+    for (const evt of IDLE_EVENTS) window.removeEventListener(evt, onUserActivity);
+    document.removeEventListener('visibilitychange', onVisibilityCheck);
+  };
+
   const lock = () => {
+    if (locked) return;
     locked = true;
+    cleanupTimers();
     if (activeOnlineHandler) {
       window.removeEventListener('online', activeOnlineHandler);
       activeOnlineHandler = null;
@@ -217,6 +232,26 @@ export async function bootstrapSuiteModule({
     session?.rawKey.fill(0);
     location.replace(accessPath(route));
   };
+
+  const scheduleIdleLock = () => {
+    if (locked) return;
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) lock();
+      else scheduleIdleLock();
+    }, IDLE_TIMEOUT_MS);
+  };
+
+  function onUserActivity() {
+    if (locked) return;
+    lastActivityAt = Date.now();
+    scheduleIdleLock();
+  }
+
+  function onVisibilityCheck() {
+    if (locked || document.hidden) return;
+    if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) lock();
+  }
 
   if (usedLocal) {
     const bgKey = session.rawKey.slice();
@@ -249,9 +284,16 @@ export async function bootstrapSuiteModule({
 
   const remaining = Math.max(0, saved.expires - Date.now());
   if (remaining < 2147483647) {
-    setTimeout(lock, remaining);
+    expiryTimer = setTimeout(lock, remaining);
   }
+  for (const evt of IDLE_EVENTS) {
+    window.addEventListener(evt, onUserActivity, { passive: true });
+  }
+  document.addEventListener('visibilitychange', onVisibilityCheck);
+  scheduleIdleLock();
+
   window.addEventListener('pagehide', () => {
+    cleanupTimers();
     try { onBeforeHide?.(); } catch {}
     session?.rawKey.fill(0);
   });

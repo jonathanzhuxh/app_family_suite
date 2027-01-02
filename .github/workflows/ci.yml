@@ -21,3 +21,7 @@ jobs:
 
       - name: Run static CI audit gate
         run: python3 .github/scripts/ci-audit.py --repo . --kind family
+
+      - name: Verify vendor SHA-256 checksums
+        working-directory: vendor
+        run: sha256sum -c SHA256SUMS
