@@ -1,8 +1,8 @@
 // Categories management tree view + dialog with two-level drag reorder,
 // duplicate checks, kind-flip guards, and rename-merge protection.
-import { closeDialog, el, openDialog } from '/frame/family-ui.js?v=70';
-import { makeId } from './finance-model.js?v=70';
-import { wireTwoLevelDrag } from './drag-reorder.js?v=70';
+import { closeDialog, el, openDialog } from '/frame/family-ui.js?v=71';
+import { makeId } from './finance-model.js?v=71';
+import { wireTwoLevelDrag } from './drag-reorder.js?v=71';
 import {
   getAllTransactions,
   getCategoryMap,
@@ -11,7 +11,7 @@ import {
   state,
   toast,
   updateFinanceConfig,
-} from './state-sync.js?v=70';
+} from './state-sync.js?v=71';
 
 function snapshotCategoryTree(catBox) {
   return [...catBox.querySelectorAll('.cat-tree-group')].map((grp) => {

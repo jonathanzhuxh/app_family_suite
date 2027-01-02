@@ -297,7 +297,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v0.7',
+    version: 'v0.75',
     date: '2026-12-29',
     title: 'Weather 晴雨表升级四档天气分类',
     items: [
@@ -306,7 +306,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v0.6',
+    version: 'v0.7',
     date: '2026-12-28',
     title: '看板离线安全加固 · 筛选与桌面排版修复',
     items: [
@@ -315,7 +315,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v0.5',
+    version: 'v0.65',
     date: '2026-12-27',
     title: '多账号协作升级 · KPI 布局统一与筛选优化',
     items: [
@@ -325,7 +325,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v0.4',
+    version: 'v0.6',
     date: '2026-12-25',
     title: 'Contact 联系信息卡独立上线 · 九大模块格局定型',
     items: [
@@ -334,7 +334,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v0.3',
+    version: 'v0.55',
     date: '2026-12-23',
     title: '弹窗防误触与手机日期输入体验优化',
     items: [
@@ -343,32 +343,33 @@ export const CHANGELOG_RELEASES = Object.freeze([
     ],
   },
   {
-    version: 'v0.2',
+    version: 'v0.5',
     date: '2026-12-21',
-    title: '独立家庭域名启用 · Family Suite v2 全面标准化',
+    title: '独立家庭域名启用 · 更名 Family Suite 全面标准化',
     items: [
       '正式迁至独立家庭子域，统一品牌为 Family Suite 与暖琥珀视觉主题，所有可点击按钮达到 44px 易点标准。',
-      '账本底层升级为整数最小货币单位存储（彻底告别小数精度误差），重构记账表单并新增按成员配置的「默认支付方式」。',
+      '升级三账号体系、单 PWA 入口与完整 SQLite / Markdown 导出；账本底层升级为整数最小货币单位存储，新增按成员配置的「默认支付方式」。',
       'Vault 证件保险箱启用号码字段加密与默认遮挡脱敏，复制或查号时按需显示更安心。',
       '收口儿童账号权限：Weather 只读、Wishlist 仅新增、Journal 仅管理本人条目，Finance 与 Vault 仅限家长访问。',
     ],
   },
   {
-    version: 'v0.15',
+    version: 'v0.3',
     date: '2026-12-17',
-    title: '财务配置按写入频率分片 · 拍板家庭应用合仓',
+    title: '公共运行时抽离 · 财务配置按写入频率分片',
     items: [
+      '抽离公共 sw-core 与 family-ui 运行时底座，消除重复外壳代码。',
       '将原单一财务配置文件拆分为基础信息、自动汇率、账户、分类、模板与预算 6 个独立文件，避免每日汇率更新干扰人工配置记录。',
       '确立家庭各模块合并为独立统一应用（Family Suite）的架构路线，为后续迁至独立域名与统一登录打下基础。',
     ],
   },
   {
-    version: 'v0.12',
+    version: 'v0.2',
     date: '2026-12-15',
-    title: '全面迁离 Jekyll · 统一纯静态应用模板',
+    title: '更名 Family Space · 与个人空间彻底解耦',
     items: [
-      '家庭各应用全面迁出 Jekyll 构建流程，统一采用纯静态入口页面与公共外壳模板，加载更直接、维护更简单。',
-      '建立「实际使用 → 定期审计 → 反哺规范」的持续打磨机制，逐步收紧安全与界面一致性底线。',
+      '与个人空间彻底解耦，展示真实成员名称，账本支持锁定交易当日汇率。',
+      '全面迁出 Jekyll 构建流程，统一纯静态入口页面；加固 Service Worker 缓存隔离并优化移动端触控与安全区。',
     ],
   },
   {
@@ -376,7 +377,7 @@ export const CHANGELOG_RELEASES = Object.freeze([
     date: '2026-12-14',
     title: 'Family Suite 初始版本启用',
     items: [
-      '把家庭账本、日用品库存、晴雨表、待办、心愿单、成长日记、健康档案与证件保险箱整合进同一个家庭入口。',
+      '上线家庭空间门户、暖琥珀主题外壳与共享 SQLite 客户端，将家庭账本、日用品库存、晴雨表等模块整合进同一个家庭入口。',
       '支持在手机和 iPad 上添加到主屏幕使用，并支持密码与 FaceID / 指纹快速解锁。',
     ],
   },
